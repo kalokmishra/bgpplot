@@ -132,7 +132,7 @@ export function PlansAndSections({
                     : 'bg-white border-slate-200 text-slate-500'
                 }`}
               >
-                Corner Niches
+                Unassigned Zones
               </button>
               <button
                 onClick={() => setShowColumns((v) => !v)}
@@ -143,7 +143,7 @@ export function PlansAndSections({
                 }`}
               >
                 <Grid className="w-3.5 h-3.5" />
-                Support Pillars
+                Structure TBD
               </button>
               <button
                 onClick={() => setShowSectionLines((v) => !v)}
@@ -196,8 +196,8 @@ export function PlansAndSections({
         <div className="bg-white border border-slate-200 rounded-xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-slate-700">
             <Car className="w-4 h-4 text-slate-600" />
-            <span className="font-semibold text-slate-900">Car Shown in Parking Bay (11′-3″ × 14′-9″):</span>
-            <span className="text-slate-500 hidden sm:inline">Test how different cars fit inside the ground floor porch</span>
+            <span className="font-semibold text-slate-900">Car Shown in Parking Bay (9′-5″ × 14′-9″):</span>
+            <span className="text-slate-500 hidden sm:inline">Test how different cars fit beside the 8′-10″ stair tower</span>
           </div>
           <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
             {CAR_OPTIONS.map((car) => (

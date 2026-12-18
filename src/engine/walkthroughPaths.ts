@@ -71,22 +71,22 @@ export const WALKTHROUGH_FLOORS: Record<FloorKey, FloorWalkthroughConfig> = {
       {
         id: 'gf_car',
         label: 'Parking Porch',
-        specPosition: [12.6, 6.0, 7.7],
-        specLookAt: [11.8, 15.6, 7.2],
+        specPosition: [13.5, 6.0, 7.7],
+        specLookAt: [11.0, 15.6, 7.2],
         roomHintId: 'g_car',
       },
       {
         id: 'gf_entry',
         label: 'Main Entry & Pooja',
-        specPosition: [8.8, 15.6, 7.7],
-        specLookAt: [11.6, 17.5, 6.8],
+        specPosition: [10.2, 16.2, 7.7],
+        specLookAt: [13.8, 16.5, 6.8],
         roomHintId: 'g_mandir',
       },
       {
         id: 'gf_liv',
         label: 'Living & Dining',
-        specPosition: [7.6, 20.8, 7.7],
-        specLookAt: [4.2, 20.2, 6.1],
+        specPosition: [6.5, 22.0, 7.7],
+        specLookAt: [3.8, 23.6, 6.1],
         roomHintId: 'g_liv',
       },
       {
@@ -122,15 +122,15 @@ export const WALKTHROUGH_FLOORS: Record<FloorKey, FloorWalkthroughConfig> = {
       {
         id: 'ff_stair',
         label: 'Stair Landing',
-        specPosition: [3.6, 15.4, 17.7],
-        specLookAt: [9.8, 10.6, 16.4],
+        specPosition: [4.4, 14.5, 17.7],
+        specLookAt: [11.8, 10.6, 16.4],
         roomHintId: 'f_land',
       },
       {
         id: 'ff_guest',
         label: 'Guest Bedroom & Balcony',
-        specPosition: [12.4, 9.6, 17.7],
-        specLookAt: [12.5, 1.8, 16.2],
+        specPosition: [13.5, 9.6, 17.7],
+        specLookAt: [13.5, 1.8, 16.2],
         roomHintId: 'f_guest',
       },
       {
@@ -187,7 +187,7 @@ export const WALKTHROUGH_FLOORS: Record<FloorKey, FloorWalkthroughConfig> = {
       {
         id: 'tf_exit',
         label: 'Terrace Stairs Door',
-        specPosition: [3.6, 16.0, 27.7],
+        specPosition: [4.4, 15.8, 27.7],
         specLookAt: [14.5, 8.2, 26.2],
         roomHintId: 't_entry',
       },

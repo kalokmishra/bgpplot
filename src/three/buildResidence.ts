@@ -1,5 +1,12 @@
 import * as THREE from 'three';
-import { GEOMETRY_REV_G, ROOM_TINTS, RoomSpec } from '../data/geometry_rev_g';
+import {
+  CAR_BAY_W_FT,
+  GEOMETRY_REV_G,
+  ROOM_TINTS,
+  RoomSpec,
+  STAIR_WELL_FT,
+  TERRACE_OPEN_W_FT,
+} from '../data/geometry_rev_g';
 import {
   FloorKey,
   WalkthroughFilterState,
@@ -275,8 +282,8 @@ function addDoorPanel(
 }
 
 /**
- * Dog-leg staircase inside x ∈ [0, 7], y ∈ [0, 14.75]
- * 2 flights of 9 risers each (6⅔" riser, 10" tread, 3'-6" clear flights, open well, rails both sides)
+ * Dog-leg staircase inside x ∈ [0, 8′-10″], y ∈ [0, 14′-9″]
+ * 2 flights of 9 risers each (6⅔″ riser, 10″ tread, 3′-6″ clear flights, 4″ gap, 2×9″ walls)
  */
 function buildStairFlightSet(
   parent: THREE.Object3D,
@@ -289,21 +296,35 @@ function buildStairFlightSet(
   const riser = GEOMETRY_REV_G.stair.riser_ft;
   const tread = GEOMETRY_REV_G.stair.tread_ft;
   const risersPerFlight = GEOMETRY_REV_G.stair.risers_per_flight;
-  const flightW = 3.35;
+  const flightW = GEOMETRY_REV_G.stair.flight_clear_ft; // 3.5 ft
+  const sideWallT = GEOMETRY_REV_G.stair.side_wall_ft; // 0.75 ft
+  const gap = GEOMETRY_REV_G.stair.center_gap_ft; // 0.3333 ft
+  const f1X = sideWallT; // 0.75..4.25
+  const f2X = sideWallT + flightW + gap; // 4.5833..8.0833
 
   const midZ = zBase + risersPerFlight * riser;
-  addSpecBox(g, 0.38, 0.38, midZ - 0.45, 6.24, 3.12, 0.45, mats.floorLiving, `${name}_MidLanding`);
+  addSpecBox(
+    g,
+    f1X,
+    0.75,
+    midZ - 0.45,
+    STAIR_WELL_FT - 2 * sideWallT,
+    3.5,
+    0.45,
+    mats.floorLiving,
+    `${name}_MidLanding`,
+  );
 
   for (let i = 0; i < risersPerFlight; i++) {
-    const stepY = 11.0 - (i + 1) * tread;
+    const stepY = 11.75 - (i + 1) * tread;
     const stepZ = zBase + i * riser;
-    addSpecBox(g, 0.38, stepY, stepZ, flightW - 0.3, tread + 0.04, riser, mats.floorLiving, `${name}_F1_Step_${i + 1}`);
+    addSpecBox(g, f1X, stepY, stepZ, flightW, tread + 0.04, riser, mats.floorLiving, `${name}_F1_Step_${i + 1}`);
   }
 
   for (let i = 0; i < risersPerFlight; i++) {
-    const stepY = 3.5 + i * tread;
+    const stepY = 4.25 + i * tread;
     const stepZ = midZ + i * riser;
-    addSpecBox(g, 3.55, stepY, stepZ, flightW - 0.25, tread + 0.04, riser, mats.floorLiving, `${name}_F2_Step_${i + 1}`);
+    addSpecBox(g, f2X, stepY, stepZ, flightW, tread + 0.04, riser, mats.floorLiving, `${name}_F2_Step_${i + 1}`);
   }
 
   const railMat = mats.windowFrame;
@@ -319,10 +340,10 @@ function buildStairFlightSet(
       addSpecBox(g, rx - 0.04, py - 0.04, pz, 0.08, 0.08, 2.8, railMat, `${name}_Baluster`);
     }
   };
-  buildRail(0.5, 11.0, 3.5, zBase, midZ);
-  buildRail(3.38, 11.0, 3.5, zBase, midZ);
-  buildRail(3.62, 3.5, 11.0, midZ, zBase + 10);
-  buildRail(6.5, 3.5, 11.0, midZ, zBase + 10);
+  buildRail(f1X + 0.14, 11.75, 4.25, zBase, midZ);
+  buildRail(f1X + flightW - 0.12, 11.75, 4.25, zBase, midZ);
+  buildRail(f2X + 0.12, 4.25, 11.75, midZ, zBase + 10);
+  buildRail(f2X + flightW - 0.14, 4.25, 11.75, midZ, zBase + 10);
 
   parent.add(g);
 }
@@ -367,15 +388,16 @@ function buildTerracottaJaaliPanels(mats: ResidenceMaterials): THREE.Group {
   const g = new THREE.Group();
   g.name = 'Jaali';
 
-  // 1. North Face Terracotta Jaali (x = 1.2..5.8, 4.6 ft wide x 14 ft high, z = 12.5..26.5)
+  // 1. North Face Terracotta Jaali centered inside 8'-10" NW Stair Tower (x = 2.12..6.72, 4.6 ft wide)
+  const northX = (STAIR_WELL_FT - 4.6) / 2;
   const northGeo = buildJaaliGeometry(4.6, 14.0);
   const northPanel = new THREE.Mesh(northGeo, mats.terracotta);
   northPanel.name = 'Terracotta_Jaali_North';
-  northPanel.position.set(1.2, 12.5, -0.02);
+  northPanel.position.set(northX, 12.5, -0.02);
   northPanel.castShadow = true;
   northPanel.receiveShadow = true;
   g.add(northPanel);
-  addSpecBox(g, 1.25, 0.52, 12.6, 4.5, 0.1, 13.8, mats.windowGlass, 'Jaali_North_Glass', false, false);
+  addSpecBox(g, northX + 0.05, 0.52, 12.6, 4.5, 0.1, 13.8, mats.windowGlass, 'Jaali_North_Glass', false, false);
 
   // 2. West Face Terracotta Jaali on NW Stair Tower (y = 2.0..6.6, 4.6 ft wide x 14 ft high, z = 12.5..26.5)
   const westGeo = buildJaaliGeometry(4.6, 14.0);
@@ -452,8 +474,9 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
 
   root.add(gfGroup, ffGroup, tfGroup, roofGroup, facadeGroup, landscapeGroup);
 
-  // Track roof slabs & studio roof inside Terrace so Cutaway / Walkthrough modes can toggle cleanly
+  // Track roof slabs & TF-only facade glass so Cutaway / Walkthrough modes toggle cleanly (F10)
   const tfStudioRoofParts: THREE.Object3D[] = [];
+  const tfOnlyFacadeParts: THREE.Object3D[] = [];
   const floorTileMeshes: Record<FloorKey, THREE.Mesh[]> = { gf: [], ff: [], tf: [] };
 
   const buildFloorRoomsGroup = (
@@ -489,7 +512,7 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
         floorMat = mats.groundEarth;
       }
 
-      if (room.kind !== 'vent' && room.kind !== 'residual') {
+      if (room.kind !== 'vent' && room.kind !== 'residual' && !(floorKey !== 'gf' && room.kind === 'stair')) {
         const fw = Math.max(0.1, room.w_ft - 0.1);
         const fh = Math.max(0.1, room.h_ft - 0.1);
         const fMesh = addSpecBox(
@@ -552,7 +575,7 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   };
 
   const WASHROOM_IDS = new Set(['g_bath1', 'g_bath2', 'f_gbath', 'f_bath', 't_bath']);
-  const SKIP_SKIRT_IDS = new Set(['g_entry', 'g_ext', 'f_tentry', 'f_throat', 'f_land']);
+  const SKIP_SKIRT_IDS = new Set(['g_entry', 'g_sland', 'f_tentry', 'f_throat', 'f_land', 't_mland']);
 
   const buildSkirtingAndDado = (
     floorKey: FloorKey,
@@ -757,64 +780,64 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   const plinthGroup = new THREE.Group();
   plinthGroup.name = 'Plinth';
   facadeGroup.add(plinthGroup);
-  addSpecBox(plinthGroup, 0, 0, 0, 7.2, 0.75, 2.5, mats.plinthStone, 'Plinth_North_Stair');
-  addSpecBox(plinthGroup, 17.6, 0, 0, 1.4, 0.75, 2.5, mats.plinthStone, 'Plinth_North_Pier');
+  addSpecBox(plinthGroup, 0, 0, 0, 9.0, 0.75, 2.5, mats.plinthStone, 'Plinth_North_Stair');
+  addSpecBox(plinthGroup, 18.0, 0, 0, 1.0, 0.75, 2.5, mats.plinthStone, 'Plinth_North_Pier');
   addSpecBox(plinthGroup, 24.5, 0, 0, 0.5, 0.75, 2.5, mats.plinthStone, 'Plinth_North_NE');
   addSpecBox(plinthGroup, 0, 0.75, 0, 0.75, 11.0, 2.5, mats.plinthStone, 'Plinth_West_N');
   addSpecBox(plinthGroup, 0, 14.75, 0, 0.75, 25.25, 2.5, mats.plinthStone, 'Plinth_West_S');
   addSpecBox(plinthGroup, 24.25, 0.75, 0, 0.75, 39.25, 2.5, mats.plinthStone, 'Plinth_East');
   addSpecBox(plinthGroup, 0.75, 39.25, 0, 23.5, 0.75, 2.5, mats.plinthStone, 'Plinth_South');
-  // Entry steps for West Tenant Gate (y=11.75..14.75) & Owner West Entry (y=16.75..19.5)
+  // Entry steps for West Tenant Gate (y=11.75..14.75) & Owner West Entry (y=16.5..19.5, 3'-0")
   for (let s = 0; s < 4; s++) {
     addSpecBox(plinthGroup, -0.6 * (4 - s), 11.75, 0, 0.6, 3.0, 0.625 * (s + 1), mats.plinthStone, `West_Tenant_Step_${s + 1}`);
-    addSpecBox(plinthGroup, -0.6 * (4 - s), 16.75, 0, 0.6, 2.8, 0.625 * (s + 1), mats.plinthStone, `West_Owner_Step_${s + 1}`);
+    addSpecBox(plinthGroup, -0.6 * (4 - s), 16.5, 0, 0.6, 3.0, 0.625 * (s + 1), mats.plinthStone, `West_Owner_Step_${s + 1}`);
   }
-  addSpecBox(plinthGroup, 7.2, -3.5, 0, 10.6, 3.5, 0.25, mats.floorCar, 'Car_Apron_Ramp');
+  addSpecBox(plinthGroup, 8.9, -3.5, 0, 9.2, 3.5, 0.25, mats.floorCar, 'Car_Apron_Ramp');
 
   // GF External Walls
   buildWallWithOpenings(gfWalls, 'east_west_face', 25 - tExt / 2, 0, 40, zGF, 9.5, tExt, mats.extWall, [], 'GF_Wall_East_Blank');
   buildWallWithOpenings(gfWalls, 'north_south_face', 40 - tExt / 2, 0, 25, zGF, 9.5, tExt, mats.extWall, [], 'GF_Wall_South_Blank');
   buildWallWithOpenings(gfWalls, 'north_south_face', tExt / 2, 0, 25, zGF, 9.5, tExt, mats.extWall, [
-    { from: 1.8, to: 5.2, zMin: zGF + 1.5, zMax: zGF + 6.5 }, // Stair tower GF north window under 24" chajja
-    { from: 7.4, to: 17.6, zMin: zGF, zMax: zGF + 8.5 },
+    { from: 2.4, to: 6.4, zMin: zGF + 1.5, zMax: zGF + 6.5 }, // Stair tower GF north window under 24" chajja
+    { from: 9.0, to: 18.0, zMin: zGF, zMax: zGF + 8.5 },
     { from: 19.0, to: 24.5, zMin: zGF, zMax: zGF + 8.5 },
   ], 'GF_Wall_North');
-  // West wall: West Tenant Stair Gate (y=11.75..14.75), Owner West Entry (y=16.75..19.75), Living W1 (y=20.5..25.5), Master W2 (y=28.5..32.5)
+  // West wall: West Tenant Stair Gate (y=11.75..14.75), Owner West Entry 3'-0" (y=16.5..19.5), Living W1 (y=20.5..25.5), Master W2 (y=28.5..32.5)
   buildWallWithOpenings(gfWalls, 'east_west_face', tExt / 2, 0, 40, zGF, 9.5, tExt, mats.extWall, [
     { from: 11.75, to: 14.75, zMin: zGF, zMax: zGF + 7.2 },
-    { from: 16.75, to: 19.75, zMin: zGF, zMax: zGF + 7.0 },
+    { from: 16.5, to: 19.5, zMin: zGF, zMax: zGF + 7.0 },
     { from: 20.5, to: 25.5, zMin: zGF + 3.0, zMax: zGF + 7.5 },
     { from: 28.5, to: 32.5, zMin: zGF + 6.5, zMax: zGF + 9.0 },
   ], 'GF_Wall_West');
 
   addPartitionWallsFromRooms(gfWalls, GEOMETRY_REV_G.floors[0].rooms, zGF, {
     skipWallCheck: (r, edge) => {
+      if (r.id === 'g_sland') return true;
       if (r.id === 'g_entry' && edge === 'N') return true;
-      if (r.id === 'g_mandir' && edge === 'N') return true;
+      if (r.id === 'g_mandir' && (edge === 'W' || edge === 'N')) return true;
       if (r.id === 'g_liv' && edge === 'N') return true;
-      if (r.id === 'g_ext' && (edge === 'W' || edge === 'N')) return true;
       if (r.id === 'g_pass' && edge === 'W') return true;
       if (r.id === 'g_kit' && edge === 'N') return true;
       return false;
     },
     openingsByWallKey: {
-      g_bed1_N: [{ from: 20.8, to: 23.8, zMin: zGF, zMax: zGF + 7.0 }],
+      g_bed1_N: [{ from: 21.0, to: 23.5, zMin: zGF, zMax: zGF + 7.0 }],
       g_pass_N: [{ from: 15.5, to: 18.5, zMin: zGF, zMax: zGF + 7.0 }],
       g_master_N: [{ from: 7.5, to: 10.5, zMin: zGF, zMax: zGF + 7.0 }],
       g_bath2_N: [{ from: 12.0, to: 14.5, zMin: zGF, zMax: zGF + 7.0 }],
       g_kit_W: [{ from: 34.2, to: 36.7, zMin: zGF, zMax: zGF + 7.0 }],
     },
   });
-  addSpecBox(gfWalls, 7.0 - tInt / 2, 0.75, zGF, tInt, 14.0, 9.5, mats.intWall, 'GF_Wall_Stair_Car_Sep');
-  addSpecBox(gfWalls, 0.75, 14.75 - tInt / 2, zGF, 6.25, tInt, 9.5, mats.intWall, 'GF_Wall_Stair_South');
-  buildWallWithOpenings(gfWalls, 'north_south_face', 14.75, 7.0, 18.25, zGF, 9.5, tInt, mats.intWall, [
-    { from: 7.25, to: 10.25, zMin: zGF, zMax: zGF + 7.0 },
+  addSpecBox(gfWalls, STAIR_WELL_FT - tExt, 0.75, zGF, tExt, 14.5, 9.5, mats.intWall, 'GF_Wall_Stair_Car_Sep');
+  addSpecBox(gfWalls, 0.75, 15.25 - tInt / 2, zGF, STAIR_WELL_FT - 0.75, tInt, 9.5, mats.intWall, 'GF_Wall_Stair_South');
+  buildWallWithOpenings(gfWalls, 'north_south_face', 15.25, STAIR_WELL_FT, 15.125, zGF, 9.5, tInt, mats.intWall, [
+    { from: 9.05, to: 12.05, zMin: zGF, zMax: zGF + 7.0 },
   ], 'GF_Wall_Entry_North');
 
-  addWindowAssembly(gfOpenings, 'north_south_face', tExt / 2, 1.8, 5.2, zGF + 1.5, zGF + 6.5, mats, 'GF_W_Stair_North', true);
-  addDoorPanel(gfOpenings, 'north_south_face', 14.75, 7.25, 10.25, zGF, 7.0, mats, 'GF_Door_Main_North', true, -0.75, 'start');
-  addDoorPanel(gfOpenings, 'east_west_face', tExt / 2, 16.75, 19.75, zGF, 7.0, mats, 'GF_Door_Owner_West', true, 0.65, 'start');
-  addDoorPanel(gfOpenings, 'north_south_face', 14.75, 20.8, 23.8, zGF, 7.0, mats, 'GF_Door_Bath1', false, -1.15, 'end');
+  addWindowAssembly(gfOpenings, 'north_south_face', tExt / 2, 2.4, 6.4, zGF + 1.5, zGF + 6.5, mats, 'GF_W_Stair_North', true);
+  addDoorPanel(gfOpenings, 'north_south_face', 15.25, 9.05, 12.05, zGF, 7.0, mats, 'GF_Door_Main_North', true, 1.05, 'start');
+  addDoorPanel(gfOpenings, 'east_west_face', tExt / 2, 16.5, 19.5, zGF, 7.0, mats, 'GF_Door_Owner_West', true, 0.7, 'start');
+  addDoorPanel(gfOpenings, 'north_south_face', 14.56, 21.0, 23.5, zGF, 7.0, mats, 'GF_Door_Bath1', false, 1.15, 'start');
   addDoorPanel(gfOpenings, 'north_south_face', 23.375, 15.5, 18.5, zGF, 7.0, mats, 'GF_Door_Bed1', true, 1.15, 'start');
   addDoorPanel(gfOpenings, 'north_south_face', 26.375, 7.5, 10.5, zGF, 7.0, mats, 'GF_Door_Master', true, 1.15, 'end');
   addDoorPanel(gfOpenings, 'north_south_face', 26.375, 12.0, 14.5, zGF, 7.0, mats, 'GF_Door_Bath2', false, -1.15, 'start');
@@ -825,28 +848,30 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   buildFloorRoomsGroup('gf', gfGroup, zGF);
   buildSkirtingAndDado('gf', gfWalls, zGF, {
     n: {
-      g_liv: [[0, 14]], // Open into N. entry hall
-      g_mandir: [[10, 13.5]],
+      g_liv: [[0, 15.2]], // Open into 3'-6" N. entry hall & mandir
+      g_mandir: [[12.1, 15.1]],
       g_bed1: [[20.8, 23.8]],
-      g_master: [[7.5, 11]],
-      g_bath2: [[11.5, 14.5]],
-      g_kit: [[15.5, 19]],
-      g_pass: [[13, 25]],
+      g_master: [[7.5, 10.8]],
+      g_bath2: [[11.8, 14.6]],
+      g_kit: [[15.5, 19.6]],
+      g_pass: [[15.0, 25.0]],
     },
     s: {
+      g_mandir: [[12.1, 15.1]],
       g_liv: [[11, 14]],
       g_bath1: [[20.8, 23.8]],
-      g_bed1: [[15, 18.5]],
+      g_bed1: [[15.2, 18.8]],
     },
     w: {
-      g_stair: [[11.5, 15]],
-      g_liv: [[16.5, 20]],
-      g_kit: [[33.8, 37.2]],
-      g_pass: [[23, 26.5]],
+      g_stair: [[11.5, 15.25]],
+      g_mandir: [[15.25, 18.25]],
+      g_liv: [[18.25, 19.8]],
+      g_kit: [[34.0, 37.0]],
+      g_pass: [[23.3, 26.4]],
     },
     e: {
-      g_stair: [[11.5, 15]],
-      g_liv: [[16.5, 26.5]],
+      g_stair: [[11.5, 15.25]],
+      g_liv: [[18.25, 26.4]],
     },
   });
   buildStairFlightSet(gfGroup, zGF, mats, 'GF_Stair_Flights');
@@ -854,7 +879,7 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   // GF Furniture + Selectable Cars (Brezza / Thar / Swift / Empty)
   const carSlotGroup = new THREE.Group();
   carSlotGroup.name = 'Parked_Car_Slot';
-  carSlotGroup.position.set(12.6, zGF + 0.05, 7.4);
+  carSlotGroup.position.set(14.45, zGF + 0.05, 6.8);
   const brezzaMesh = buildBrezzaCar(mats);
   const tharMesh = buildTharSuv(mats);
   tharMesh.position.z = -0.2;
@@ -872,23 +897,23 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   gfFurn.add(activa);
 
   const gfSofa = buildSofaGroup(mats, 'g_liv_sofa', true);
-  gfSofa.position.set(4.3, zGF + 0.05, 20.2);
+  gfSofa.position.set(3.8, zGF + 0.05, 23.6);
   gfFurn.add(gfSofa);
   const gfTv = buildTvConsole(mats, 4.2, 'g_liv_tv');
-  gfTv.position.set(4.3, zGF + 0.05, 17.5);
+  gfTv.position.set(5.6, zGF + 0.05, 19.0);
   gfFurn.add(gfTv);
 
   const gfDining = buildDiningGroup(mats, 'g_liv_dining');
-  gfDining.position.set(10.8, zGF + 0.05, 21.8);
+  gfDining.position.set(11.9, zGF + 0.05, 22.0);
   gfFurn.add(gfDining);
 
   const gfMandir = buildMandirUnit(mats);
-  gfMandir.position.set(12.25, zGF + 0.05, 15.75);
+  gfMandir.position.set(14.2, zGF + 0.05, 16.75);
   gfMandir.rotation.y = -Math.PI / 2;
   gfFurn.add(gfMandir);
 
   const gfBed1 = buildBedGroup(mats, false, 'g_bed1_queen');
-  gfBed1.position.set(21.2, zGF + 0.05, 17.85);
+  gfBed1.position.set(21.7, zGF + 0.05, 17.85);
   gfBed1.rotation.y = Math.PI / 2;
   gfFurn.add(gfBed1);
   const gfBed1Wardrobe = buildWardrobe(mats, 5.4, 'g_bed1_wardrobe');
@@ -909,10 +934,10 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   gfFurn.add(gfKitchen);
 
   const gfBath1 = buildBathFixtures(mats, 4.5, 6.75, 'g_bath1_fix', 'south');
-  gfBath1.position.set(20.5 + 2.25, zGF + 0.05, 7.625 + 3.375);
+  gfBath1.position.set(20.5 + 2.25, zGF + 0.05, 7.625 + 3.0);
   gfFurn.add(gfBath1);
   const gfBath2 = buildBathFixtures(mats, 4.25, 7.625, 'g_bath2_fix', 'north');
-  gfBath2.position.set(11.25 + 2.125, zGF + 0.05, 26.375 + 3.8125);
+  gfBath2.position.set(11.25 + 2.125, zGF + 0.05, 26.375 + 4.1);
   gfFurn.add(gfBath2);
   const gfWasher = buildWashingMachine(mats, 'g_ots_washer');
   gfWasher.position.set(13.3, zGF + 0.05, 35.5);
@@ -932,17 +957,17 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   ffFurn.name = 'Furniture';
   ffGroup.add(ffSlabs, ffWalls, ffOpenings, ffFurn);
 
-  addSpecBox(ffSlabs, 7.0, 0, 12.0, 18.0, 34.0, 0.5, mats.slabConcrete, 'FF_Slab_NorthMain');
-  addSpecBox(ffSlabs, 0, 14.75, 12.0, 7.0, 19.25, 0.5, mats.slabConcrete, 'FF_Slab_WestMid');
+  addSpecBox(ffSlabs, STAIR_WELL_FT, 0, 12.0, TERRACE_OPEN_W_FT, 34.0, 0.5, mats.slabConcrete, 'FF_Slab_NorthMain');
+  addSpecBox(ffSlabs, 0, 11.75, 12.0, STAIR_WELL_FT, 22.25, 0.5, mats.slabConcrete, 'FF_Slab_WestMid');
   addSpecBox(ffSlabs, 0, 34.0, 12.0, 11.25, 6.0, 0.5, mats.slabConcrete, 'FF_Slab_SW');
   addSpecBox(ffSlabs, 15.5, 34.0, 12.0, 9.5, 6.0, 0.5, mats.slabConcrete, 'FF_Slab_SE');
   addSpecBox(ffSlabs, 11.25, 37.0, 12.0, 4.25, 3.0, 0.5, mats.slabConcrete, 'FF_Slab_OTS_South');
 
   buildWallWithOpenings(ffWalls, 'east_west_face', 25 - tExt / 2, 0, 40, zFF, 9.5, tExt, mats.extWall, [], 'FF_Wall_East_Blank');
   buildWallWithOpenings(ffWalls, 'north_south_face', 40 - tExt / 2, 0, 25, zFF, 9.5, tExt, mats.extWall, [], 'FF_Wall_South_Blank');
-  buildWallWithOpenings(ffWalls, 'north_south_face', tExt / 2, 0, 7.0, zFF, 9.5, tExt, mats.extWall, [], 'FF_Wall_North_Tower');
-  buildWallWithOpenings(ffWalls, 'north_south_face', 3.5, 7.0, 18.25, zFF, 9.5, tExt, mats.extWall, [
-    { from: 9.5, to: 15.5, zMin: zFF, zMax: zFF + 7.0 },
+  buildWallWithOpenings(ffWalls, 'north_south_face', tExt / 2, 0, STAIR_WELL_FT, zFF, 9.5, tExt, mats.extWall, [], 'FF_Wall_North_Tower');
+  buildWallWithOpenings(ffWalls, 'north_south_face', 3.5, STAIR_WELL_FT, 18.25, zFF, 9.5, tExt, mats.extWall, [
+    { from: 10.5, to: 16.5, zMin: zFF, zMax: zFF + 7.0 },
   ], 'FF_Wall_Guest_North_SD1');
   buildWallWithOpenings(ffWalls, 'north_south_face', tExt / 2, 18.25, 25.0, zFF, 9.5, tExt, mats.extWall, [
     { from: 18.6, to: 22.4, zMin: zFF + 1.0, zMax: zFF + 9.0 },
@@ -968,10 +993,13 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
     'solid_wall_ff',
   );
 
+  // Stair tower east 9" masonry wall from North boundary to Shared Landing door (y=0.75..11.75)
+  addSpecBox(ffWalls, STAIR_WELL_FT - tExt, 0.75, zFF, tExt, 11.0, 9.5, mats.intWall, 'FF_Wall_Stair_East');
+
   addPartitionWallsFromRooms(ffWalls, GEOMETRY_REV_G.floors[1].rooms, zFF, {
     skipWallCheck: (r, edge) => {
       if (r.id === 'f_land' && edge === 'N') return true;
-      if (r.id === 'f_tentry') return true;
+      if (r.id === 'f_tentry' && edge === 'N') return true;
       if (r.id === 'f_tliv' && (edge === 'N' || edge === 'W')) return true;
       if (r.id === 'f_throat' && edge === 'W') return true;
       if (r.id === 'f_guest' && edge === 'N') return true;
@@ -979,26 +1007,27 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
       return false;
     },
     openingsByWallKey: {
-      f_guest_W: [{ from: 12.2, to: 15.0, zMin: zFF, zMax: zFF + 7.0 }],
+      f_guest_W: [{ from: 12.0, to: 14.75, zMin: zFF, zMax: zFF + 7.0 }],
       f_tea_W: [{ from: 10.8, to: 14.5, zMin: zFF, zMax: zFF + 7.0 }],
-      f_tea_N: [{ from: 21.0, to: 23.8, zMin: zFF, zMax: zFF + 7.0 }],
-      f_store_W: [{ from: 18.2, to: 21.4, zMin: zFF, zMax: zFF + 7.0 }],
+      f_tea_N: [{ from: 21.0, to: 23.5, zMin: zFF, zMax: zFF + 7.0 }],
+      f_store_W: [{ from: 18.2, to: 21.2, zMin: zFF, zMax: zFF + 7.0 }],
       f_bed_N: [{ from: 7.5, to: 10.5, zMin: zFF, zMax: zFF + 7.0 }],
       f_bath_N: [{ from: 12.0, to: 14.5, zMin: zFF, zMax: zFF + 7.0 }],
       f_kit_W: [{ from: 34.2, to: 36.7, zMin: zFF, zMax: zFF + 7.0 }],
     },
   });
-  buildWallWithOpenings(ffWalls, 'east_west_face', 7.0, 15.25, 18.25, zFF, 9.5, tInt, mats.intWall, [
-    { from: 15.5, to: 18.25, zMin: zFF, zMax: zFF + 7.0 },
-  ], 'FF_Wall_1BHK_Entry');
+  // Shared Landing (5'-6" deep) -> 1BHK Apartment Entry at y = 17.25
+  buildWallWithOpenings(ffWalls, 'north_south_face', 17.25, 3.25, STAIR_WELL_FT, zFF, 9.5, tInt, mats.intWall, [
+    { from: 5.2, to: 8.2, zMin: zFF, zMax: zFF + 7.0 },
+  ], 'FF_Wall_1BHK_Landing_S');
 
-  addWindowAssembly(ffOpenings, 'north_south_face', 3.5, 9.5, 15.5, zFF, zFF + 7.0, mats, 'FF_SD1_NorthBal', true, true);
+  addWindowAssembly(ffOpenings, 'north_south_face', 3.5, 10.5, 16.5, zFF, zFF + 7.0, mats, 'FF_SD1_NorthBal', true, true);
   addWindowAssembly(ffOpenings, 'east_west_face', 3.25, 18.75, 24.75, zFF, zFF + 7.0, mats, 'FF_SD1_WestBal', false, true);
   addWindowAssembly(ffOpenings, 'east_west_face', tExt / 2, 28.5, 32.5, zFF + 6.5, zFF + 9.0, mats, 'FF_W2_1BHK_Bed', true);
-  addDoorPanel(ffOpenings, 'east_west_face', 7.0, 12.2, 15.0, zFF, 7.0, mats, 'FF_Door_Guest_Entry', true, 1.15, 'start');
-  addDoorPanel(ffOpenings, 'east_west_face', 7.0, 15.5, 18.25, zFF, 7.0, mats, 'FF_Door_1BHK_Entry', true, 1.05, 'start');
-  addDoorPanel(ffOpenings, 'north_south_face', 10.5, 21.0, 23.8, zFF, 7.0, mats, 'FF_Door_Guest_Bath', false, -1.15, 'end');
-  addDoorPanel(ffOpenings, 'east_west_face', 18.25, 18.2, 21.4, zFF, 7.0, mats, 'FF_Door_Store', true, 1.15, 'start');
+  addDoorPanel(ffOpenings, 'east_west_face', STAIR_WELL_FT, 12.0, 14.75, zFF, 7.0, mats, 'FF_Door_Guest_Entry', true, 1.15, 'start');
+  addDoorPanel(ffOpenings, 'north_south_face', 17.25, 5.2, 8.2, zFF, 7.0, mats, 'FF_Door_1BHK_Entry', true, 1.05, 'start');
+  addDoorPanel(ffOpenings, 'north_south_face', 10.5, 21.0, 23.5, zFF, 7.0, mats, 'FF_Door_Guest_Bath', false, 1.15, 'start');
+  addDoorPanel(ffOpenings, 'east_west_face', 18.25, 18.2, 21.2, zFF, 7.0, mats, 'FF_Door_Store', true, 1.15, 'start');
   addDoorPanel(ffOpenings, 'north_south_face', 26.375, 7.5, 10.5, zFF, 7.0, mats, 'FF_Door_1BHK_Bed', true, 1.15, 'end');
   addDoorPanel(ffOpenings, 'north_south_face', 26.375, 12.0, 14.5, zFF, 7.0, mats, 'FF_Door_1BHK_Bath', false, -1.15, 'start');
   addDoorPanel(ffOpenings, 'east_west_face', 15.5, 34.2, 36.7, zFF, 7.0, mats, 'FF_Door_1BHK_OTS', false, 1.1, 'start');
@@ -1006,42 +1035,41 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   buildFloorRoomsGroup('ff', ffGroup, zFF);
   buildSkirtingAndDado('ff', ffWalls, zFF, {
     n: {
-      f_guest: [[9.3, 15.7]],
-      f_tliv: [[3.2, 18.5]],
-      f_bed: [[7.5, 11]],
-      f_bath: [[11.5, 14.5]],
-      f_kit: [[15.5, 22]],
+      f_guest: [[10.3, 16.7]],
+      f_tliv: [[5.0, 18.5]],
+      f_bed: [[7.5, 10.8]],
+      f_bath: [[11.8, 14.6]],
+      f_kit: [[15.5, 20.0]],
     },
     s: {
       f_guest: [[17.5, 18.5]],
-      f_gbath: [[21.0, 23.8]],
+      f_gbath: [[20.8, 23.8]],
       f_tliv: [[15.5, 25]],
     },
     w: {
       f_stair: [[11.5, 15]],
-      f_guest: [[3.5, 15]],
+      f_guest: [[11.8, 14.9]],
       f_tliv: [[18.5, 25]],
-      f_store: [[18.2, 23]],
-      f_kit: [[33.8, 37.2]],
+      f_store: [[18.0, 21.5]],
+      f_kit: [[34.0, 37.0]],
     },
     e: {
       f_stair: [[11.5, 15]],
-      f_tliv: [[18.2, 26.5]],
+      f_tliv: [[18.2, 26.4]],
     },
   });
   buildStairFlightSet(ffGroup, zFF, mats, 'FF_Stair_Flights');
 
   // FF Furniture
   const ffGuestBed = buildBedGroup(mats, true, 'f_guest_king');
-  ffGuestBed.position.set(10.8, zFF + 0.05, 8.2);
-  ffGuestBed.rotation.y = -Math.PI / 2;
+  ffGuestBed.position.set(12.45, zFF + 0.05, 7.7);
   ffFurn.add(ffGuestBed);
 
-  const almGuest = buildWardrobe(mats, 7.0, 'f_guest_wardrobe');
-  almGuest.position.set(14.3, zFF + 0.05, 13.7);
+  const almGuest = buildWardrobe(mats, 5.9, 'f_guest_wardrobe');
+  almGuest.position.set(15.05, zFF + 0.05, 14.0);
   ffFurn.add(almGuest);
-  const almTenant = buildWardrobe(mats, 6.2, 'f_tenant_wardrobe');
-  almTenant.position.set(14.5, zFF + 0.05, 16.7);
+  const almTenant = buildWardrobe(mats, 6.0, 'f_tenant_wardrobe');
+  almTenant.position.set(14.5, zFF + 0.05, 16.6);
   almTenant.rotation.y = Math.PI;
   ffFurn.add(almTenant);
 
@@ -1051,15 +1079,14 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   ffFurn.add(ffTeaWardrobe);
 
   const ffSofa = buildSofaGroup(mats, 'f_tliv_sofa', true);
-  ffSofa.position.set(7.5, zFF + 0.05, 22.0);
-  ffSofa.rotation.y = Math.PI;
+  ffSofa.position.set(7.5, zFF + 0.05, 23.6);
   ffFurn.add(ffSofa);
   const ffTv = buildTvConsole(mats, 4.0, 'f_tliv_tv');
-  ffTv.position.set(11.6, zFF + 0.05, 16.5);
+  ffTv.position.set(13.5, zFF + 0.05, 16.2);
   ffFurn.add(ffTv);
 
   const ffDining = buildDiningGroup(mats, 'f_tliv_dining');
-  ffDining.position.set(13.75, zFF + 0.05, 21.0);
+  ffDining.position.set(14.2, zFF + 0.05, 21.0);
   ffFurn.add(ffDining);
 
   const ffBed = buildBedGroup(mats, true, 'f_bed_king');
@@ -1075,10 +1102,10 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   ffFurn.add(ffKitchen);
 
   const ffGuestBath = buildBathFixtures(mats, 4.5, 7.0, 'f_gbath_fix', 'south');
-  ffGuestBath.position.set(20.5 + 2.25, zFF + 0.05, 3.5 + 3.5);
+  ffGuestBath.position.set(20.5 + 2.25, zFF + 0.05, 3.5 + 3.1);
   ffFurn.add(ffGuestBath);
   const ffBath = buildBathFixtures(mats, 4.25, 7.625, 'f_bath_fix', 'north');
-  ffBath.position.set(11.25 + 2.125, zFF + 0.05, 26.375 + 3.8125);
+  ffBath.position.set(11.25 + 2.125, zFF + 0.05, 26.375 + 4.1);
   ffFurn.add(ffBath);
 
   const ffWasher = buildWashingMachine(mats, 'f_ots_washer');
@@ -1091,12 +1118,12 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
 
   // North Balcony Lounge Pair & Planters + West Balcony Seating & Planters
   const nBalLounge = buildLoungePair(mats, 'f_nbal_lounge');
-  nBalLounge.position.set(12.5, zFF + 0.05, 1.8);
+  nBalLounge.position.set(STAIR_WELL_FT + CAR_BAY_W_FT / 2, zFF + 0.05, 1.8);
   nBalLounge.rotation.y = Math.PI / 2;
   ffFurn.add(nBalLounge);
   for (const [bx, bz, tag] of [
-    [8.2, 1.7, 'FF_NBal_Planter_W'],
-    [17.0, 1.7, 'FF_NBal_Planter_E'],
+    [STAIR_WELL_FT + 0.85, 1.7, 'FF_NBal_Planter_W'],
+    [17.35, 1.7, 'FF_NBal_Planter_E'],
     [1.6, 18.4, 'FF_WBal_Planter_N'],
     [1.6, 25.1, 'FF_WBal_Planter_S'],
   ] as [number, number, string][]) {
@@ -1125,11 +1152,11 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   tfGroup.add(tfSlabs, tfWalls, tfOpenings, tfFurn);
 
   const sk = GEOMETRY_REV_G.skylight_tf;
-  addSpecBox(tfSlabs, 7.0, 0, 22.0, 18.0, sk.y, 0.5, mats.coolRoofTile, 'TF_Slab_North');
-  addSpecBox(tfSlabs, 7.0, sk.y, 22.0, sk.x - 7.0, sk.h, 0.5, mats.coolRoofTile, 'TF_Slab_SkylightW');
+  addSpecBox(tfSlabs, STAIR_WELL_FT, 0, 22.0, TERRACE_OPEN_W_FT, sk.y, 0.5, mats.coolRoofTile, 'TF_Slab_North');
+  addSpecBox(tfSlabs, STAIR_WELL_FT, sk.y, 22.0, sk.x - STAIR_WELL_FT, sk.h, 0.5, mats.coolRoofTile, 'TF_Slab_SkylightW');
   addSpecBox(tfSlabs, sk.x + sk.w, sk.y, 22.0, 25 - (sk.x + sk.w), sk.h, 0.5, mats.coolRoofTile, 'TF_Slab_SkylightE');
-  addSpecBox(tfSlabs, 7.0, sk.y + sk.h, 22.0, 18.0, 34.0 - (sk.y + sk.h), 0.5, mats.coolRoofTile, 'TF_Slab_Central');
-  addSpecBox(tfSlabs, 0, 14.75, 22.0, 7.0, 19.25, 0.5, mats.coolRoofTile, 'TF_Slab_West');
+  addSpecBox(tfSlabs, STAIR_WELL_FT, sk.y + sk.h, 22.0, TERRACE_OPEN_W_FT, 34.0 - (sk.y + sk.h), 0.5, mats.coolRoofTile, 'TF_Slab_Central');
+  addSpecBox(tfSlabs, 0, 11.75, 22.0, STAIR_WELL_FT, 22.25, 0.5, mats.coolRoofTile, 'TF_Slab_West');
   addSpecBox(tfSlabs, 0, 34.0, 22.0, 11.25, 6.0, 0.5, mats.coolRoofTile, 'TF_Slab_SW');
   addSpecBox(tfSlabs, 15.5, 34.0, 22.0, 9.5, 6.0, 0.5, mats.coolRoofTile, 'TF_Slab_SE');
   addSpecBox(tfSlabs, 11.25, 37.0, 22.0, 4.25, 3.0, 0.5, mats.coolRoofTile, 'TF_Slab_OTS_South');
@@ -1145,20 +1172,20 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   addSpecBox(skGroup, sk.x - 0.1, sk.y - 0.1, zTF + curbH, sk.w + 0.2, sk.h + 0.2, 0.12, mats.skylightGlass, 'Skylight_Glazing', false, false);
   tfGroup.add(skGroup);
 
-  // NW Stair Mumty Walls
-  buildWallWithOpenings(tfWalls, 'north_south_face', tExt / 2, 0, 7.0, zTF, 8.5, tExt, mats.extWall, [], 'TF_Mumty_North');
-  buildWallWithOpenings(tfWalls, 'east_west_face', tExt / 2, 0, 14.75, zTF, 8.5, tExt, mats.extWall, [], 'TF_Mumty_West');
-  buildWallWithOpenings(tfWalls, 'east_west_face', 7.0 - tExt / 2, 0, 14.75, zTF, 8.5, tExt, mats.extWall, [], 'TF_Mumty_East');
-  buildWallWithOpenings(tfWalls, 'north_south_face', 14.75 - tExt / 2, 0, 7.0, zTF, 8.5, tExt, mats.extWall, [
-    { from: 2.0, to: 5.0, zMin: zTF, zMax: zTF + 7.0 },
+  // NW Stair Mumty Walls (8'-10" wide, y = 0..15'-3" for 3'-6" top landing)
+  buildWallWithOpenings(tfWalls, 'north_south_face', tExt / 2, 0, STAIR_WELL_FT, zTF, 8.5, tExt, mats.extWall, [], 'TF_Mumty_North');
+  buildWallWithOpenings(tfWalls, 'east_west_face', tExt / 2, 0, 15.25, zTF, 8.5, tExt, mats.extWall, [], 'TF_Mumty_West');
+  buildWallWithOpenings(tfWalls, 'east_west_face', STAIR_WELL_FT - tExt / 2, 0, 15.25, zTF, 8.5, tExt, mats.extWall, [], 'TF_Mumty_East');
+  buildWallWithOpenings(tfWalls, 'north_south_face', 15.25 - tExt / 2, 0, STAIR_WELL_FT, zTF, 8.5, tExt, mats.extWall, [
+    { from: 2.9, to: 5.9, zMin: zTF, zMax: zTF + 7.0 },
   ], 'TF_Mumty_South');
-  addDoorPanel(tfOpenings, 'north_south_face', 14.75 - tExt / 2, 2.0, 5.0, zTF, 7.0, mats, 'TF_Door_Terrace', true, -1.05, 'start');
+  addDoorPanel(tfOpenings, 'north_south_face', 15.25 - tExt / 2, 2.9, 5.9, zTF, 7.0, mats, 'TF_Door_Terrace', true, -1.05, 'start');
 
   // Terrace Parapets
   addSpecBox(tfWalls, 25 - tExt, 0, zTF, tExt, 26.375, 3.5, mats.extWall, 'TF_Parapet_East');
   addSpecBox(tfWalls, 24.25, 0, 26.0, 0.75, 26.375, 0.15, mats.parapetCap, 'TF_Parapet_East_Cap');
-  addSpecBox(tfWalls, 7.0, 0, zTF, 18.0, 0.5, 1.2, mats.extWall, 'TF_Parapet_North_Knee');
-  addSpecBox(tfWalls, 0, 14.75, zTF, 0.5, 11.625, 1.2, mats.extWall, 'TF_Parapet_West_Knee');
+  addSpecBox(tfWalls, STAIR_WELL_FT, 0, zTF, TERRACE_OPEN_W_FT, 0.5, 1.2, mats.extWall, 'TF_Parapet_North_Knee');
+  addSpecBox(tfWalls, 0, 15.25, zTF, 0.5, 11.125, 1.2, mats.extWall, 'TF_Parapet_West_Knee');
 
   // South Terrace Studio / Hall + Bath + Bar
   buildWallWithOpenings(tfWalls, 'east_west_face', 25 - tExt / 2, 26.375, 40, zTF, 9.5, tExt, mats.extWall, [], 'TF_Studio_East_Blank');
@@ -1172,7 +1199,7 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   ], 'TF_Studio_North_SD1');
   addPartitionWallsFromRooms(tfWalls, GEOMETRY_REV_G.floors[2].rooms, zTF, {
     skipWallCheck: (r, edge) => {
-      if (r.id === 't_mumty') return true;
+      if (r.id === 't_mumty' || r.id === 't_mland') return true;
       if (r.id === 't_studio' && edge === 'N') return true;
       if (r.id === 't_bath' && edge === 'N') return true;
       if (r.id === 't_bar') return true;
@@ -1210,7 +1237,7 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
       t_bar: [[15.5, 24.5]],
     },
     s: {
-      t_mumty: [[1.8, 5.2]],
+      t_mumty: [[2.8, 6.0]],
     },
     w: {
       t_bar: [[26.3, 38]],
@@ -1235,42 +1262,51 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   tfLoungeSofa.position.set(18.5, zTF + 0.05, 4.2);
   tfFurn.add(tfLoungeSofa);
   const tfWestChairs = buildLoungePair(mats, 't_west_lounge');
-  tfWestChairs.position.set(3.2, zTF + 0.05, 21.5);
+  tfWestChairs.position.set(3.2, zTF + 0.05, 21.7);
   tfFurn.add(tfWestChairs);
 
   // =========================================================================
-  // 5. ROOF_AND_TANKS
+  // 5. ROOF_AND_TANKS (Read directly from GEOMETRY_REV_G.oht JSON truth)
   // =========================================================================
-  addSpecBox(roofGroup, 0, 0, 30.5, 7.0, 14.75, 0.5, mats.coolRoofTile, 'Mumty_Roof');
+  const ohtBounds = GEOMETRY_REV_G.oht.mumty_roof_bounds_ft;
+  addSpecBox(roofGroup, 0, 0, 30.5, STAIR_WELL_FT, 15.25, 0.5, mats.coolRoofTile, 'Mumty_Roof');
 
-  const buildOHT = (name: string, cx: number, cy: number) => {
+  const buildOHT = (name: string, cx: number, cy: number, diaFt: number, htFt: number) => {
     const oht = new THREE.Group();
     oht.name = name;
-    addSpecBox(oht, -2.0, -2.0, 31.0, 4.0, 4.0, 1.0, mats.parapetCap, `${name}_Pedestal`);
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.25, 4.2, 24), mats.ohtTank);
-    body.position.set(0, 34.1, 0);
+    const pedSide = Math.max(2.5, diaFt - 0.5);
+    addSpecBox(oht, -pedSide / 2, -pedSide / 2, 31.0, pedSide, pedSide, 0.5, mats.parapetCap, `${name}_Pedestal`);
+    const bodyH = Math.max(2.0, htFt - 0.3);
+    const radius = diaFt / 2;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, bodyH, 24), mats.ohtTank);
+    body.position.set(0, 31.5 + bodyH / 2, 0);
     body.castShadow = true;
     body.receiveShadow = true;
     oht.add(body);
-    const lid = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, 0.3, 18), mats.gateMs);
-    lid.position.set(0, 36.35, 0);
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.48, radius * 0.55, 0.3, 18), mats.gateMs);
+    lid.position.set(0, 31.5 + bodyH + 0.15, 0);
     oht.add(lid);
     oht.position.set(cx, 0, cy);
     return oht;
   };
-  roofGroup.add(buildOHT('OHT_01', 3.5, 4.2));
-  roofGroup.add(buildOHT('OHT_02', 3.5, 10.2));
+  GEOMETRY_REV_G.oht.tanks.forEach((tank) => {
+    roofGroup.add(buildOHT(tank.id, tank.cx_ft, tank.cy_ft, tank.diameter_ft, tank.height_ft));
+  });
 
   const ohtScreen = new THREE.Group();
   ohtScreen.name = 'OHT_Screen';
-  for (const [px, py] of [[0.15, 0.15], [6.85, 0.15], [0.15, 14.6], [6.85, 14.6]]) {
+  const scrYMin = ohtBounds.y_min + 0.15;
+  const scrYMax = ohtBounds.y_max - 0.15;
+  const scrSpanY = scrYMax - scrYMin;
+  for (const [px, py] of [[0.15, scrYMin], [STAIR_WELL_FT - 0.15, scrYMin], [0.15, scrYMax], [STAIR_WELL_FT - 0.15, scrYMax]]) {
     addSpecBox(ohtScreen, px - 0.12, py - 0.12, 31.0, 0.24, 0.24, 5.5, mats.ohtScreen, 'OHT_Post');
   }
+  const ohtSpan = STAIR_WELL_FT - 0.3;
   for (let lz = 31.4; lz <= 36.2; lz += 0.65) {
-    addSpecBox(ohtScreen, 0.15, 0.12, lz, 6.7, 0.1, 0.2, mats.ohtScreen, 'OHT_Louver_N');
-    addSpecBox(ohtScreen, 0.15, 14.55, lz, 6.7, 0.1, 0.2, mats.ohtScreen, 'OHT_Louver_S');
-    addSpecBox(ohtScreen, 0.12, 0.15, lz, 0.1, 14.5, 0.2, mats.ohtScreen, 'OHT_Louver_W');
-    addSpecBox(ohtScreen, 6.78, 0.15, lz, 0.1, 14.5, 0.2, mats.ohtScreen, 'OHT_Louver_E');
+    addSpecBox(ohtScreen, 0.15, scrYMin, lz, ohtSpan, 0.1, 0.2, mats.ohtScreen, 'OHT_Louver_N');
+    addSpecBox(ohtScreen, 0.15, scrYMax - 0.1, lz, ohtSpan, 0.1, 0.2, mats.ohtScreen, 'OHT_Louver_S');
+    addSpecBox(ohtScreen, 0.12, scrYMin, lz, 0.1, scrSpanY, 0.2, mats.ohtScreen, 'OHT_Louver_W');
+    addSpecBox(ohtScreen, STAIR_WELL_FT - 0.22, scrYMin, lz, 0.1, scrSpanY, 0.2, mats.ohtScreen, 'OHT_Louver_E');
   }
   roofGroup.add(ohtScreen);
 
@@ -1294,20 +1330,22 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
 
   const chajjasGroup = new THREE.Group();
   chajjasGroup.name = 'Chajjas';
-  addSpecBox(chajjasGroup, 7.1, -2.0, 8.6, 17.7, 2.0, 0.5, mats.chajja, 'Chajja_North_CarGate');
-  addSpecBox(chajjasGroup, 7.0, -2.0, 21.5, 11.4, 2.0, 0.5, mats.chajja, 'Chajja_North_GuestBalcony');
+  addSpecBox(chajjasGroup, STAIR_WELL_FT, -2.0, 8.6, 24.8 - STAIR_WELL_FT, 2.0, 0.5, mats.chajja, 'Chajja_North_CarGate');
+  addSpecBox(chajjasGroup, STAIR_WELL_FT, -2.0, 21.5, 18.4 - STAIR_WELL_FT, 2.0, 0.5, mats.chajja, 'Chajja_North_GuestBalcony');
   facadeGroup.add(chajjasGroup);
 
   const glassGroup = new THREE.Group();
   glassGroup.name = 'Glass';
-  addSpecBox(glassGroup, 7.05, 0.15, zFF, 11.15, 0.08, 3.5, mats.glassRail, 'Glass_FF_NorthBal', false, false);
+  addSpecBox(glassGroup, STAIR_WELL_FT + 0.05, 0.15, zFF, CAR_BAY_W_FT - 0.1, 0.08, 3.5, mats.glassRail, 'Glass_FF_NorthBal', false, false);
   addSpecBox(glassGroup, 0.15, 19.3, zFF, 0.08, 5.0, 3.5, mats.glassRail, 'Glass_FF_WestBal', false, false);
-  addSpecBox(glassGroup, 7.0, 0.18, zTF + 1.2, 17.3, 0.08, 2.3, mats.glassRail, 'Glass_TF_North', false, false);
-  addSpecBox(glassGroup, 0.18, 14.75, zTF + 1.2, 0.08, 11.6, 2.3, mats.glassRail, 'Glass_TF_West', false, false);
+  const gTfN = addSpecBox(glassGroup, STAIR_WELL_FT, 0.18, zTF + 1.2, 24.3 - STAIR_WELL_FT, 0.08, 2.3, mats.glassRail, 'Glass_TF_North', false, false);
+  const gTfW = addSpecBox(glassGroup, 0.18, 15.25, zTF + 1.2, 0.08, 11.125, 2.3, mats.glassRail, 'Glass_TF_West', false, false);
+  tfOnlyFacadeParts.push(gTfN, gTfW);
   // Stair Tower subtle horizontal facade plaster reveal grooves (matching elevations)
   for (const rz of [9.0, 16.0, 26.0]) {
-    addSpecBox(glassGroup, 0.0, -0.03, rz, 7.0, 0.04, 0.06, mats.dadoTrim, `Reveal_N_${rz}`, false, false);
-    addSpecBox(glassGroup, -0.03, 0.0, rz, 0.04, 14.75, 0.06, mats.dadoTrim, `Reveal_W_${rz}`, false, false);
+    const rn = addSpecBox(glassGroup, 0.0, -0.03, rz, STAIR_WELL_FT, 0.04, 0.06, mats.dadoTrim, `Reveal_N_${rz}`, false, false);
+    const rw = addSpecBox(glassGroup, -0.03, 0.0, rz, 0.04, 15.25, 0.06, mats.dadoTrim, `Reveal_W_${rz}`, false, false);
+    if (rz > 22.0) tfOnlyFacadeParts.push(rn, rw);
   }
   facadeGroup.add(glassGroup);
 
@@ -1340,10 +1378,10 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
     }
     gatesGroup.add(gg);
   };
-  buildSlattedGate('Gate_Car_North', 'north', 0.2, 7.4, 17.6, 5.5);
+  buildSlattedGate('Gate_Car_North', 'north', 0.2, 9.0, 18.0, 5.5);
   buildSlattedGate('Gate_2W_North', 'north', 0.2, 19.0, 24.5, 5.5);
   buildSlattedGate('Gate_West_Tenant', 'west', 0.2, 11.75, 14.75, 7.0, zGF);
-  buildSlattedGate('Gate_West_Owner', 'west', -0.25, 16.75, 19.5, 5.5);
+  buildSlattedGate('Gate_West_Owner', 'west', -0.25, 16.5, 19.5, 5.5);
   facadeGroup.add(gatesGroup);
 
   // =========================================================================
@@ -1355,8 +1393,8 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
     [1.6, zTF + 0.04, 18.8],
     [1.6, zTF + 0.04, 21.5],
     [1.6, zTF + 0.04, 24.4],
-    [10.5, zTF + 0.04, 1.8],
-    [13.8, zTF + 0.04, 1.8],
+    [11.2, zTF + 0.04, 1.8],
+    [14.5, zTF + 0.04, 1.8],
     [22.5, zTF + 0.04, 10.5],
   ];
   planterCoords.forEach(([px, py, pz], idx) => {
@@ -1369,7 +1407,7 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   const treesGroup = new THREE.Group();
   treesGroup.name = 'Trees';
   const treeCoords: [number, number, number][] = [
-    [-14.5, -18.5, 1.0],
+    [-30.0, 10.0, 1.0], // Moved clear of View 1 NW camera line of sight (F10b)
     [29.5, -18.0, 0.9],
     [-14.0, 32.0, 1.1],
   ];
@@ -1381,21 +1419,23 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   landscapeGroup.add(treesGroup);
 
   // =========================================================================
-  // 8. TODO_STRUCTURE Markers
+  // 8. TODO_STRUCTURE Markers (Zero invented columns — V14 = 0)
   // =========================================================================
   const todoStructureGroup = new THREE.Group();
   todoStructureGroup.name = 'TODO_STRUCTURE';
-  const colGridX = [0.375, 7.0, 18.25, 24.625];
-  const colGridY = [0.375, 14.75, 26.375, 39.625];
-  const colMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, wireframe: true });
-  for (const cx of colGridX) {
-    for (const cy of colGridY) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.75, 31.0, 0.75), colMat);
-      m.position.set(cx, 15.5, cy);
-      m.name = `TODO_STRUCTURE_Col_${cx.toFixed(1)}_${cy.toFixed(1)}`;
-      todoStructureGroup.add(m);
-    }
-  }
+  todoStructureGroup.userData.columnsCount = 0;
+  todoStructureGroup.userData.note = 'Column layout pending structural engineer.';
+  const colMat = new THREE.LineBasicMaterial({ color: 0xd97706 });
+  const todoBoxPts = [
+    new THREE.Vector3(0.2, 0.25, 0.2),
+    new THREE.Vector3(24.8, 0.25, 0.2),
+    new THREE.Vector3(24.8, 0.25, 39.8),
+    new THREE.Vector3(0.2, 0.25, 39.8),
+    new THREE.Vector3(0.2, 0.25, 0.2),
+  ];
+  const todoFrame = new THREE.Line(new THREE.BufferGeometry().setFromPoints(todoBoxPts), colMat);
+  todoFrame.name = 'TODO_STRUCTURE_Plot_Frame';
+  todoStructureGroup.add(todoFrame);
   todoStructureGroup.visible = false;
   root.add(todoStructureGroup);
 
@@ -1455,6 +1495,7 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
       roofGroup.visible = true;
       facadeGroup.visible = true;
       facadeGroup.children.forEach((c) => (c.visible = true));
+      tfOnlyFacadeParts.forEach((p) => (p.visible = true));
       siteGroup.visible = true;
       landscapeGroup.visible = true;
       tfStudioRoofParts.forEach((p) => (p.visible = true));
@@ -1479,6 +1520,7 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
       facadeGroup.children.forEach((c) => {
         c.visible = c.name !== 'Jaali';
       });
+      tfOnlyFacadeParts.forEach((p) => (p.visible = false));
       siteGroup.visible = false;
       landscapeGroup.visible = false;
     } else if (mode === 'tf') {
@@ -1488,6 +1530,7 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
       roofGroup.visible = true;
       facadeGroup.visible = true;
       facadeGroup.children.forEach((c) => (c.visible = true));
+      tfOnlyFacadeParts.forEach((p) => (p.visible = true));
       siteGroup.visible = false;
       landscapeGroup.visible = true;
       tfStudioRoofParts.forEach((p) => (p.visible = false));

@@ -10,6 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { GEOMETRY_REV_G } from '../data/geometry_rev_g';
+import { DECISION_LOG_ITEMS, getFixAuditRows } from '../engine/reports';
 import { VASTU_AUDIT_ITEMS, getVastuScoreSummary } from '../engine/vastuAudit';
 import { runValidationChecks } from '../engine/validator';
 import { CAR_OPTIONS, CarOption } from '../three/furniture';
@@ -77,6 +78,7 @@ export function PresentationAndExport({
 
   const validations = runValidationChecks(GEOMETRY_REV_G);
   const vastuSummary = getVastuScoreSummary();
+  const auditFixes = getFixAuditRows();
 
   const handleDownloadGoogleSiteHtml = () => {
     const gfSvg = serializeSvg(gfSvgRef.current);
@@ -127,6 +129,7 @@ export function PresentationAndExport({
       .grid-3 { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; break-after:page; }
       .grid-2 { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
       figure img { max-height:105mm; object-fit:contain; background:#f8fafc; }
+      .grid-3-compact figure img { max-height:58mm; object-fit:contain; background:#f8fafc; }
       .svg-box { break-inside:avoid; break-after:page; padding:4px; margin-bottom:0; border:none; }
       .svg-box svg { max-height:162mm; width:auto; max-width:100%; margin:0 auto; }
     }
@@ -134,51 +137,67 @@ export function PresentationAndExport({
 </head>
 <body>
   <header>
-    <h1>Bhagalpur 25′-0″ × 40′-0″ Corner Residence — Complete Home Portfolio</h1>
-    <p>Bhagalpur, Bihar · 3D Views · Floor-by-Floor Cutouts · Room Plans (L × B) · Front &amp; Side Elevations · Vastu Check</p>
+    <h1>Bhagalpur 25′-0″ × 40′-0″ Corner Residence (Rev G.4) — Complete Home Portfolio</h1>
+    <p>Bhagalpur, Bihar · 6 Exterior Views · 3 Floor Cutouts · To-Scale Plans &amp; Elevations · Vastu · Honest Validation (V1–V16) · Decision Log (D1–D16)</p>
   </header>
   <main>
     <div class="tabs">
-      <button class="tab-btn active" onclick="showTab('persp', this)">3D Views &amp; Cutouts</button>
+      <button class="tab-btn active" onclick="showTab('persp', this)">3D Views &amp; Cutouts (9)</button>
       <button class="tab-btn" onclick="showTab('plans', this)">Floor Plans</button>
       <button class="tab-btn" onclick="showTab('elevs', this)">Front &amp; Side Views</button>
       <button class="tab-btn" onclick="showTab('vastu', this)">Vastu Check (${vastuSummary.compliant}/${vastuSummary.total})</button>
-      <button class="tab-btn" onclick="showTab('val', this)">Room Size Verification</button>
+      <button class="tab-btn" onclick="showTab('val', this)">Validation (V1–V16)</button>
+      <button class="tab-btn" onclick="showTab('audit', this)">Audit &amp; Decisions</button>
     </div>
 
     <section id="tab-persp" class="section-card active">
-      <h2>3D Exterior Views &amp; Floor Cutouts</h2>
-      <div class="grid-3" style="margin-bottom:20px;">
+      <h2>3D Exterior &amp; Terrace Views (6 Cameras) + Floor Cutouts (3 Levels)</h2>
+      <div class="grid-3 grid-3-compact" style="margin-bottom:20px;">
         ${
           renders?.nwExterior
-            ? `<figure><img src="${renders.nwExterior}" alt="Street Corner View" /><figcaption><strong>Street Corner View</strong> · Dual front gates, side entries, and clay screen tower.</figcaption></figure>`
+            ? `<figure><img src="${renders.nwExterior}" alt="View 1 NW Corner" /><figcaption><strong>View 1 · NW Corner</strong> · Dual North gates, West entries, terracotta jaali tower.</figcaption></figure>`
             : ''
         }
         ${
           renders?.northFront
-            ? `<figure><img src="${renders.northFront}" alt="Front Road View" /><figcaption><strong>Front Road View</strong> · Bike gate and louvers on Left, Stair Tower &amp; Water Tanks on Right.</figcaption></figure>`
+            ? `<figure><img src="${renders.northFront}" alt="View 2 North Front Road" /><figcaption><strong>View 2 · North Front Road</strong> · 2W bay Left, 8′-10″ NW Stair Tower &amp; OHT on Right.</figcaption></figure>`
             : ''
         }
         ${
           renders?.westLane
-            ? `<figure><img src="${renders.westLane}" alt="West Lane View" /><figcaption><strong>Side Lane View</strong> · Stair Tower on Left, Recessed Balcony &amp; Roof Studio on Right.</figcaption></figure>`
+            ? `<figure><img src="${renders.westLane}" alt="View 3 West Lane" /><figcaption><strong>View 3 · West 10′ Lane</strong> · Stair Tower Left, 1BHK Balcony &amp; South Studio Right.</figcaption></figure>`
+            : ''
+        }
+        ${
+          renders?.aerialCorner
+            ? `<figure><img src="${renders.aerialCorner}" alt="View 4 Aerial NW Bird's-Eye" /><figcaption><strong>View 4 · Aerial NW Bird’s-Eye</strong> · Roof massing, open terrace, 3′×3′ skylight &amp; OHT.</figcaption></figure>`
+            : ''
+        }
+        ${
+          renders?.rearSe
+            ? `<figure><img src="${renders.rearSe}" alt="View 5 Rear SE Neighbour Corner" /><figcaption><strong>View 5 · Rear SE Corner</strong> · Blank East &amp; South neighbour boundary walls (0 openings).</figcaption></figure>`
+            : ''
+        }
+        ${
+          renders?.terraceInterior
+            ? `<figure><img src="${renders.terraceInterior}" alt="View 6 Terrace Interior Eye-Level" /><figcaption><strong>View 6 · Terrace Level</strong> · Open terrace, 42″ parapet, South Studio &amp; Covered Roof Bar.</figcaption></figure>`
             : ''
         }
       </div>
       <div class="grid-3">
         ${
           renders?.isoGf
-            ? `<figure><img src="${renders.isoGf}" alt="Ground Floor 3D Cutout" /><figcaption><strong>Ground Floor 3D Cutout</strong> · ${escapeHtml(selectedCarLabel)} + Two-Wheeler Bay, Pooja Corner, Living + 2 Bedrooms.</figcaption></figure>`
+            ? `<figure><img src="${renders.isoGf}" alt="Ground Floor 3D Cutout" /><figcaption><strong>Ground Floor Cutout</strong> · ${escapeHtml(selectedCarLabel)} (9′-5″×14′-9″ bay) + 2W bay, West-facing Pooja, Living + 2 Bedrooms.</figcaption></figure>`
             : ''
         }
         ${
           renders?.isoFf
-            ? `<figure><img src="${renders.isoFf}" alt="First Floor 3D Cutout" /><figcaption><strong>First Floor 3D Cutout</strong> · Guest Suite, Solid Separation Wall, Store Room, 1BHK Rental Apartment.</figcaption></figure>`
+            ? `<figure><img src="${renders.isoFf}" alt="First Floor 3D Cutout" /><figcaption><strong>First Floor Cutout</strong> · Guest Suite, 9″ Solid Separation Wall, Store Room, 1BHK Rental Apartment.</figcaption></figure>`
             : ''
         }
         ${
           renders?.isoTf
-            ? `<figure><img src="${renders.isoTf}" alt="Terrace Floor 3D Cutout" /><figcaption><strong>Terrace Floor 3D Cutout</strong> · Open North Terrace, 3′×3′ Skylight, South Studio, Covered Roof Bar &amp; Water Tanks.</figcaption></figure>`
+            ? `<figure><img src="${renders.isoTf}" alt="Terrace Floor 3D Cutout" /><figcaption><strong>Terrace Floor Cutout</strong> · Open North Terrace, 3′×3′ Skylight, South Studio, Covered Roof Bar &amp; Water Tanks.</figcaption></figure>`
             : ''
         }
       </div>
@@ -221,7 +240,7 @@ export function PresentationAndExport({
     </section>
 
     <section id="tab-val" class="section-card">
-      <h2>Rev G Geometry Validation (V1–V12)</h2>
+      <h2>Geometry &amp; Quality Validation (V1–V16)</h2>
       <table>
         <thead><tr><th>ID</th><th>Check</th><th>Pass Condition</th><th>Measured Value</th><th>Status</th></tr></thead>
         <tbody>
@@ -232,7 +251,43 @@ export function PresentationAndExport({
                 <td>${escapeHtml(r.check)}</td>
                 <td>${escapeHtml(r.passCondition)}</td>
                 <td>${escapeHtml(r.measured)}</td>
-                <td class="${r.status === 'PASS' ? 'badge-ok' : r.status === 'WARN' ? 'badge-warn' : 'badge-bad'}">${escapeHtml(r.status)}</td>
+                <td class="${r.status === 'PASS' ? 'badge-ok' : r.status === 'NOT VERIFIED' ? 'badge-warn' : 'badge-bad'}">${escapeHtml(r.status)}</td>
+              </tr>`,
+            )
+            .join('')}
+        </tbody>
+      </table>
+    </section>
+
+    <section id="tab-audit" class="section-card">
+      <h2>Audit Remediation (F1–F15) &amp; Decision Log (D1–D16)</h2>
+      <p style="font-size:13px; color:#475569;"><strong>Structure Notice:</strong> ${escapeHtml(GEOMETRY_REV_G.structure_status)} (0 structural columns modeled).</p>
+      <table>
+        <thead><tr><th>ID</th><th>Decision / Audit Change</th><th>Original → New Value</th><th>Reason</th><th>Status</th></tr></thead>
+        <tbody>
+          ${DECISION_LOG_ITEMS.map(
+            (d) => `<tr>
+              <td><strong>${escapeHtml(d.id)}</strong></td>
+              <td>${escapeHtml(d.item)}</td>
+              <td><strong>From:</strong> ${escapeHtml(d.originalValue)}<br/><strong>To:</strong> ${escapeHtml(d.newValue)}</td>
+              <td>${escapeHtml(d.reason)}</td>
+              <td class="${d.status === 'DECIDED' ? 'badge-ok' : 'badge-warn'}">${escapeHtml(d.status)}</td>
+            </tr>`,
+          ).join('')}
+        </tbody>
+      </table>
+      <h3 style="margin-top:20px;">Audit Findings Summary (F1–F15)</h3>
+      <table>
+        <thead><tr><th>ID</th><th>Severity</th><th>Finding</th><th>Status</th><th>Measured Evidence</th></tr></thead>
+        <tbody>
+          ${auditFixes
+            .map(
+              (f) => `<tr>
+                <td><strong>${escapeHtml(f.id)}</strong></td>
+                <td>${escapeHtml(f.severity)}</td>
+                <td>${escapeHtml(f.title)}</td>
+                <td class="${f.status === 'FIXED' ? 'badge-ok' : 'badge-warn'}">${escapeHtml(f.status)}</td>
+                <td>${escapeHtml(f.evidence)}</td>
               </tr>`,
             )
             .join('')}
@@ -309,19 +364,19 @@ export function PresentationAndExport({
           <span className="font-medium text-slate-900">Insert → Embed → Embed Code</span>.
         </span>
         <span className="font-mono-tabular text-slate-500">
-          {renders ? '6 / 6 3D Photos Ready' : 'Capturing 3D Photos…'}
+          {renders ? '9 / 9 3D Photos Ready (6 Views + 3 Cutouts)' : 'Capturing 3D Photos…'}
         </span>
       </div>
 
-      {/* SHEET 1: 3D Exterior Perspectives */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 print-sheet print-sheet-single print-page-break">
-        <div className="flex items-baseline justify-between border-b border-slate-200 pb-3">
+      {/* SHEET 1: 3D Exterior & Terrace Perspectives (All 6 Cameras) */}
+      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 print-sheet print-sheet-single print-page-break">
+        <div className="flex items-baseline justify-between border-b border-slate-200 pb-2.5">
           <div>
             <h2 className="font-display text-lg font-semibold text-slate-900">
-              1. 3D Exterior Perspectives — Bhagalpur 25′-0″ × 40′-0″ (Rev G)
+              1. 3D Exterior &amp; Terrace Perspectives — Bhagalpur 25′-0″ × 40′-0″ (Rev G.4)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              NW Corner Plot · Seismic Zone IV · Photorealistic Daylight Lighting (10:30 AM, Bhagalpur)
+              NW Corner Plot · Seismic Zone IV · All 6 Mandatory Cameras (10:30 AM, Bhagalpur)
             </p>
           </div>
           <span className="font-mono-tabular text-xs text-slate-500">Sheet 01 / 08</span>
@@ -330,26 +385,44 @@ export function PresentationAndExport({
         {!renders ? (
           <div className="py-12 text-center text-sm text-slate-500 flex items-center justify-center gap-2">
             <Camera className="w-4 h-4" />
-            Capturing 3D perspectives from interactive WebGL viewport…
+            Capturing 6 exterior/terrace perspectives + 3 floor cutouts from WebGL viewport…
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 print-grid-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 print-grid-3">
             <figure className="border border-slate-200 rounded-lg overflow-hidden">
-              <img src={renders.nwExterior} alt="NW Corner Exterior View 1" className="w-full h-auto block print-render-img" />
-              <figcaption className="p-3 text-xs text-slate-600 border-t border-slate-100">
-                <strong className="text-slate-900">View 1 · NW Corner Perspective</strong> — Dual North gates, West tenant &amp; owner entries, Terracotta Jaali tower.
+              <img src={renders.nwExterior} alt="NW Corner Exterior View 1" className="w-full h-auto block print-render-img-compact" />
+              <figcaption className="px-2.5 py-2 text-[11px] leading-snug text-slate-600 border-t border-slate-100">
+                <strong className="text-slate-900">View 1 · NW Corner</strong> — Dual North gates, West entries, Terracotta Jaali tower.
               </figcaption>
             </figure>
             <figure className="border border-slate-200 rounded-lg overflow-hidden">
-              <img src={renders.northFront} alt="Front Road Elevation View 2" className="w-full h-auto block print-render-img" />
-              <figcaption className="p-3 text-xs text-slate-600 border-t border-slate-100">
-                <strong className="text-slate-900">View 2 · North Road (Looking South)</strong> — East 2W/AC Nook on Left, NW Stair Tower + OHT on Right.
+              <img src={renders.northFront} alt="Front Road Elevation View 2" className="w-full h-auto block print-render-img-compact" />
+              <figcaption className="px-2.5 py-2 text-[11px] leading-snug text-slate-600 border-t border-slate-100">
+                <strong className="text-slate-900">View 2 · North Road</strong> — East 2W Bay Left, 8′-10″ NW Stair Tower + OHT Right.
               </figcaption>
             </figure>
             <figure className="border border-slate-200 rounded-lg overflow-hidden">
-              <img src={renders.westLane} alt="West Lane Perspective View 3" className="w-full h-auto block print-render-img" />
-              <figcaption className="p-3 text-xs text-slate-600 border-t border-slate-100">
-                <strong className="text-slate-900">View 3 · 10 ft West Lane (Looking East)</strong> — NW Tower on Left, 1BHK West Balcony &amp; South Studio on Right.
+              <img src={renders.westLane} alt="West Lane Perspective View 3" className="w-full h-auto block print-render-img-compact" />
+              <figcaption className="px-2.5 py-2 text-[11px] leading-snug text-slate-600 border-t border-slate-100">
+                <strong className="text-slate-900">View 3 · 10′ West Lane</strong> — NW Tower Left, 1BHK West Balcony &amp; South Studio Right.
+              </figcaption>
+            </figure>
+            <figure className="border border-slate-200 rounded-lg overflow-hidden">
+              <img src={renders.aerialCorner} alt="Aerial Bird's-Eye View 4" className="w-full h-auto block print-render-img-compact" />
+              <figcaption className="px-2.5 py-2 text-[11px] leading-snug text-slate-600 border-t border-slate-100">
+                <strong className="text-slate-900">View 4 · Aerial NW</strong> — Massing, 16′-2″ Open Terrace, 3′×3′ Skylight &amp; OHT.
+              </figcaption>
+            </figure>
+            <figure className="border border-slate-200 rounded-lg overflow-hidden">
+              <img src={renders.rearSe} alt="Rear SE Corner View 5" className="w-full h-auto block print-render-img-compact" />
+              <figcaption className="px-2.5 py-2 text-[11px] leading-snug text-slate-600 border-t border-slate-100">
+                <strong className="text-slate-900">View 5 · Rear SE Corner</strong> — Blank East &amp; South plot boundary walls (0 openings).
+              </figcaption>
+            </figure>
+            <figure className="border border-slate-200 rounded-lg overflow-hidden">
+              <img src={renders.terraceInterior} alt="Terrace Interior Eye-Level View 6" className="w-full h-auto block print-render-img-compact" />
+              <figcaption className="px-2.5 py-2 text-[11px] leading-snug text-slate-600 border-t border-slate-100">
+                <strong className="text-slate-900">View 6 · Terrace Level</strong> — Open terrace, 42″ parapet, South Studio &amp; Covered Roof Bar.
               </figcaption>
             </figure>
           </div>
@@ -402,7 +475,7 @@ export function PresentationAndExport({
         >
           <div className="flex items-baseline justify-between border-b border-slate-200 pb-2">
             <div className="text-sm font-semibold text-slate-900">
-              {3 + idx}. {fl.label} Plan — Room Sizes (L × B), Door Swings &amp; RCC Pillars Inside 25′×40′ Plot
+              {3 + idx}. {fl.label} Plan — Room Sizes (L × B), Door Swings &amp; TODO_STRUCTURE Envelope Inside 25′×40′ Plot
             </div>
             <span className="font-mono-tabular text-xs text-slate-500">Sheet 0{3 + idx} / 08</span>
           </div>
@@ -425,7 +498,7 @@ export function PresentationAndExport({
               6. Front (North) &amp; Side (West) Exterior Elevations
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Includes P1–P4 &amp; R1–R4 RCC pillar structural grid, chajja overhangs, terracotta jaali &amp; OHT screen
+              8′-10″ NW Stair Tower on Right in North View · Chajja overhangs, terracotta jaali &amp; OHT screen (Structure TBD)
             </p>
           </div>
           <span className="font-mono-tabular text-xs text-slate-500">Sheet 06 / 08</span>
@@ -441,15 +514,15 @@ export function PresentationAndExport({
         </div>
       </section>
 
-      {/* SHEET 7: Structural Cross-Cuts A–A & B–B */}
+      {/* SHEET 7: Cross-Cuts A–A & B–B */}
       <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 print-sheet print-sheet-single print-page-break">
         <div className="flex items-baseline justify-between border-b border-slate-200 pb-3">
           <div>
             <h2 className="font-display text-lg font-semibold text-slate-900">
-              7. Structural Cross-Cuts (Section A–A &amp; Section B–B)
+              7. Architectural Cross-Cuts (Section A–A &amp; Section B–B)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Shows 10′-0″ floor-to-floor levels, 2-flight dog-leg staircase, RCC columns, and footing pads
+              10′-0″ floor-to-floor levels, 8′-10″ 2-flight dog-leg staircase (3′-6″ flights), and TODO_STRUCTURE foundation marker
             </p>
           </div>
           <span className="font-mono-tabular text-xs text-slate-500">Sheet 07 / 08</span>

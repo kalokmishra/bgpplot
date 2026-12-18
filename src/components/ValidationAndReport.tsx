@@ -1,7 +1,15 @@
 import { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Download, ShieldAlert, XCircle } from 'lucide-react';
-import { GEOMETRY_REV_G, formatLxB } from '../data/geometry_rev_g';
+import { AlertTriangle, CheckCircle2, Clock, Download, ShieldAlert, XCircle } from 'lucide-react';
+import { GEOMETRY_REV_G, computeFloorWallLineAreaSqft, formatLxB } from '../data/geometry_rev_g';
 import { generateModelReportMarkdown } from '../engine/modelReport';
+import {
+  DECISION_LOG_ITEMS,
+  generateBatchAReportMarkdown,
+  generateBatchBReportMarkdown,
+  generateDecisionLogMarkdown,
+  generateFixReportMarkdown,
+  getFixAuditRows,
+} from '../engine/reports';
 import {
   VASTU_AUDIT_ITEMS,
   VastuStatus,
@@ -151,8 +159,8 @@ export function VastuReportView() {
               Route drain pipes from the Ground Floor Attached Bath and First Floor Guest Bath straight toward the South/West; keep septic tanks well outside the North-East corner.
             </li>
             <li>
-              <span className="font-medium text-slate-900">3. Pooja / Mandir Facing:</span>{' '}
-              The Mandir faces West (backed against the East niche edge) so you naturally face East while praying.
+              <span className="font-medium text-slate-900">3. Pooja / Mandir Placement &amp; Facing (OPEN — D8):</span>{' '}
+              The Mandir cabinet backs the internal g_bed1 partition at x = 15′-1½″ (opening West so worshippers face East while praying), while physically located in the North-Center zone (y = 15′-3″..18′-3″) rather than the pure North-East Ishanya corner.
             </li>
           </ul>
         </div>
@@ -236,7 +244,7 @@ export function VastuReportView() {
 }
 
 export function ValidationAndSpecView() {
-  const [subTab, setSubTab] = useState<'validation' | 'report'>('validation');
+  const [subTab, setSubTab] = useState<'validation' | 'audit' | 'report'>('validation');
 
   return (
     <div>
@@ -250,7 +258,17 @@ export function ValidationAndSpecView() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Room Sizes &amp; Quality Checks
+            Measured Checks (V1–V16)
+          </button>
+          <button
+            onClick={() => setSubTab('audit')}
+            className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              subTab === 'audit'
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Audit Fixes &amp; Decision Log
           </button>
           <button
             onClick={() => setSubTab('report')}
@@ -260,11 +278,17 @@ export function ValidationAndSpecView() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Architect Design Notes
+            Model, Batch A &amp; Batch B Reports
           </button>
         </div>
       </div>
-      {subTab === 'validation' ? <ValidationView /> : <ReportView />}
+      {subTab === 'validation' ? (
+        <ValidationView />
+      ) : subTab === 'audit' ? (
+        <AuditAndDecisionView />
+      ) : (
+        <ReportView />
+      )}
     </div>
   );
 }
@@ -272,56 +296,69 @@ export function ValidationAndSpecView() {
 export function ValidationView() {
   const results = runValidationChecks(GEOMETRY_REV_G);
   const passCount = results.filter((r) => r.status === 'PASS').length;
-  const warnCount = results.filter((r) => r.status === 'WARN').length;
+  const failCount = results.filter((r) => r.status === 'FAIL').length;
+  const unverifiedCount = results.filter((r) => r.status === 'NOT VERIFIED').length;
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-6 space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs text-slate-500">Automated Area, Wall &amp; Layout Verification</p>
+          <p className="text-xs text-slate-500">Honest Measured Area, Structure, Door &amp; Spec Verification</p>
           <h1 className="font-display text-2xl font-semibold text-slate-900 mt-1">
-            Home Dimensions &amp; Quality Checklist
+            Dimensions &amp; Quality Checklist (V1–V16)
           </h1>
         </div>
-        <div className="flex items-center gap-6 text-sm text-slate-600 font-mono-tabular">
-          <span>{passCount} Passed</span>
+        <div className="flex items-center gap-5 text-sm text-slate-600 font-mono-tabular">
+          <span className="text-emerald-700 font-semibold">{passCount} PASS</span>
           <span aria-hidden="true">·</span>
-          <span>{warnCount} Reminders</span>
+          <span className="text-rose-700 font-semibold">{failCount} FAIL</span>
           <span aria-hidden="true">·</span>
-          <span>{results.length} Total Checks</span>
+          <span className="text-amber-700 font-semibold">{unverifiedCount} NOT VERIFIED</span>
+          <span aria-hidden="true">·</span>
+          <span>{results.length} Checks</span>
         </div>
       </div>
 
-      {/* Floor Area Rollup */}
+      {/* Floor Area Rollup (F3 / Batch B: Labelled, Hatched Residual, Total & Drawn Wall-Line Masonry Area) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {GEOMETRY_REV_G.floors.map((floor) => {
-          const computed = floor.rooms.reduce((s, r) => s + r.w_ft * r.h_ft, 0);
+          const labelled = floor.rooms
+            .filter((r) => r.kind !== 'residual')
+            .reduce((s, r) => s + r.w_ft * r.h_ft, 0);
           const residual = floor.rooms
             .filter((r) => r.kind === 'residual')
             .reduce((s, r) => s + r.w_ft * r.h_ft, 0);
+          const total = labelled + residual;
+          const wallLineSqft = computeFloorWallLineAreaSqft(floor.key);
           return (
             <div key={floor.key} className="bg-white border border-slate-200 rounded-xl p-5">
               <div className="text-xs text-slate-500">{floor.level}</div>
               <div className="font-display text-lg font-semibold text-slate-900 mt-0.5">
                 {floor.label}
               </div>
-              <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-xs">
+              <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-3 text-xs">
                 <div>
-                  <div className="text-slate-400">Computed</div>
+                  <div className="text-slate-400">Labelled</div>
                   <div className="font-mono-tabular font-semibold text-slate-900 mt-0.5">
-                    {computed.toFixed(1)} sq ft
+                    {labelled.toFixed(1)} sq ft
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-400">Residual</div>
-                  <div className="font-mono-tabular font-medium text-slate-700 mt-0.5">
+                  <div className="text-slate-400">Hatched Residual</div>
+                  <div className="font-mono-tabular font-medium text-amber-800 mt-0.5">
                     {residual.toFixed(1)} sq ft
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-400">Rooms</div>
+                  <div className="text-slate-400">Total (Lab + Res)</div>
                   <div className="font-mono-tabular font-medium text-slate-700 mt-0.5">
-                    {floor.rooms.length}
+                    {total.toFixed(1)} sq ft
+                  </div>
+                </div>
+                <div>
+                  <div className="text-slate-400">Wall Area (Lines)</div>
+                  <div className="font-mono-tabular font-medium text-slate-700 mt-0.5">
+                    {wallLineSqft.toFixed(1)} sq ft
                   </div>
                 </div>
               </div>
@@ -330,38 +367,38 @@ export function ValidationView() {
         })}
       </div>
 
-      {/* V1-V12 Table */}
+      {/* V1-V15 Measured Table */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                 <th className="py-3 px-4 w-16">ID</th>
-                <th className="py-3 px-4 w-44">Check</th>
+                <th className="py-3 px-4 w-48">Check</th>
                 <th className="py-3 px-4">Pass Condition</th>
                 <th className="py-3 px-4">Measured Value</th>
-                <th className="py-3 px-4 w-28">Result</th>
+                <th className="py-3 px-4 w-36">Result</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
               {results.map((r) => (
-                <tr key={r.id} className="hover:bg-slate-50/70">
+                <tr key={r.id} className="hover:bg-slate-50/70 align-top">
                   <td className="py-3.5 px-4 font-mono-tabular font-semibold text-slate-900">{r.id}</td>
                   <td className="py-3.5 px-4 font-medium text-slate-900">{r.check}</td>
-                  <td className="py-3.5 px-4 text-slate-600">{r.passCondition}</td>
+                  <td className="py-3.5 px-4 text-slate-600 text-xs">{r.passCondition}</td>
                   <td className="py-3.5 px-4 font-mono-tabular text-xs text-slate-700">{r.measured}</td>
                   <td className="py-3.5 px-4">
                     <span
-                      className={`inline-flex items-center gap-1.5 font-mono-tabular text-xs font-semibold ${
+                      className={`inline-flex items-center gap-1.5 font-mono-tabular text-xs font-semibold whitespace-nowrap ${
                         r.status === 'PASS'
                           ? 'text-emerald-700'
-                          : r.status === 'WARN'
+                          : r.status === 'NOT VERIFIED'
                             ? 'text-amber-700'
                             : 'text-rose-700'
                       }`}
                     >
                       {r.status === 'PASS' && <CheckCircle2 className="w-4 h-4 shrink-0" />}
-                      {r.status === 'WARN' && <AlertTriangle className="w-4 h-4 shrink-0" />}
+                      {r.status === 'NOT VERIFIED' && <Clock className="w-4 h-4 shrink-0" />}
                       {r.status === 'FAIL' && <XCircle className="w-4 h-4 shrink-0" />}
                       {r.status}
                     </span>
@@ -376,9 +413,14 @@ export function ValidationView() {
       {/* Room Schedule Audit (L × B Format) */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="font-display text-base font-semibold text-slate-900">
-            Complete Room-by-Room Size List (Length × Width)
-          </h2>
+          <div>
+            <h2 className="font-display text-base font-semibold text-slate-900">
+              Complete Room-by-Room Size List (Length × Width)
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Source version: {GEOMETRY_REV_G.version} · Columns in model: {GEOMETRY_REV_G.columns_count}
+            </p>
+          </div>
           <button
             onClick={() =>
               downloadTextFile(
@@ -426,65 +468,226 @@ export function ValidationView() {
   );
 }
 
+export function AuditAndDecisionView() {
+  const fixRows = getFixAuditRows();
+  const openCount = DECISION_LOG_ITEMS.filter((d) => d.status === 'OPEN').length;
+
+  return (
+    <div className="max-w-6xl mx-auto px-6 py-6 space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs text-slate-500">Audit Remediation Tracker (F1–F15) &amp; Spec Departures (D1–D16)</p>
+          <h1 className="font-display text-2xl font-semibold text-slate-900 mt-1">
+            Audit Fixes &amp; Decision Log
+          </h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => downloadTextFile(generateDecisionLogMarkdown(), 'decision_log.md', 'text/markdown')}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-white border border-slate-300 rounded-lg text-slate-800 hover:bg-slate-50"
+          >
+            <Download className="w-3.5 h-3.5" />
+            decision_log.md
+          </button>
+          <button
+            onClick={() => downloadTextFile(generateBatchBReportMarkdown(), 'batch_B_report.md', 'text/markdown')}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-white border border-slate-300 rounded-lg text-slate-800 hover:bg-slate-50"
+          >
+            <Download className="w-3.5 h-3.5" />
+            batch_B_report.md
+          </button>
+          <button
+            onClick={() => downloadTextFile(generateFixReportMarkdown(), 'fix_report.md', 'text/markdown')}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800"
+          >
+            <Download className="w-3.5 h-3.5" />
+            fix_report.md
+          </button>
+        </div>
+      </div>
+
+      {/* Audit Findings F1-F15 */}
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h2 className="font-display text-base font-semibold text-slate-900">
+            Audit Findings F1–F15 Resolution Status
+          </h2>
+          <span className="text-xs font-mono-tabular text-slate-500">
+            Structure: {GEOMETRY_REV_G.columns_count} columns · Stair well: 8′-10″
+          </span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold">
+                <th className="py-3 px-4 w-16">ID</th>
+                <th className="py-3 px-4 w-24">Severity</th>
+                <th className="py-3 px-4 w-60">Finding</th>
+                <th className="py-3 px-4 w-24">Status</th>
+                <th className="py-3 px-4">Measured Evidence</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {fixRows.map((row) => (
+                <tr key={row.id} className="hover:bg-slate-50/70 align-top">
+                  <td className="py-3 px-4 font-mono-tabular font-semibold text-slate-900">{row.id}</td>
+                  <td className="py-3 px-4 text-slate-600">{row.severity}</td>
+                  <td className="py-3 px-4 font-medium text-slate-900">{row.title}</td>
+                  <td className="py-3 px-4 font-mono-tabular font-semibold">
+                    <span
+                      className={
+                        row.status === 'FIXED'
+                          ? 'text-emerald-700'
+                          : row.status === 'PARTIAL'
+                            ? 'text-amber-700'
+                            : 'text-sky-700'
+                      }
+                    >
+                      {row.status}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4 text-slate-600 leading-relaxed">{row.evidence}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Decision Log D1-D12 */}
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h2 className="font-display text-base font-semibold text-slate-900">
+            Decision Log ({openCount} OPEN awaiting client/engineer sign-off)
+          </h2>
+          <span className="text-xs text-slate-500">Logged per Working Rule §1</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold">
+                <th className="py-3 px-4 w-14">ID</th>
+                <th className="py-3 px-4 w-48">Item</th>
+                <th className="py-3 px-4">Original Value</th>
+                <th className="py-3 px-4">New Value</th>
+                <th className="py-3 px-4">Reason</th>
+                <th className="py-3 px-4 w-24">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {DECISION_LOG_ITEMS.map((d) => (
+                <tr key={d.id} className="hover:bg-slate-50/70 align-top">
+                  <td className="py-3 px-4 font-mono-tabular font-semibold text-slate-900">{d.id}</td>
+                  <td className="py-3 px-4 font-medium text-slate-900">{d.item}</td>
+                  <td className="py-3 px-4 text-slate-600">{d.originalValue}</td>
+                  <td className="py-3 px-4 text-slate-900">{d.newValue}</td>
+                  <td className="py-3 px-4 text-slate-600 leading-relaxed">{d.reason}</td>
+                  <td className="py-3 px-4 font-mono-tabular font-semibold">
+                    <span className={d.status === 'DECIDED' ? 'text-emerald-700' : 'text-amber-700'}>
+                      {d.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ReportView() {
-  const markdown = generateModelReportMarkdown();
+  const modelMd = generateModelReportMarkdown();
+  const batchAMd = generateBatchAReportMarkdown();
+  const batchBMd = generateBatchBReportMarkdown();
 
   return (
     <div className="max-w-5xl mx-auto px-6 py-6 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs text-slate-500">Summary of Design Choices &amp; Important Reminders</p>
+          <p className="text-xs text-slate-500">Honest Summary of Geometry, Structure &amp; Open Decisions</p>
           <h1 className="font-display text-2xl font-semibold text-slate-900 mt-1">
-            Architect Design Notes
+            Model, Batch A &amp; Batch B Reports
           </h1>
         </div>
-        <button
-          onClick={() => downloadTextFile(markdown, 'model_report.md', 'text/markdown')}
-          className="flex items-center gap-2 px-4 py-2 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 whitespace-nowrap shrink-0"
-        >
-          <Download className="w-3.5 h-3.5" />
-          Download Design Notes
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => downloadTextFile(batchAMd, 'batch_A_report.md', 'text/markdown')}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-white border border-slate-300 text-slate-800 rounded-lg hover:bg-slate-50 whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5" />
+            batch_A_report.md
+          </button>
+          <button
+            onClick={() => downloadTextFile(batchBMd, 'batch_B_report.md', 'text/markdown')}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-white border border-slate-300 text-slate-800 rounded-lg hover:bg-slate-50 whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5" />
+            batch_B_report.md
+          </button>
+          <button
+            onClick={() => downloadTextFile(generateDecisionLogMarkdown(), 'decision_log.md', 'text/markdown')}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-white border border-slate-300 text-slate-800 rounded-lg hover:bg-slate-50 whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5" />
+            decision_log.md
+          </button>
+          <button
+            onClick={() => downloadTextFile(generateFixReportMarkdown(), 'fix_report.md', 'text/markdown')}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-white border border-slate-300 text-slate-800 rounded-lg hover:bg-slate-50 whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5" />
+            fix_report.md
+          </button>
+          <button
+            onClick={() => downloadTextFile(modelMd, 'model_report.md', 'text/markdown')}
+            className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5" />
+            model_report.md
+          </button>
+        </div>
       </div>
 
       {/* Key Architectural Findings Summary */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
           <h2 className="font-display text-base font-semibold text-slate-900">
-            Exact Floor Area Alignment
+            Batch A &amp; Batch B Geometry Fixes
           </h2>
           <ul className="space-y-2.5 text-sm text-slate-600 leading-relaxed">
             <li>
-              <span className="font-medium text-slate-900">First Floor Wall Separation (1,000 sq ft total):</span>{' '}
-              The 9″ solid separation wall between the Guest Suite and rental 1BHK apartment accounts for the extra 6.0 sq ft, keeping total area exact at 1,000 sq ft.
+              <span className="font-medium text-slate-900">Stair Well (8′-10″) &amp; 3′-6″ Landings (D1, D13, D16):</span>{' '}
+              GF &amp; TF landings set to 3′-6″ (y = 11′-9″..15′-3″) while FF shared landing stays 5′-6″ for dual-unit access; OHT tanks (4.5 ft dia × 4.5 ft) anchored in JSON at (4.42, 3.0) &amp; (4.42, 7.5).
             </li>
             <li>
-              <span className="font-medium text-slate-900">Exact Room Measurements:</span>{' '}
-              The exterior foyer, rental living hall (15′ × 9′-1½″), and owner store room (6′-9″ × 7′-7½″) match exact plot measurements.
+              <span className="font-medium text-slate-900">Zero Invented Pillars (F2, FIXED):</span>{' '}
+              Removed the 16-column/floor grid and P1–P4 / R1–R4 / C1–C4 labels everywhere. Replaced with <span className="font-mono-tabular">TODO_STRUCTURE</span> notes pending structural engineer sign-off.
             </li>
             <li>
-              <span className="font-medium text-slate-900">Terrace Eye-Level Camera:</span>{' '}
-              The terrace camera sits 6 ft above the terrace floor (+28′-6″ high) so the seating lounge and skylight frame naturally.
+              <span className="font-medium text-slate-900">Honest Floor Totals (F3, V4 stays FAIL):</span>{' '}
+              Removed the +6.0 wall plug; labelled sums (880.5 / 868.1 / 908.0 sq ft), hatched residuals (117.8 / 126.3 / 92.0 sq ft), and drawn masonry wall-line areas are reported separately.
             </li>
           </ul>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
           <h2 className="font-display text-base font-semibold text-slate-900">
-            Corrected Views &amp; Practical Reminders
+            Entry Lobbies, Elevations &amp; Plan Clean-Up
           </h2>
           <ul className="space-y-2.5 text-sm text-slate-600 leading-relaxed">
             <li>
-              <span className="font-medium text-slate-900">Front &amp; Side Views Fixed:</span>{' '}
-              Standing on the North road looking at the house, the Staircase Tower sits on the right; standing on the West side lane, it sits on the left.
+              <span className="font-medium text-slate-900">Cleared Entry Swings (F4–F5, D15):</span>{' '}
+              GF North entry (3′-0″) swings <span className="font-mono-tabular">gf_d_main</span> outward onto Car Porch (clearing parked car), FF shared landing (5′-6″) receives outward 1BHK door, and <span className="font-mono-tabular">g_ext</span> is merged into <span className="font-mono-tabular">g_liv</span> (122.9 sq ft).
             </li>
             <li>
-              <span className="font-medium text-slate-900">Vastu Notes:</span>{' '}
-              The staircase and roof water tanks sit in the North-West corner, and two bathrooms sit along the East edge—see Vastu Check for simple fixes.
+              <span className="font-medium text-slate-900">Plan Clean-Up &amp; Schedules (F7, FIXED):</span>{' '}
+              Removed all &ldquo;Niche&rdquo; labels, corrected <span className="font-mono-tabular">OWNER WEST ENTRY 3′-0″</span>, and added complete opening schedules including G1/G2 gates.
             </li>
             <li>
-              <span className="font-medium text-slate-900">Elder-Friendly Access &amp; Pillars:</span>{' '}
-              Bathroom doors are 2′-6″ wide (widening to 2′-9″ helps wheelchair access), steps lead up to the 2′-6″ raised plinth, and support pillar sizes need structural engineer sign-off before building.
+              <span className="font-medium text-slate-900">Honest Vastu Notes (F14–F15):</span>{' '}
+              NW Stair + Water Tanks and East/NE bathrooms remain <span className="font-mono-tabular">NON-COMPLIANT</span> with engineering/remedy notes; Mandir placement is logged <span className="font-mono-tabular">OPEN</span> (D8).
             </li>
           </ul>
         </div>
@@ -493,10 +696,10 @@ export function ReportView() {
       {/* Full Markdown Output */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-5 py-3 border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
-          Complete Architect Notes (Plain Text)
+          model_report.md Preview
         </div>
         <pre className="p-6 text-xs font-mono-tabular text-slate-800 whitespace-pre-wrap leading-relaxed overflow-x-auto">
-          {markdown}
+          {modelMd}
         </pre>
       </div>
     </div>

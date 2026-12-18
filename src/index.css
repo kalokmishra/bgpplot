@@ -108,6 +108,15 @@
     display: block !important;
   }
 
+  .print-render-img-compact {
+    width: 100% !important;
+    height: 58mm !important;
+    max-height: 58mm !important;
+    object-fit: contain !important;
+    background: #f8fafc !important;
+    display: block !important;
+  }
+
   .print-svg-plan svg {
     width: auto !important;
     max-width: 100% !important;

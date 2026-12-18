@@ -57,6 +57,9 @@ export interface DossierRenderBundle {
   nwExterior: string;
   northFront: string;
   westLane: string;
+  aerialCorner: string;
+  rearSe: string;
+  terraceInterior: string;
   isoGf: string;
   isoFf: string;
   isoTf: string;
@@ -117,21 +120,21 @@ const FRIENDLY_VIEW_SHORT: Record<string, string> = {
 };
 
 const FRIENDLY_ROOM_NAMES: Record<string, string> = {
-  g_stair: 'Staircase',
+  g_stair: 'Staircase Shaft',
+  g_sland: 'Staircase Entry Foyer',
   g_car: 'Car Parking Porch',
   g_bike: 'Scooter & Bike Bay',
   g_bath1: 'Attached Bathroom 1',
   g_entry: 'Main Front Entrance',
   g_mandir: 'Pooja / Mandir Corner',
   g_liv: 'Living & Dining Hall',
-  g_ext: 'Living Room Area',
   g_bed1: 'Bedroom 1 (Queen Bed)',
   g_pass: 'Bedroom Hallway',
   g_master: 'Master Bedroom (King Bed)',
   g_bath2: 'Common Bathroom',
   g_ots: 'Open Washing & Air Shaft',
   g_kit: 'Kitchen',
-  f_stair: 'Staircase',
+  f_stair: 'Staircase Shaft',
   f_land: 'Upstairs Stair Landing',
   f_nbal: 'North Front Balcony',
   f_ac: 'AC & Utility Corner',
@@ -147,7 +150,8 @@ const FRIENDLY_ROOM_NAMES: Record<string, string> = {
   f_bath: '1BHK Bathroom',
   f_ots: 'Open Washing & Air Shaft',
   f_kit: '1BHK Kitchen',
-  t_mumty: 'Stair Room & Water Tanks',
+  t_mumty: 'Stair Mumty & Water Tanks',
+  t_mland: 'Mumty Upper Landing',
   t_entry: 'Terrace Doorway',
   t_open: 'Open Roof Terrace',
   t_west: 'West Terrace Sit-Out',
@@ -1279,14 +1283,69 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
     }, [visibleFloors, showTodoCols, showContext]);
 
     useImperativeHandle(ref, () => {
-      const renderPresetToDataUrl = (
+      const drawNorthArrowOverlay = (
+        baseDataUrl: string,
+        w: number,
+        h: number,
+        northAngleRad: number,
+      ): Promise<string> =>
+        new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext('2d');
+            if (!ctx) {
+              resolve(baseDataUrl);
+              return;
+            }
+            ctx.drawImage(img, 0, 0, w, h);
+            const scale = Math.max(1, w / 1100);
+            const cx = w - 58 * scale;
+            const cy = 58 * scale;
+            const r = 28 * scale;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.fillStyle = 'rgba(255,255,255,0.92)';
+            ctx.strokeStyle = '#991B1B';
+            ctx.lineWidth = 2 * scale;
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.rotate(northAngleRad);
+            ctx.fillStyle = '#DC2626';
+            ctx.beginPath();
+            ctx.moveTo(0, -r * 0.72);
+            ctx.lineTo(-r * 0.28, r * 0.25);
+            ctx.lineTo(0, r * 0.05);
+            ctx.lineTo(r * 0.28, r * 0.25);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#0F172A';
+            ctx.font = `bold ${Math.round(13 * scale)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('N', 0, r * 0.56);
+            ctx.restore();
+            resolve(c.toDataURL('image/png'));
+          };
+          img.onerror = () => resolve(baseDataUrl);
+          img.src = baseDataUrl;
+        });
+
+      const renderPresetToDataUrl = async (
         specPosition: [number, number, number],
         specTarget: [number, number, number],
         lensMm: number,
         cutaway: CutawayMode,
         width: number,
         height: number,
-      ): string | null => {
+      ): Promise<string | null> => {
         const st = threeRef.current;
         if (!st) return null;
         const { renderer, scene, camera, handles } = st;
@@ -1332,12 +1391,20 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
         exportCam.position.copy(specToThreeVec(specPosition));
         exportCam.lookAt(specToThreeVec(specTarget));
         exportCam.updateProjectionMatrix();
+        exportCam.updateMatrixWorld(true);
+
+        // Compute exact projected screen North vector (Spec -Y = Three -Z)
+        const pOrigin = new THREE.Vector3(12.5, 0, 20).project(exportCam);
+        const pNorth = new THREE.Vector3(12.5, 0, 10).project(exportCam);
+        const dxN = (pNorth.x - pOrigin.x) * renderW;
+        const dyN = -(pNorth.y - pOrigin.y) * renderH;
+        const northAngleRad = Math.atan2(dxN, -dyN);
 
         renderer.setPixelRatio(1);
         renderer.setSize(renderW, renderH, false);
         renderer.render(scene, exportCam);
 
-        const dataUrl = renderer.domElement.toDataURL('image/png');
+        const rawDataUrl = renderer.domElement.toDataURL('image/png');
 
         st.interiorLamp.intensity = prevLampIntensity;
         st.sunOverlayGroup.visible = prevOverlayVis;
@@ -1352,12 +1419,15 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
         renderer.setSize(prevW, prevH, false);
         renderer.render(scene, camera);
 
-        return dataUrl;
+        if (cutaway !== 'none') {
+          return drawNorthArrowOverlay(rawDataUrl, renderW, renderH, northAngleRad);
+        }
+        return rawDataUrl;
       };
 
       const captureViewPng = async (view: CameraViewPreset, width: number, height: number) => {
         onExportStatus?.(`Saving image: ${FRIENDLY_VIEW_TITLES[view.id] ?? view.name}…`);
-        const dataUrl = renderPresetToDataUrl(
+        const dataUrl = await renderPresetToDataUrl(
           view.specPosition,
           view.specTarget,
           view.lensMm,
@@ -1380,7 +1450,7 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
         height: number,
       ) => {
         onExportStatus?.(`Saving cutout image: ${view.name}…`);
-        const dataUrl = renderPresetToDataUrl(
+        const dataUrl = await renderPresetToDataUrl(
           view.specPosition,
           view.specTarget,
           view.lensMm,
@@ -1402,28 +1472,30 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
         exportViewPng: captureViewPng,
         exportCutawayPng: captureCutawayPng,
         exportAllViews: async (width: number, height: number) => {
-          for (const view of CAMERA_VIEWS.slice(0, 5)) {
+          for (const view of CAMERA_VIEWS) {
             await captureViewPng(view, width, height);
             await new Promise((r) => setTimeout(r, 150));
           }
         },
         captureDossierRenders: async (): Promise<DossierRenderBundle | null> => {
-          const v1 = CAMERA_VIEWS[0];
-          const v2 = CAMERA_VIEWS[1];
-          const v3 = CAMERA_VIEWS[2];
-          const isoGf = CUTAWAY_VIEWS[0];
-          const isoFf = CUTAWAY_VIEWS[1];
-          const isoTf = CUTAWAY_VIEWS[2];
-          const nwExterior = renderPresetToDataUrl(v1.specPosition, v1.specTarget, v1.lensMm, 'none', 1280, 820) ?? '';
-          const northFront = renderPresetToDataUrl(v2.specPosition, v2.specTarget, v2.lensMm, 'none', 1200, 820) ?? '';
-          const westLane = renderPresetToDataUrl(v3.specPosition, v3.specTarget, v3.lensMm, 'none', 1200, 820) ?? '';
-          const isoGfImg = renderPresetToDataUrl(isoGf.specPosition, isoGf.specTarget, isoGf.lensMm, 'gf', 1100, 850) ?? '';
-          const isoFfImg = renderPresetToDataUrl(isoFf.specPosition, isoFf.specTarget, isoFf.lensMm, 'ff', 1100, 850) ?? '';
-          const isoTfImg = renderPresetToDataUrl(isoTf.specPosition, isoTf.specTarget, isoTf.lensMm, 'tf', 1100, 850) ?? '';
+          const [v1, v2, v3, v4, v5, v6] = CAMERA_VIEWS;
+          const [isoGf, isoFf, isoTf] = CUTAWAY_VIEWS;
+          const nwExterior = (await renderPresetToDataUrl(v1.specPosition, v1.specTarget, v1.lensMm, 'none', 1280, 820)) ?? '';
+          const northFront = (await renderPresetToDataUrl(v2.specPosition, v2.specTarget, v2.lensMm, 'none', 1200, 820)) ?? '';
+          const westLane = (await renderPresetToDataUrl(v3.specPosition, v3.specTarget, v3.lensMm, 'none', 1200, 820)) ?? '';
+          const aerialCorner = (await renderPresetToDataUrl(v4.specPosition, v4.specTarget, v4.lensMm, 'none', 1200, 820)) ?? '';
+          const rearSe = (await renderPresetToDataUrl(v5.specPosition, v5.specTarget, v5.lensMm, 'none', 1200, 820)) ?? '';
+          const terraceInterior = (await renderPresetToDataUrl(v6.specPosition, v6.specTarget, v6.lensMm, 'none', 1200, 820)) ?? '';
+          const isoGfImg = (await renderPresetToDataUrl(isoGf.specPosition, isoGf.specTarget, isoGf.lensMm, 'gf', 1100, 850)) ?? '';
+          const isoFfImg = (await renderPresetToDataUrl(isoFf.specPosition, isoFf.specTarget, isoFf.lensMm, 'ff', 1100, 850)) ?? '';
+          const isoTfImg = (await renderPresetToDataUrl(isoTf.specPosition, isoTf.specTarget, isoTf.lensMm, 'tf', 1100, 850)) ?? '';
           return {
             nwExterior,
             northFront,
             westLane,
+            aerialCorner,
+            rearSe,
+            terraceInterior,
             isoGf: isoGfImg,
             isoFf: isoFfImg,
             isoTf: isoTfImg,
@@ -1516,6 +1588,21 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
             </div>
           </div>
         )}
+
+        {/* Top-Right North Compass Indicator (F10c) */}
+        <div
+          className="absolute top-4 right-4 z-10 pointer-events-none bg-white/90 border border-slate-200 rounded-xl px-3 py-2 shadow-sm flex items-center gap-2"
+          title="North = Front Road · West = 10 ft Side Lane"
+        >
+          <svg width="24" height="24" viewBox="-14 -14 28 28" className="shrink-0">
+            <circle cx="0" cy="0" r="12" fill="#FFF7ED" stroke="#991B1B" strokeWidth="1.2" />
+            <polygon points="0,-9 -4,4 0,1.5 4,4" fill="#DC2626" />
+          </svg>
+          <div className="text-[11px] leading-tight">
+            <div className="font-bold text-slate-900">N ↑ Front Road</div>
+            <div className="text-slate-500">W ← 10 ft Lane</div>
+          </div>
+        </div>
 
         {/* Top-Left Summary & Selected Room Card */}
         <div className="absolute top-4 left-4 z-10 pointer-events-none flex flex-col gap-2 max-w-xl">
@@ -1854,13 +1941,14 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
 
                   <button
                     onClick={() => setShowTodoCols((v) => !v)}
+                    title="Column layout pending structural engineer"
                     className={`px-2 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                       showTodoCols
                         ? 'bg-amber-50 border-amber-300 text-amber-900'
                         : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Support Pillars
+                    Structure TBD
                   </button>
 
                   <button

@@ -11,6 +11,12 @@ import {
 } from 'lucide-react';
 import { CAMERA_VIEWS, CUTAWAY_VIEWS, GEOMETRY_REV_G } from './data/geometry_rev_g';
 import { generateModelReportMarkdown } from './engine/modelReport';
+import {
+  generateBatchAReportMarkdown,
+  generateBatchBReportMarkdown,
+  generateDecisionLogMarkdown,
+  generateFixReportMarkdown,
+} from './engine/reports';
 import { SeasonId } from './engine/solarSimulation';
 import { generateVastuReportMarkdown } from './engine/vastuAudit';
 import { PlansAndSections } from './components/PlansAndSections';
@@ -286,7 +292,7 @@ export default function App() {
               </div>
 
               {/* 3D Model + Documentation + Web Kit */}
-              <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 pt-2 border-t border-slate-100">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100">
                 <button
                   onClick={() => viewportRef.current?.exportGlbModel()}
                   className="p-3 border border-slate-200 rounded-xl text-left hover:border-slate-400 transition-colors"
@@ -302,8 +308,8 @@ export default function App() {
                   className="p-3 border border-slate-200 rounded-xl text-left hover:border-slate-400 transition-colors"
                 >
                   <FileCheck2 className="w-4 h-4 text-slate-700 mb-1.5" />
-                  <div className="text-xs font-semibold text-slate-900">Vastu Notes</div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">11-point check</div>
+                  <div className="text-xs font-semibold text-slate-900">Vastu Report</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">VS-01..VS-11</div>
                 </button>
                 <button
                   onClick={() =>
@@ -312,8 +318,48 @@ export default function App() {
                   className="p-3 border border-slate-200 rounded-xl text-left hover:border-slate-400 transition-colors"
                 >
                   <FileText className="w-4 h-4 text-slate-700 mb-1.5" />
-                  <div className="text-xs font-semibold text-slate-900">Design Notes</div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">Full summary</div>
+                  <div className="text-xs font-semibold text-slate-900">Model Report</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">model_report.md</div>
+                </button>
+                <button
+                  onClick={() =>
+                    downloadFile(generateDecisionLogMarkdown(), 'decision_log.md', 'text/markdown')
+                  }
+                  className="p-3 border border-slate-200 rounded-xl text-left hover:border-slate-400 transition-colors"
+                >
+                  <FileText className="w-4 h-4 text-amber-700 mb-1.5" />
+                  <div className="text-xs font-semibold text-slate-900">Decision Log</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">D1–D16 (OPEN/DECIDED)</div>
+                </button>
+                <button
+                  onClick={() =>
+                    downloadFile(generateFixReportMarkdown(), 'fix_report.md', 'text/markdown')
+                  }
+                  className="p-3 border border-slate-200 rounded-xl text-left hover:border-slate-400 transition-colors"
+                >
+                  <FileCheck2 className="w-4 h-4 text-emerald-700 mb-1.5" />
+                  <div className="text-xs font-semibold text-slate-900">Fix Report</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">F1–F15 &amp; V1–V16</div>
+                </button>
+                <button
+                  onClick={() =>
+                    downloadFile(generateBatchAReportMarkdown(), 'batch_A_report.md', 'text/markdown')
+                  }
+                  className="p-3 border border-slate-200 rounded-xl text-left hover:border-slate-400 transition-colors"
+                >
+                  <FileText className="w-4 h-4 text-slate-700 mb-1.5" />
+                  <div className="text-xs font-semibold text-slate-900">Batch A Report</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">Stair &amp; Pillars</div>
+                </button>
+                <button
+                  onClick={() =>
+                    downloadFile(generateBatchBReportMarkdown(), 'batch_B_report.md', 'text/markdown')
+                  }
+                  className="p-3 border border-slate-200 rounded-xl text-left hover:border-slate-400 transition-colors"
+                >
+                  <FileText className="w-4 h-4 text-slate-700 mb-1.5" />
+                  <div className="text-xs font-semibold text-slate-900">Batch B Report</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">Areas, Lobbies &amp; OHT</div>
                 </button>
                 <button
                   onClick={() =>
@@ -323,7 +369,7 @@ export default function App() {
                 >
                   <FileCode2 className="w-4 h-4 text-slate-700 mb-1.5" />
                   <div className="text-xs font-semibold text-slate-900">Room Data</div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">Dimensions JSON</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">geometry_rev_g.json</div>
                 </button>
                 <button
                   onClick={() => {
