@@ -10,8 +10,207 @@ import { SolarState, getCompassDirectionLabel, getFriendlySunHeightLabel } from 
 import { CarOption } from '../three/furniture';
 
 export function getRoomFill(room: RoomSpec): string {
-  if (room.id.includes('kit') || room.id.includes('bar')) return '#F8D3BC';
+  if (room.id.includes('kit') || room.id.includes('bar')) return '#FBE4D2';
   return ROOM_TINTS[room.kind] ?? '#FFFFFF';
+}
+
+interface Door2DSpec {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  hingeX: number;
+  hingeY: number;
+  openX: number;
+  openY: number;
+  closedX: number;
+  closedY: number;
+  sweepFlag: 0 | 1;
+  fillUnder?: string;
+  label?: string;
+}
+
+interface SlidingDoor2DSpec {
+  orientation: 'h' | 'v';
+  x: number;
+  y: number;
+  lenFt: number;
+}
+
+interface Window2DSpec {
+  orientation: 'h' | 'v';
+  x: number;
+  y: number;
+  lenFt: number;
+}
+
+const FLOOR_DOORS_2D: Record<'gf' | 'ff' | 'tf', Door2DSpec[]> = {
+  gf: [
+    // West Tenant Gate (x=0, y=11.75..14.75 -> 3'-0" inward into stair)
+    {
+      x1: 0, y1: 11.75, x2: 0, y2: 14.75,
+      hingeX: 0, hingeY: 14.75, closedX: 0, closedY: 11.75, openX: 3.0, openY: 14.75,
+      sweepFlag: 1, fillUnder: '#E7E2D6',
+    },
+    // Owner West Entry (x=0, y=16.75..19.5 -> 2'-9" inward into living)
+    {
+      x1: 0, y1: 16.75, x2: 0, y2: 19.5,
+      hingeX: 0, hingeY: 16.75, closedX: 0, closedY: 19.5, openX: 2.75, openY: 16.75,
+      sweepFlag: 0, fillUnder: '#FBEFD2',
+    },
+    // North Main Entry (y=14.75, x=7.25..10.25 -> 3'-0" inward into entry)
+    {
+      x1: 7.25, y1: 14.75, x2: 10.25, y2: 14.75,
+      hingeX: 7.25, hingeY: 14.75, closedX: 10.25, closedY: 14.75, openX: 7.25, openY: 17.75,
+      sweepFlag: 1, fillUnder: '#F3F4F6',
+    },
+    // Attached Bath 1 (y=14.375, x=21.0..23.5 -> 2'-6" inward into bath 1)
+    {
+      x1: 21.0, y1: 14.375, x2: 23.5, y2: 14.375,
+      hingeX: 21.0, hingeY: 14.375, closedX: 23.5, closedY: 14.375, openX: 21.0, openY: 11.875,
+      sweepFlag: 0, fillUnder: '#CFE6F0',
+    },
+    // Bedroom 1 (y=23.375, x=15.5..18.5 -> 3'-0" inward into bed1)
+    {
+      x1: 15.5, y1: 23.375, x2: 18.5, y2: 23.375,
+      hingeX: 15.5, hingeY: 23.375, closedX: 18.5, closedY: 23.375, openX: 15.5, openY: 20.375,
+      sweepFlag: 0, fillUnder: '#DDEFD9',
+    },
+    // Master Bedroom (y=26.375, x=7.5..10.5 -> 3'-0" inward into master)
+    {
+      x1: 7.5, y1: 26.375, x2: 10.5, y2: 26.375,
+      hingeX: 10.5, hingeY: 26.375, closedX: 7.5, closedY: 26.375, openX: 10.5, openY: 29.375,
+      sweepFlag: 0, fillUnder: '#DDEFD9',
+    },
+    // Common Bath 2 (y=26.375, x=12.0..14.5 -> 2'-6" inward into bath2)
+    {
+      x1: 12.0, y1: 26.375, x2: 14.5, y2: 26.375,
+      hingeX: 12.0, hingeY: 26.375, closedX: 14.5, closedY: 26.375, openX: 12.0, openY: 28.875,
+      sweepFlag: 1, fillUnder: '#CFE6F0',
+    },
+    // Kitchen to OTS Wash Shaft (x=15.5, y=34.2..36.7 -> 2'-6" inward into kitchen)
+    {
+      x1: 15.5, y1: 34.2, x2: 15.5, y2: 36.7,
+      hingeX: 15.5, hingeY: 34.2, closedX: 15.5, closedY: 36.7, openX: 18.0, openY: 34.2,
+      sweepFlag: 0, fillUnder: '#FBE4D2',
+    },
+  ],
+  ff: [
+    // Guest Entry (x=7.0, y=12.0..14.75 -> 2'-9" inward into guest room)
+    {
+      x1: 7.0, y1: 12.0, x2: 7.0, y2: 14.75,
+      hingeX: 7.0, hingeY: 14.75, closedX: 7.0, closedY: 12.0, openX: 9.75, openY: 14.75,
+      sweepFlag: 1, fillUnder: '#DDEFD9',
+    },
+    // Guest Attached Bath (y=10.5, x=21.0..23.5 -> 2'-6" inward into bath)
+    {
+      x1: 21.0, y1: 10.5, x2: 23.5, y2: 10.5,
+      hingeX: 21.0, hingeY: 10.5, closedX: 23.5, closedY: 10.5, openX: 21.0, openY: 8.0,
+      sweepFlag: 0, fillUnder: '#CFE6F0',
+    },
+    // 1BHK Entry (x=7.0, y=15.5..18.0 -> 2'-6" inward into entry)
+    {
+      x1: 7.0, y1: 15.5, x2: 7.0, y2: 18.0,
+      hingeX: 7.0, hingeY: 15.5, closedX: 7.0, closedY: 18.0, openX: 9.5, openY: 15.5,
+      sweepFlag: 0, fillUnder: '#F3F4F6',
+    },
+    // Owner Store Room (x=18.25, y=18.2..21.2 -> 3'-0" inward into store)
+    {
+      x1: 18.25, y1: 18.2, x2: 18.25, y2: 21.2,
+      hingeX: 18.25, hingeY: 18.2, closedX: 18.25, closedY: 21.2, openX: 21.25, openY: 18.2,
+      sweepFlag: 0, fillUnder: '#E9E3F3',
+    },
+    // 1BHK Bedroom (y=26.375, x=7.5..10.5 -> 3'-0" inward into bed)
+    {
+      x1: 7.5, y1: 26.375, x2: 10.5, y2: 26.375,
+      hingeX: 10.5, hingeY: 26.375, closedX: 7.5, closedY: 26.375, openX: 10.5, openY: 29.375,
+      sweepFlag: 0, fillUnder: '#DDEFD9',
+    },
+    // 1BHK Bath (y=26.375, x=12.0..14.5 -> 2'-6" inward into bath)
+    {
+      x1: 12.0, y1: 26.375, x2: 14.5, y2: 26.375,
+      hingeX: 12.0, hingeY: 26.375, closedX: 14.5, closedY: 26.375, openX: 12.0, openY: 28.875,
+      sweepFlag: 1, fillUnder: '#CFE6F0',
+    },
+    // 1BHK Kitchen to OTS Wash Shaft (x=15.5, y=34.2..36.7)
+    {
+      x1: 15.5, y1: 34.2, x2: 15.5, y2: 36.7,
+      hingeX: 15.5, hingeY: 34.2, closedX: 15.5, closedY: 36.7, openX: 18.0, openY: 34.2,
+      sweepFlag: 0, fillUnder: '#FBE4D2',
+    },
+  ],
+  tf: [
+    // Terrace Mumty Entry Door (y=14.75, x=2.0..5.0 -> 3'-0" outward onto terrace entry)
+    {
+      x1: 2.0, y1: 14.75, x2: 5.0, y2: 14.75,
+      hingeX: 2.0, hingeY: 14.75, closedX: 5.0, closedY: 14.75, openX: 2.0, openY: 17.75,
+      sweepFlag: 1, fillUnder: '#FFFFFF',
+    },
+    // Terrace Bath Door (y=26.375, x=12.0..14.5 -> 2'-6" inward into bath)
+    {
+      x1: 12.0, y1: 26.375, x2: 14.5, y2: 26.375,
+      hingeX: 12.0, hingeY: 26.375, closedX: 14.5, closedY: 26.375, openX: 12.0, openY: 28.875,
+      sweepFlag: 1, fillUnder: '#CFE6F0',
+    },
+  ],
+};
+
+const FLOOR_SLIDING_DOORS_2D: Record<'gf' | 'ff' | 'tf', SlidingDoor2DSpec[]> = {
+  gf: [],
+  ff: [
+    { orientation: 'h', x: 9.5, y: 3.5, lenFt: 6.0 },
+    { orientation: 'v', x: 3.25, y: 18.75, lenFt: 6.0 },
+  ],
+  tf: [{ orientation: 'h', x: 2.5, y: 26.375, lenFt: 6.0 }],
+};
+
+const FLOOR_WINDOWS_2D: Record<'gf' | 'ff' | 'tf', Window2DSpec[]> = {
+  gf: [
+    { orientation: 'h', x: 1.8, y: 0, lenFt: 3.4 },
+    { orientation: 'v', x: 0, y: 20.5, lenFt: 5.0 },
+    { orientation: 'v', x: 0, y: 28.5, lenFt: 4.0 },
+  ],
+  ff: [
+    { orientation: 'h', x: 18.6, y: 0, lenFt: 3.8 },
+    { orientation: 'v', x: 0, y: 28.5, lenFt: 4.0 },
+  ],
+  tf: [{ orientation: 'v', x: 0, y: 28.5, lenFt: 4.0 }],
+};
+
+const FLOOR_OPEN_THRESHOLDS_2D: Record<
+  'gf' | 'ff' | 'tf',
+  { x1: number; y1: number; x2: number; y2: number; fill: string }[]
+> = {
+  gf: [
+    { x1: 0.5, y1: 16.75, x2: 13.0, y2: 16.75, fill: '#FBEFD2' }, // Entry <-> Living
+    { x1: 13.25, y1: 16.9, x2: 13.25, y2: 26.2, fill: '#FBEFD2' }, // Living <-> Ext / Passage
+    { x1: 13.4, y1: 23.375, x2: 15.0, y2: 23.375, fill: '#FBEFD2' }, // Ext <-> Passage
+    { x1: 15.8, y1: 26.375, x2: 19.6, y2: 26.375, fill: '#FBE4D2' }, // Passage <-> Kitchen
+  ],
+  ff: [
+    { x1: 7.2, y1: 17.25, x2: 18.1, y2: 17.25, fill: '#FBEFD2' }, // 1BHK Entry <-> Living
+    { x1: 18.25, y1: 11.0, x2: 18.25, y2: 14.2, fill: '#DDEFD9' }, // Guest <-> Tea/Wardrobe
+    { x1: 18.25, y1: 23.3, x2: 18.25, y2: 26.2, fill: '#FBEFD2' }, // 1BHK Living <-> Throat
+    { x1: 15.8, y1: 26.375, x2: 19.6, y2: 26.375, fill: '#FBE4D2' }, // Throat <-> Kitchen
+  ],
+  tf: [
+    { x1: 0.5, y1: 17.25, x2: 6.8, y2: 17.25, fill: '#FFFFFF' }, // Entry <-> West Terrace
+    { x1: 7.0, y1: 14.9, x2: 7.0, y2: 26.2, fill: '#FFFFFF' }, // West <-> Open Terrace
+    { x1: 15.5, y1: 26.6, x2: 15.5, y2: 37.2, fill: '#FBE4D2' }, // Pergola Bar open W
+    { x1: 15.6, y1: 26.375, x2: 22.6, y2: 26.375, fill: '#FBE4D2' }, // Pergola Bar open N
+  ],
+};
+
+function PottedPlant2D({ cx, cy, r = 6.5 }: { cx: number; cy: number; r?: number }) {
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={r} fill="#15803D" fillOpacity="0.24" stroke="#166534" strokeWidth="0.9" />
+      <circle cx={cx - r * 0.35} cy={cy - r * 0.25} r={r * 0.48} fill="#22C55E" fillOpacity="0.7" />
+      <circle cx={cx + r * 0.35} cy={cy - r * 0.15} r={r * 0.44} fill="#16A34A" fillOpacity="0.75" />
+      <circle cx={cx} cy={cy + r * 0.32} r={r * 0.46} fill="#15803D" fillOpacity="0.78" />
+      <circle cx={cx} cy={cy} r={r * 0.26} fill="#9A3412" />
+    </g>
+  );
 }
 
 export interface FloorPlanSvgProps {
@@ -25,7 +224,7 @@ export interface FloorPlanSvgProps {
 
 /**
  * To-Scale 2D Architectural Floor Plan (1/8" = 1'-0" schematic vector)
- * - All room, gate, and clearance dimensions strictly in L × B format
+ * - Every room, gate, door, and clearance strictly in L × B format
  * - All room/gate/opening dimensions strictly INSIDE the 25'-0" × 40'-0" outer boundary
  */
 export function FloorPlanSvg({
@@ -57,9 +256,19 @@ export function FloorPlanSvg({
         <pattern id="hatchResidual" width="8" height="8" patternTransform="rotate(-45 0 0)" patternUnits="userSpaceOnUse">
           <line x1="0" y1="0" x2="0" y2="8" stroke="#CBD5E1" strokeWidth="1" />
         </pattern>
-        <pattern id="pergolaHatch" width="10" height="10" patternUnits="userSpaceOnUse">
-          <line x1="0" y1="0" x2="10" y2="0" stroke="#B45309" strokeWidth="1.8" strokeOpacity="0.45" />
+        <pattern id="tileGrid4x4" width="16" height="16" patternUnits="userSpaceOnUse">
+          <rect width="16" height="16" fill="none" stroke="#94A3B8" strokeWidth="0.4" strokeOpacity="0.24" />
         </pattern>
+        <pattern id="terraceTileGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+          <rect width="24" height="24" fill="#F5EFE6" />
+          <rect width="24" height="24" fill="none" stroke="#C2B5A3" strokeWidth="0.7" strokeOpacity="0.55" />
+        </pattern>
+        <pattern id="pergolaHatch" width="10" height="10" patternUnits="userSpaceOnUse">
+          <line x1="0" y1="0" x2="10" y2="0" stroke="#B45309" strokeWidth="2.2" strokeOpacity="0.35" />
+        </pattern>
+        <filter id="softFurnShadow" x="-15%" y="-15%" width="130%" height="130%">
+          <feDropShadow dx="0" dy="1.2" stdDeviation="1.4" floodColor="#0F172A" floodOpacity="0.12" />
+        </filter>
       </defs>
 
       {/* Header */}
@@ -67,15 +276,15 @@ export function FloorPlanSvg({
         {floor.label.toUpperCase()} PLAN — {floor.level}
       </text>
       <text x={32} y={54} fontSize="11" fill="#475569">
-        Plot: 25′-0″ × 40′-0″ · Every Room Size Shown Inside Walls (Length × Width) · Floor Area:{' '}
+        Plot: 25′-0″ × 40′-0″ · Doors, Windows &amp; Room Sizes Shown Inside Walls (L × B) · Area:{' '}
         {sumSqft.toFixed(1)} sq ft{floor.key === 'ff' ? ' (+6.0 wall = 1000.0 sq ft)' : ''}
       </text>
 
       {/* North Arrow (-Y = UP) */}
       <g transform="translate(885, 56)">
-        <circle cx="0" cy="0" r="22" fill="none" stroke="#0F172A" strokeWidth="1.5" />
-        <polygon points="0,-16 -6,5 0,1 6,5" fill="#0F172A" />
-        <text x="0" y="-27" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0F172A">
+        <circle cx="0" cy="0" r="22" fill="#FFF7ED" stroke="#991B1B" strokeWidth="1.4" />
+        <polygon points="0,-16 -6,5 0,1 6,5" fill="#DC2626" />
+        <text x="0" y="-27" textAnchor="middle" fontSize="11" fontWeight="700" fill="#991B1B">
           N
         </text>
       </g>
@@ -118,7 +327,12 @@ export function FloorPlanSvg({
         const ry = oy + r.y_ft * S;
         const rw = r.w_ft * S;
         const rh = r.h_ft * S;
-        const fill = r.kind === 'residual' ? 'url(#hatchResidual)' : getRoomFill(r);
+        const fill =
+          r.kind === 'residual'
+            ? 'url(#hatchResidual)'
+            : r.kind === 'open'
+              ? 'url(#terraceTileGrid)'
+              : getRoomFill(r);
         const isSmall = rw < 72 || rh < 44;
 
         return (
@@ -129,31 +343,40 @@ export function FloorPlanSvg({
               width={rw}
               height={rh}
               fill={fill}
-              stroke="#334155"
-              strokeWidth={r.kind === 'residual' ? 0.65 : 1.25}
+              stroke="#1E293B"
+              strokeWidth={r.kind === 'residual' ? 0.65 : 2.1}
             />
+            {r.kind !== 'residual' && r.kind !== 'open' && (
+              <rect x={rx} y={ry} width={rw} height={rh} fill="url(#tileGrid4x4)" pointerEvents="none" />
+            )}
 
-            {/* Stair treads & OHT circles */}
+            {/* Stair treads, UP/DN arrow & OHT circles */}
             {r.kind === 'stair' && (
               <g stroke="#64748B" strokeWidth="0.9">
+                <rect x={rx + 4} y={ry + 4} width={rw - 8} height={3.2 * S} fill="#F8FAFC" fillOpacity="0.65" stroke="none" />
                 {Array.from({ length: 9 }).map((_, idx) => {
                   const ty = ry + 3.5 * S + idx * (0.8333 * S);
                   return (
                     <g key={idx}>
-                      <line x1={rx + 4} y1={ty} x2={rx + rw / 2 - 2} y2={ty} />
-                      <line x1={rx + rw / 2 + 2} y1={ty} x2={rx + rw - 4} y2={ty} />
+                      <line x1={rx + 5} y1={ty} x2={rx + rw / 2 - 4} y2={ty} />
+                      <line x1={rx + rw / 2 + 4} y1={ty} x2={rx + rw - 5} y2={ty} />
                     </g>
                   );
                 })}
-                <line x1={rx + rw / 2} y1={ry + 3.5 * S} x2={rx + rw / 2} y2={ry + 11 * S} strokeWidth="1.5" stroke="#0F172A" />
+                {/* Center stair handrail divider & direction arrow */}
+                <rect x={rx + rw / 2 - 3} y={ry + 3.5 * S} width={6} height={7.5 * S} fill="#CBD5E1" stroke="#334155" strokeWidth="1" />
+                <line x1={rx + rw * 0.25} y1={ry + 10.6 * S} x2={rx + rw * 0.25} y2={ry + 2.0 * S} stroke="#0369A1" strokeWidth="1.2" />
+                <polyline points={`${rx + rw * 0.25 - 3},${ry + 2.4 * S} ${rx + rw * 0.25},${ry + 1.8 * S} ${rx + rw * 0.25 + 3},${ry + 2.4 * S}`} fill="none" stroke="#0369A1" strokeWidth="1.2" />
+                <line x1={rx + rw * 0.75} y1={ry + 2.0 * S} x2={rx + rw * 0.75} y2={ry + 10.6 * S} stroke="#0369A1" strokeWidth="1.2" />
+                <polyline points={`${rx + rw * 0.75 - 3},${ry + 10.2 * S} ${rx + rw * 0.75},${ry + 10.8 * S} ${rx + rw * 0.75 + 3},${ry + 10.2 * S}`} fill="none" stroke="#0369A1" strokeWidth="1.2" />
                 {r.id === 't_mumty' && (
-                  <g fill="none" stroke="#0369A1" strokeWidth="1.2" strokeDasharray="3 2">
+                  <g fill="#E0F2FE" fillOpacity="0.45" stroke="#0369A1" strokeWidth="1.2" strokeDasharray="3 2">
                     <circle cx={rx + rw / 2} cy={ry + 4.0 * S} r={2.2 * S} />
                     <circle cx={rx + rw / 2} cy={ry + 10.0 * S} r={2.2 * S} />
-                    <text x={rx + rw / 2} y={ry + 4.2 * S} textAnchor="middle" fontSize="7.5" fill="#0369A1" fontWeight="600" stroke="none">
+                    <text x={rx + rw / 2} y={ry + 4.2 * S} textAnchor="middle" fontSize="7.5" fill="#0369A1" fontWeight="700" stroke="none">
                       TANK 1,000 L
                     </text>
-                    <text x={rx + rw / 2} y={ry + 10.2 * S} textAnchor="middle" fontSize="7.5" fill="#0369A1" fontWeight="600" stroke="none">
+                    <text x={rx + rw / 2} y={ry + 10.2 * S} textAnchor="middle" fontSize="7.5" fill="#0369A1" fontWeight="700" stroke="none">
                       TANK 1,000 L
                     </text>
                   </g>
@@ -161,37 +384,63 @@ export function FloorPlanSvg({
               </g>
             )}
 
-            {/* Selectable Car Silhouette (Brezza / Thar / Swift / Empty) */}
+            {/* Selectable Detailed Top-Down Car Silhouette (Brezza / Thar / Swift / Empty) */}
             {r.id === 'g_car' && (
-              <g opacity="0.72">
+              <g filter="url(#softFurnShadow)">
                 {carOption === 'brezza' && (
-                  <>
-                    <rect x={rx + rw / 2 - 2.95 * S} y={ry + 1.4 * S} width={5.9 * S} height={12.3 * S} rx="12" fill="#CBD5E1" stroke="#475569" strokeWidth="1.2" />
-                    <rect x={rx + rw / 2 - 2.3 * S} y={ry + 4.1 * S} width={4.6 * S} height={6.4 * S} rx="6" fill="#94A3B8" />
-                    <text x={rx + rw / 2} y={ry + 13.8 * S} textAnchor="middle" fontSize="7" fontWeight="700" fill="#1E293B">
+                  <g transform={`translate(${rx + rw / 2}, ${ry + 7.6 * S})`}>
+                    {/* Body shell */}
+                    <path d="M -44 -82 Q -44 -96 -28 -98 L 28 -98 Q 44 -96 44 -82 L 45 78 Q 44 96 28 97 L -28 97 Q -44 96 -45 78 Z" fill="#E2E8F0" stroke="#334155" strokeWidth="1.3" />
+                    {/* Side mirrors */}
+                    <rect x="-51" y="-44" width="6" height="11" rx="2" fill="#94A3B8" stroke="#334155" strokeWidth="0.8" />
+                    <rect x="45" y="-44" width="6" height="11" rx="2" fill="#94A3B8" stroke="#334155" strokeWidth="0.8" />
+                    {/* Hood creases */}
+                    <line x1="-22" y1="-88" x2="-26" y2="-45" stroke="#94A3B8" strokeWidth="1" />
+                    <line x1="22" y1="-88" x2="26" y2="-45" stroke="#94A3B8" strokeWidth="1" />
+                    {/* Front & rear glass */}
+                    <path d="M -34 -44 L 34 -44 L 31 -14 L -31 -14 Z" fill="#64748B" />
+                    <path d="M -32 52 L 32 52 L 34 78 L -34 78 Z" fill="#64748B" />
+                    {/* Cabin roof + rails */}
+                    <rect x="-31" y="-14" width="62" height="66" rx="5" fill="#CBD5E1" stroke="#64748B" strokeWidth="0.9" />
+                    <line x1="-26" y1="-10" x2="-26" y2="56" stroke="#475569" strokeWidth="1.8" />
+                    <line x1="26" y1="-10" x2="26" y2="56" stroke="#475569" strokeWidth="1.8" />
+                    <text x="0" y="108" textAnchor="middle" fontSize="7" fontWeight="700" fill="#1E293B">
                       BREZZA (13′-1″ × 5′-11″)
                     </text>
-                  </>
+                  </g>
                 )}
                 {carOption === 'thar' && (
-                  <>
-                    {/* Boxy 4x4 Thar silhouette + rear spare tire */}
-                    <rect x={rx + rw / 2 - 3.0 * S} y={ry + 1.4 * S} width={6.0 * S} height={11.8 * S} rx="6" fill="#57534E" fillOpacity="0.65" stroke="#1C1917" strokeWidth="1.4" />
-                    <rect x={rx + rw / 2 - 2.5 * S} y={ry + 4.3 * S} width={5.0 * S} height={6.8 * S} rx="3" fill="#292524" fillOpacity="0.75" />
-                    <rect x={rx + rw / 2 - 0.9 * S} y={ry + 13.2 * S} width={1.8 * S} height={0.7 * S} rx="2" fill="#1C1917" />
-                    <text x={rx + rw / 2} y={ry + 14.4 * S} textAnchor="middle" fontSize="7" fontWeight="700" fill="#1C1917">
+                  <g transform={`translate(${rx + rw / 2}, ${ry + 7.5 * S})`}>
+                    {/* Boxy 4x4 wheel arches & bumpers */}
+                    <rect x="-48" y="-75" width="96" height="28" rx="4" fill="#1C1917" fillOpacity="0.85" />
+                    <rect x="-48" y="34" width="96" height="30" rx="4" fill="#1C1917" fillOpacity="0.85" />
+                    {/* Main boxy body */}
+                    <rect x="-44" y="-92" width="88" height="178" rx="8" fill="#57534E" stroke="#1C1917" strokeWidth="1.4" />
+                    {/* Side mirrors */}
+                    <rect x="-52" y="-38" width="7" height="12" rx="2" fill="#292524" />
+                    <rect x="45" y="-38" width="7" height="12" rx="2" fill="#292524" />
+                    {/* Upright windshield & hardtop cabin */}
+                    <rect x="-36" y="-38" width="72" height="20" rx="2" fill="#475569" />
+                    <rect x="-38" y="-16" width="76" height="92" rx="4" fill="#292524" stroke="#1C1917" strokeWidth="1" />
+                    {/* Tailgate spare tire */}
+                    <rect x="-16" y="86" width="32" height="12" rx="3" fill="#1C1917" stroke="#E7E5E4" strokeWidth="0.7" />
+                    <text x="0" y="110" textAnchor="middle" fontSize="7" fontWeight="700" fill="#1C1917">
                       THAR (13′-1″ × 6′-0″)
                     </text>
-                  </>
+                  </g>
                 )}
                 {carOption === 'swift' && (
-                  <>
-                    <rect x={rx + rw / 2 - 2.84 * S} y={ry + 1.6 * S} width={5.68 * S} height={11.9 * S} rx="14" fill="#FECACA" stroke="#B91C1C" strokeWidth="1.3" />
-                    <rect x={rx + rw / 2 - 2.2 * S} y={ry + 4.2 * S} width={4.4 * S} height={6.0 * S} rx="7" fill="#FCA5A5" stroke="#991B1B" strokeWidth="0.8" />
-                    <text x={rx + rw / 2} y={ry + 14.1 * S} textAnchor="middle" fontSize="7" fontWeight="700" fill="#991B1B">
+                  <g transform={`translate(${rx + rw / 2}, ${ry + 7.6 * S})`}>
+                    <path d="M -42 -78 Q -42 -94 -24 -95 L 24 -95 Q 42 -94 42 -78 L 43 72 Q 42 91 22 92 L -22 92 Q -42 91 -43 72 Z" fill="#FCA5A5" stroke="#991B1B" strokeWidth="1.3" />
+                    <rect x="-49" y="-42" width="6" height="10" rx="2" fill="#EF4444" stroke="#991B1B" strokeWidth="0.8" />
+                    <rect x="43" y="-42" width="6" height="10" rx="2" fill="#EF4444" stroke="#991B1B" strokeWidth="0.8" />
+                    <path d="M -32 -42 L 32 -42 L 29 -12 L -29 -12 Z" fill="#475569" />
+                    <path d="M -29 48 L 29 48 L 32 74 L -32 74 Z" fill="#475569" />
+                    <rect x="-29" y="-12" width="58" height="60" rx="8" fill="#F87171" stroke="#991B1B" strokeWidth="0.8" />
+                    <text x="0" y="106" textAnchor="middle" fontSize="7" fontWeight="700" fill="#991B1B">
                       SWIFT (12′-8″ × 5′-8″)
                     </text>
-                  </>
+                  </g>
                 )}
                 {carOption === 'none' && (
                   <>
@@ -217,80 +466,238 @@ export function FloorPlanSvg({
               </g>
             )}
 
-            {/* Bullet + Activa Silhouettes */}
+            {/* Bullet + Activa Top-Down Silhouettes */}
             {r.id === 'g_bike' && (
-              <g opacity="0.6">
-                <rect x={rx + 12} y={ry + 1.8 * S} width={2.2 * S} height={5.2 * S} rx="6" fill="#94A3B8" stroke="#334155" />
-                <rect x={rx + rw - 12 - 2.0 * S} y={ry + 2.1 * S} width={2.0 * S} height={4.6 * S} rx="6" fill="#CBD5E1" stroke="#334155" />
+              <g filter="url(#softFurnShadow)">
+                {/* Royal Enfield Bullet */}
+                <g transform={`translate(${rx + 26}, ${ry + 4.4 * S})`}>
+                  <rect x="-4" y="-40" width="8" height="80" rx="4" fill="#1E293B" />
+                  <line x1="-18" y1="-22" x2="18" y2="-22" stroke="#334155" strokeWidth="3" strokeLinecap="round" />
+                  <rect x="-8" y="-18" width="16" height="22" rx="6" fill="#0F172A" stroke="#94A3B8" strokeWidth="0.9" />
+                  <rect x="-7" y="4" width="14" height="26" rx="5" fill="#57534E" stroke="#334155" strokeWidth="0.8" />
+                </g>
+                {/* Honda Activa */}
+                <g transform={`translate(${rx + rw - 24}, ${ry + 4.5 * S})`}>
+                  <rect x="-4" y="-34" width="8" height="68" rx="4" fill="#475569" />
+                  <line x1="-15" y1="-20" x2="15" y2="-20" stroke="#334155" strokeWidth="2.5" strokeLinecap="round" />
+                  <rect x="-10" y="-14" width="20" height="44" rx="8" fill="#E2E8F0" stroke="#475569" strokeWidth="1" />
+                  <rect x="-8" y="-2" width="16" height="28" rx="5" fill="#475569" />
+                </g>
                 <text x={rx + rw / 2} y={ry + 14} textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#0369A1">
-                  BIKE GATE 5′-0″
+                  2W GATE 5′-0″
                 </text>
               </g>
             )}
 
-            {/* Beds (King / Queen) + Nightstands + Wardrobes */}
+            {/* Beds (King / Queen) + Folded Blanket + Pillows + Nightstands + Area Rug + Wardrobes */}
             {(r.id === 'g_master' || r.id === 'f_bed' || r.id === 't_studio') && (
-              <g opacity="0.72">
-                {/* 2'-0" wardrobe along north edge */}
-                <rect x={rx + 6} y={ry + 4} width={6.2 * S} height={1.9 * S} fill="#B45309" fillOpacity="0.28" stroke="#78350F" />
-                {/* Bed along south edge */}
-                <rect x={rx + rw / 2 - 2.8 * S} y={ry + rh - 6.8 * S} width={5.6 * S} height={6.2 * S} rx="3" fill="#FFFFFF" stroke="#166534" strokeWidth="1.2" />
-                <rect x={rx + rw / 2 - 4.4 * S} y={ry + rh - 1.7 * S} width={1.4 * S} height={1.4 * S} fill="#B45309" fillOpacity="0.3" stroke="#78350F" />
-                <rect x={rx + rw / 2 + 3.0 * S} y={ry + rh - 1.7 * S} width={1.4 * S} height={1.4 * S} fill="#B45309" fillOpacity="0.3" stroke="#78350F" />
+              <g filter="url(#softFurnShadow)">
+                {/* Wardrobe along north edge */}
+                <rect x={rx + 6} y={ry + 5} width={6.2 * S} height={1.9 * S} rx="2" fill="#D97706" fillOpacity="0.22" stroke="#78350F" strokeWidth="1.2" />
+                <line x1={rx + 6 + 3.1 * S} y1={ry + 5} x2={rx + 6 + 3.1 * S} y2={ry + 5 + 1.9 * S} stroke="#78350F" strokeWidth="0.9" />
+                <text x={rx + 6 + 3.1 * S} y={ry + 5 + 1.15 * S} textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#78350F">
+                  WARDROBE (2′-0″)
+                </text>
+                {/* Woven rug */}
+                <rect x={rx + rw / 2 - 4.0 * S} y={ry + rh - 7.3 * S} width={8.0 * S} height={7.0 * S} rx="4" fill="#F8FAFC" fillOpacity="0.6" stroke="#CBD5E1" strokeWidth="0.8" />
+                {/* 18" nightstands */}
+                <rect x={rx + rw / 2 - 4.4 * S} y={ry + rh - 1.75 * S} width={1.4 * S} height={1.4 * S} rx="2" fill="#B45309" fillOpacity="0.32" stroke="#78350F" strokeWidth="1" />
+                <circle cx={rx + rw / 2 - 3.7 * S} cy={ry + rh - 1.05 * S} r={4} fill="#FDE68A" stroke="#92400E" strokeWidth="0.7" />
+                <rect x={rx + rw / 2 + 3.0 * S} y={ry + rh - 1.75 * S} width={1.4 * S} height={1.4 * S} rx="2" fill="#B45309" fillOpacity="0.32" stroke="#78350F" strokeWidth="1" />
+                <circle cx={rx + rw / 2 + 3.7 * S} cy={ry + rh - 1.05 * S} r={4} fill="#FDE68A" stroke="#92400E" strokeWidth="0.7" />
+                {/* Bed frame + mattress + folded duvet + 2 pillows */}
+                {(() => {
+                  const bw = r.id === 't_studio' ? 5.0 * S : 5.8 * S;
+                  const bx = rx + rw / 2 - bw / 2;
+                  const by = ry + rh - 6.7 * S;
+                  const bh = 6.3 * S;
+                  return (
+                    <g>
+                      <rect x={bx} y={by} width={bw} height={bh} rx="4" fill="#FFFFFF" stroke="#166534" strokeWidth="1.4" />
+                      <rect x={bx + 2} y={by + 2} width={bw - 4} height={bh * 0.56} rx="3" fill="#DCFCE7" stroke="#86EFAC" strokeWidth="0.9" />
+                      <line x1={bx + 2} y1={by + bh * 0.58} x2={bx + bw - 2} y2={by + bh * 0.58} stroke="#166534" strokeWidth="1.1" />
+                      <rect x={bx + 6} y={by + bh - 20} width={bw / 2 - 9} height={14} rx="3" fill="#FFFFFF" stroke="#64748B" strokeWidth="0.9" />
+                      <rect x={bx + bw / 2 + 3} y={by + bh - 20} width={bw / 2 - 9} height={14} rx="3" fill="#FFFFFF" stroke="#64748B" strokeWidth="0.9" />
+                      <rect x={bx - 1} y={by + bh - 4} width={bw + 2} height={4} rx="1.5" fill="#166534" />
+                    </g>
+                  );
+                })()}
               </g>
             )}
 
             {r.id === 'f_guest' && (
-              <g opacity="0.72">
-                <rect x={rx + 6} y={ry + 2.4 * S} width={6.4 * S} height={5.8 * S} rx="3" fill="#FFFFFF" stroke="#166534" strokeWidth="1.2" />
+              <g filter="url(#softFurnShadow)">
+                <rect x={rx + 6} y={ry + 2.5 * S} width={6.3 * S} height={5.7 * S} rx="4" fill="#FFFFFF" stroke="#166534" strokeWidth="1.3" />
+                <rect x={rx + 6 + 2.4 * S} y={ry + 2.5 * S + 2} width={3.7 * S} height={5.7 * S - 4} rx="3" fill="#DCFCE7" stroke="#86EFAC" strokeWidth="0.8" />
+                <rect x={rx + 10} y={ry + 2.8 * S} width={14} height={2.3 * S} rx="3" fill="#FFFFFF" stroke="#64748B" strokeWidth="0.8" />
+                <rect x={rx + 10} y={ry + 5.5 * S} width={14} height={2.3 * S} rx="3" fill="#FFFFFF" stroke="#64748B" strokeWidth="0.8" />
+                <rect x={rx + 6} y={ry + 2.5 * S} width={4} height={5.7 * S} rx="1.5" fill="#166534" />
                 {/* Guest Almirah along south solid wall */}
-                <rect x={rx + 8} y={ry + rh - 2.0 * S - 2} width={7.8 * S} height={2.0 * S} fill="#B45309" fillOpacity="0.28" stroke="#78350F" />
+                <rect x={rx + 12} y={ry + rh - 2.0 * S - 4} width={7.6 * S} height={2.0 * S} rx="2" fill="#D97706" fillOpacity="0.24" stroke="#78350F" strokeWidth="1.1" />
+                <text x={rx + 12 + 3.8 * S} y={ry + rh - 0.85 * S} textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#78350F">
+                  GUEST ALMIRAH (7′-10″ × 2′-0″)
+                </text>
               </g>
             )}
 
             {r.id === 'g_bed1' && (
-              <g opacity="0.72">
-                <rect x={rx + rw - 6.4 * S} y={ry + 1.1 * S} width={6.0 * S} height={4.9 * S} rx="3" fill="#FFFFFF" stroke="#166534" strokeWidth="1.2" />
-                <rect x={rx + 2.2 * S} y={ry + rh - 1.9 * S} width={5.5 * S} height={1.8 * S} fill="#B45309" fillOpacity="0.28" stroke="#78350F" />
+              <g filter="url(#softFurnShadow)">
+                <rect x={rx + rw - 6.3 * S - 4} y={ry + 1.0 * S} width={6.3 * S} height={5.0 * S} rx="4" fill="#FFFFFF" stroke="#166534" strokeWidth="1.3" />
+                <rect x={rx + rw - 6.3 * S - 2} y={ry + 1.0 * S + 2} width={3.9 * S} height={5.0 * S - 4} rx="3" fill="#DCFCE7" stroke="#86EFAC" strokeWidth="0.8" />
+                <rect x={rx + rw - 20} y={ry + 1.3 * S} width={13} height={2.0 * S} rx="3" fill="#FFFFFF" stroke="#64748B" strokeWidth="0.8" />
+                <rect x={rx + rw - 20} y={ry + 3.7 * S} width={13} height={2.0 * S} rx="3" fill="#FFFFFF" stroke="#64748B" strokeWidth="0.8" />
+                <rect x={rx + rw - 8} y={ry + 1.0 * S} width={4} height={5.0 * S} rx="1.5" fill="#166534" />
+                <rect x={rx + 2.4 * S} y={ry + rh - 1.9 * S - 3} width={5.5 * S} height={1.8 * S} rx="2" fill="#D97706" fillOpacity="0.24" stroke="#78350F" strokeWidth="1.1" />
+                <text x={rx + 5.15 * S} y={ry + rh - 0.85 * S} textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#78350F">
+                  WARDROBE
+                </text>
               </g>
             )}
 
-            {/* Living / Dining furniture */}
+            {/* Living / Dining Rounded Sofa, Cushions, Coffee Table, TV & Dining Chairs */}
             {(r.id === 'g_liv' || r.id === 'f_tliv') && (
-              <g opacity="0.65">
-                <rect x={rx + 10} y={ry + rh - 2.6 * S} width={5.8 * S} height={2.2 * S} rx="4" fill="#E7E5E4" stroke="#57534E" />
-                <rect x={rx + rw - 4.8 * S} y={ry + rh * 0.38} width={3.8 * S} height={2.6 * S} rx="2" fill="#B45309" fillOpacity="0.3" stroke="#78350F" />
+              <g filter="url(#softFurnShadow)">
+                {/* Area rug */}
+                <rect x={rx + 12} y={ry + rh - 5.2 * S} width={6.8 * S} height={4.6 * S} rx="4" fill="#FFFBEB" stroke="#D6D3D1" strokeWidth="0.8" />
+                {/* L-Sofa frame & cushions */}
+                <rect x={rx + 14} y={ry + rh - 2.4 * S} width={5.8 * S} height={2.1 * S} rx="5" fill="#E7E5E4" stroke="#57534E" strokeWidth="1.2" />
+                <rect x={rx + 14} y={ry + rh - 4.8 * S} width={2.1 * S} height={4.4 * S} rx="5" fill="#E7E5E4" stroke="#57534E" strokeWidth="1.2" />
+                <line x1={rx + 14 + 2.1 * S} y1={ry + rh - 2.4 * S} x2={rx + 14 + 2.1 * S} y2={ry + rh - 0.3 * S} stroke="#78716C" strokeWidth="0.8" />
+                <line x1={rx + 14 + 4.0 * S} y1={ry + rh - 2.4 * S} x2={rx + 14 + 4.0 * S} y2={ry + rh - 0.3 * S} stroke="#78716C" strokeWidth="0.8" />
+                {/* Coffee table */}
+                <rect x={rx + 3.6 * S} y={ry + rh - 4.4 * S} width={2.4 * S} height={1.4 * S} rx="3" fill="#D97706" fillOpacity="0.35" stroke="#78350F" strokeWidth="1" />
+                {/* Dining table + 4 chairs */}
+                <g transform={`translate(${rx + rw - 3.0 * S}, ${ry + rh * 0.45})`}>
+                  <rect x="-24" y="-22" width="16" height="10" rx="3" fill="#E7E5E4" stroke="#57534E" strokeWidth="0.9" />
+                  <rect x="8" y="-22" width="16" height="10" rx="3" fill="#E7E5E4" stroke="#57534E" strokeWidth="0.9" />
+                  <rect x="-24" y="12" width="16" height="10" rx="3" fill="#E7E5E4" stroke="#57534E" strokeWidth="0.9" />
+                  <rect x="8" y="12" width="16" height="10" rx="3" fill="#E7E5E4" stroke="#57534E" strokeWidth="0.9" />
+                  <rect x="-28" y="-14" width="56" height="28" rx="4" fill="#B45309" fillOpacity="0.32" stroke="#78350F" strokeWidth="1.2" />
+                </g>
                 {r.id === 'g_liv' && (
-                  <text x={rx + 4} y={ry + 13} fontSize="7.5" fontWeight="700" fill="#0369A1">
+                  <text x={rx + 46} y={ry + 15} fontSize="7.5" fontWeight="700" fill="#0369A1">
                     WEST ENTRY 3′-0″
                   </text>
                 )}
               </g>
             )}
 
-            {/* Kitchens & Pergola Bar */}
+            {/* Mandir unit icon */}
+            {r.id === 'g_mandir' && (
+              <g>
+                <rect x={rx + 6} y={ry + 4} width={rw - 12} height={rh - 10} rx="2" fill="#D97706" fillOpacity="0.3" stroke="#92400E" strokeWidth="1.1" />
+              </g>
+            )}
+
+            {/* Tea corner & Store shelves */}
+            {r.id === 'f_tea' && (
+              <rect x={rx + rw - 1.8 * S - 3} y={ry + 4} width={1.8 * S} height={rh - 8} rx="2" fill="#D97706" fillOpacity="0.25" stroke="#78350F" strokeWidth="1" />
+            )}
+            {r.id === 'f_store' && (
+              <g>
+                <rect x={rx + rw - 1.6 * S - 3} y={ry + 6} width={1.6 * S} height={rh - 12} rx="2" fill="#D97706" fillOpacity="0.22" stroke="#78350F" strokeWidth="1" />
+                <rect x={rx + 6} y={ry + rh - 1.5 * S - 3} width={rw - 2.2 * S} height={1.5 * S} rx="2" fill="#D97706" fillOpacity="0.22" stroke="#78350F" strokeWidth="1" />
+              </g>
+            )}
+
+            {/* Kitchens & Pergola Bar with Hob Burners, Sink & Refrigerator */}
             {(r.id === 'g_kit' || r.id === 'f_kit' || r.id === 't_bar') && (
-              <g opacity="0.68">
+              <g filter="url(#softFurnShadow)">
                 {r.id === 't_bar' && (
                   <rect x={rx} y={ry} width={rw} height={rh} fill="url(#pergolaHatch)" />
                 )}
+                {/* L-Shape Granite Counter */}
                 <path
-                  d={`M ${rx + rw - 2 * S} ${ry + 4} L ${rx + rw - 2} ${ry + 4} L ${rx + rw - 2} ${ry + rh - 2} L ${rx + 8} ${ry + rh - 2} L ${rx + 8} ${ry + rh - 2 * S} L ${rx + rw - 2 * S} ${ry + rh - 2 * S} Z`}
-                  fill="#E5E7EB"
-                  stroke="#475569"
+                  d={`M ${rx + rw - 2 * S} ${ry + 4} L ${rx + rw - 3} ${ry + 4} L ${rx + rw - 3} ${ry + rh - 3} L ${rx + 8} ${ry + rh - 3} L ${rx + 8} ${ry + rh - 2 * S} L ${rx + rw - 2 * S} ${ry + rh - 2 * S} Z`}
+                  fill="#E2E8F0"
+                  stroke="#334155"
+                  strokeWidth="1.1"
                 />
+                {/* 4-Burner Cooktop on East counter */}
+                <rect x={rx + rw - 1.75 * S} y={ry + rh * 0.34} width={1.45 * S} height={2.1 * S} rx="2" fill="#1E293B" />
+                {[0.45, 1.0].map((bxOff) =>
+                  [0.55, 1.45].map((byOff) => (
+                    <circle
+                      key={`${bxOff}_${byOff}`}
+                      cx={rx + rw - 1.75 * S + bxOff * S}
+                      cy={ry + rh * 0.34 + byOff * S}
+                      r={3.2}
+                      fill="none"
+                      stroke="#E2E8F0"
+                      strokeWidth="1"
+                    />
+                  )),
+                )}
+                {/* Stainless Sink on South counter */}
+                <rect x={rx + 1.8 * S} y={ry + rh - 1.65 * S} width={2.1 * S} height={1.25 * S} rx="2" fill="#CBD5E1" stroke="#475569" strokeWidth="0.9" />
+                <circle cx={rx + 2.85 * S} cy={ry + rh - 1.05 * S} r={2.2} fill="#334155" />
+                {/* Fridge on NW corner */}
+                {r.id !== 't_bar' && (
+                  <g>
+                    <rect x={rx + 5} y={ry + 5} width={2.1 * S} height={2.1 * S} rx="2" fill="#CBD5E1" stroke="#334155" strokeWidth="1.1" />
+                    <text x={rx + 5 + 1.05 * S} y={ry + 8 + 1.05 * S} textAnchor="middle" fontSize="7" fontWeight="700" fill="#1E293B">
+                      FRIDGE
+                    </text>
+                  </g>
+                )}
               </g>
             )}
 
-            {/* Bathrooms WC + Basin */}
+            {/* Bathrooms: Shower zone + Oval WC + Vanity Basin */}
             {r.kind === 'wet' && !r.id.includes('kit') && !r.id.includes('bar') && (
-              <g opacity="0.65" fill="#FFFFFF" stroke="#475569">
-                <rect x={rx + 6} y={ry + 6} width={1.3 * S} height={2.0 * S} rx="4" />
-                <circle cx={rx + rw - 1.1 * S} cy={ry + 1.2 * S} r={0.6 * S} />
+              <g filter="url(#softFurnShadow)">
+                {/* Shower wet area divider */}
+                <rect x={rx + 4} y={ry + rh - 2.6 * S} width={rw - 8} height={2.4 * S} fill="#BAE6FD" fillOpacity="0.35" stroke="#0284C7" strokeWidth="0.7" strokeDasharray="3 2" />
+                {/* WC Tank + Oval Bowl */}
+                <rect x={rx + 6} y={ry + 6} width={1.4 * S} height={0.55 * S} rx="1" fill="#FFFFFF" stroke="#475569" strokeWidth="1" />
+                <ellipse cx={rx + 6 + 0.7 * S} cy={ry + 6 + 1.35 * S} rx={0.62 * S} ry={0.82 * S} fill="#FFFFFF" stroke="#475569" strokeWidth="1" />
+                {/* Basin Counter + Oval Sink */}
+                <rect x={rx + rw - 1.7 * S - 3} y={ry + 5} width={1.6 * S} height={1.8 * S} rx="2" fill="#FFFFFF" stroke="#475569" strokeWidth="1" />
+                <ellipse cx={rx + rw - 0.9 * S - 3} cy={ry + 5 + 0.9 * S} rx={0.5 * S} ry={0.62 * S} fill="#E0F2FE" stroke="#475569" strokeWidth="0.8" />
               </g>
             )}
 
-            {/* OTS Shaft Cross + Washing Machine */}
+            {/* Balconies & Open Terrace Seating + Potted Greenery */}
+            {r.id === 'f_nbal' && (
+              <g>
+                <PottedPlant2D cx={rx + 14} cy={ry + rh / 2} r={7} />
+                <PottedPlant2D cx={rx + rw - 14} cy={ry + rh / 2} r={7} />
+                <circle cx={rx + rw * 0.42} cy={ry + rh / 2} r={10} fill="#E7E5E4" stroke="#57534E" strokeWidth="0.9" />
+                <circle cx={rx + rw * 0.58} cy={ry + rh / 2} r={10} fill="#E7E5E4" stroke="#57534E" strokeWidth="0.9" />
+              </g>
+            )}
+            {r.id === 'f_wbal' && (
+              <g>
+                <PottedPlant2D cx={rx + rw / 2} cy={ry + 14} r={7} />
+                <PottedPlant2D cx={rx + rw / 2} cy={ry + rh - 14} r={7} />
+                <rect x={rx + 8} y={ry + rh * 0.35} width={1.7 * S} height={1.6 * S} rx="4" fill="#E7E5E4" stroke="#57534E" strokeWidth="0.9" />
+              </g>
+            )}
+            {r.id === 't_open' && (
+              <g>
+                {/* Outdoor terrace planters along North & West edges */}
+                <PottedPlant2D cx={rx + 18} cy={ry + 16} r={8} />
+                <PottedPlant2D cx={rx + 46} cy={ry + 16} r={8} />
+                <PottedPlant2D cx={rx + 74} cy={ry + 16} r={8} />
+                {/* NE Corner Outdoor L-Sofa */}
+                <g filter="url(#softFurnShadow)">
+                  <rect x={rx + rw - 6.6 * S} y={ry + 10} width={6.0 * S} height={2.2 * S} rx="4" fill="#E7E5E4" stroke="#57534E" strokeWidth="1" />
+                  <rect x={rx + rw - 2.6 * S} y={ry + 10} width={2.0 * S} height={5.2 * S} rx="4" fill="#E7E5E4" stroke="#57534E" strokeWidth="1" />
+                  <rect x={rx + rw - 5.2 * S} y={ry + 3.6 * S} width={2.0 * S} height={1.3 * S} rx="2" fill="#B45309" fillOpacity="0.3" stroke="#78350F" strokeWidth="0.9" />
+                </g>
+              </g>
+            )}
+            {r.id === 't_west' && (
+              <g>
+                <PottedPlant2D cx={rx + 14} cy={ry + 18} r={7.5} />
+                <PottedPlant2D cx={rx + 14} cy={ry + rh / 2} r={7.5} />
+                <PottedPlant2D cx={rx + 14} cy={ry + rh - 18} r={7.5} />
+                <circle cx={rx + rw * 0.62} cy={ry + rh * 0.35} r={11} fill="#E7E5E4" stroke="#57534E" strokeWidth="0.9" />
+                <circle cx={rx + rw * 0.62} cy={ry + rh * 0.65} r={11} fill="#E7E5E4" stroke="#57534E" strokeWidth="0.9" />
+              </g>
+            )}
+
+            {/* OTS Shaft Cross */}
             {r.kind === 'vent' && (
               <g stroke="#0369A1" strokeWidth="1" strokeDasharray="3 3">
                 <line x1={rx} y1={ry} x2={rx + rw} y2={ry + rh} />
@@ -301,6 +708,15 @@ export function FloorPlanSvg({
             {/* Room Labels strictly in L × B format inside the room */}
             {r.kind !== 'residual' ? (
               <g textAnchor="middle">
+                <rect
+                  x={rx + rw / 2 - Math.min(rw / 2 - 4, isSmall ? 34 : 58)}
+                  y={ry + rh / 2 - (isSmall ? 12 : 19)}
+                  width={Math.min(rw - 8, isSmall ? 68 : 116)}
+                  height={isSmall ? 24 : 40}
+                  rx="4"
+                  fill="#FFFFFF"
+                  fillOpacity="0.72"
+                />
                 <text
                   x={rx + rw / 2}
                   y={ry + rh / 2 - (isSmall ? 3 : 8)}
@@ -350,19 +766,55 @@ export function FloorPlanSvg({
         );
       })}
 
+      {/* Open Interior Threshold Breaks (erase heavy wall lines between continuous open areas while keeping faint dashed zone line) */}
+      {(FLOOR_OPEN_THRESHOLDS_2D[floor.key] ?? []).map((seg, i) => (
+        <g key={`open_${i}`}>
+          <line
+            x1={ox + seg.x1 * S}
+            y1={oy + seg.y1 * S}
+            x2={ox + seg.x2 * S}
+            y2={oy + seg.y2 * S}
+            stroke={seg.fill}
+            strokeWidth="4.5"
+          />
+          <line
+            x1={ox + seg.x1 * S}
+            y1={oy + seg.y1 * S}
+            x2={ox + seg.x2 * S}
+            y2={oy + seg.y2 * S}
+            stroke="#94A3B8"
+            strokeWidth="0.9"
+            strokeDasharray="4 4"
+          />
+        </g>
+      ))}
+
       {/* Outer 9" Boundary Wall */}
-      <rect x={ox} y={oy} width={plotW} height={plotH} fill="none" stroke="#0F172A" strokeWidth="4.5" />
+      <rect x={ox} y={oy} width={plotW} height={plotH} fill="none" stroke="#0F172A" strokeWidth="5" />
+
+      {/* Exterior Windows (Crisp Dual-Line Architectural Glazing Symbols) */}
+      {(FLOOR_WINDOWS_2D[floor.key] ?? []).map((w, i) =>
+        w.orientation === 'h' ? (
+          <g key={`win_${i}`}>
+            <rect x={ox + w.x * S} y={oy + w.y * S - 3} width={w.lenFt * S} height={6} fill="#FFFFFF" stroke="#0F172A" strokeWidth="0.8" />
+            <rect x={ox + w.x * S} y={oy + w.y * S - 1.5} width={w.lenFt * S} height={3} fill="#BAE6FD" stroke="#0284C7" strokeWidth="1" />
+          </g>
+        ) : (
+          <g key={`win_${i}`}>
+            <rect x={ox + w.x * S - 3} y={oy + w.y * S} width={6} height={w.lenFt * S} fill="#FFFFFF" stroke="#0F172A" strokeWidth="0.8" />
+            <rect x={ox + w.x * S - 1.5} y={oy + w.y * S} width={3} height={w.lenFt * S} fill="#BAE6FD" stroke="#0284C7" strokeWidth="1" />
+          </g>
+        ),
+      )}
 
       {/* Ground Floor Gate Indicators strictly inside outer boundary */}
       {floor.key === 'gf' && (
         <g>
           <line x1={ox + 7.4 * S} y1={oy + 2} x2={ox + 17.6 * S} y2={oy + 2} stroke="#0284C7" strokeWidth="5" />
           <line x1={ox + 19.0 * S} y1={oy + 2} x2={ox + 24.5 * S} y2={oy + 2} stroke="#0284C7" strokeWidth="5" />
-          <line x1={ox + 2} y1={oy + 11.75 * S} x2={ox + 2} y2={oy + 14.75 * S} stroke="#0284C7" strokeWidth="5" />
-          <text x={ox + 10} y={oy + 13.5 * S} fontSize="7" fontWeight="700" fill="#0369A1">
+          <text x={ox + 12} y={oy + 13.5 * S} fontSize="7" fontWeight="700" fill="#0369A1">
             STAIR GATE 3′-0″
           </text>
-          <line x1={ox + 2} y1={oy + 16.75 * S} x2={ox + 2} y2={oy + 19.5 * S} stroke="#0284C7" strokeWidth="5" />
         </g>
       )}
 
@@ -385,6 +837,69 @@ export function FloorPlanSvg({
         </g>
       )}
 
+      {/* Sliding Glass Balcony / Studio Doors */}
+      {(FLOOR_SLIDING_DOORS_2D[floor.key] ?? []).map((sd, i) =>
+        sd.orientation === 'h' ? (
+          <g key={`sd_${i}`}>
+            <rect x={ox + sd.x * S} y={oy + sd.y * S - 3.5} width={sd.lenFt * S} height={7} fill="#FFFFFF" stroke="#0F172A" strokeWidth="0.8" />
+            <line x1={ox + sd.x * S + 2} y1={oy + sd.y * S - 1.2} x2={ox + (sd.x + sd.lenFt * 0.55) * S} y2={oy + sd.y * S - 1.2} stroke="#0284C7" strokeWidth="2.2" />
+            <line x1={ox + (sd.x + sd.lenFt * 0.45) * S} y1={oy + sd.y * S + 1.2} x2={ox + (sd.x + sd.lenFt) * S - 2} y2={oy + sd.y * S + 1.2} stroke="#0284C7" strokeWidth="2.2" />
+          </g>
+        ) : (
+          <g key={`sd_${i}`}>
+            <rect x={ox + sd.x * S - 3.5} y={oy + sd.y * S} width={7} height={sd.lenFt * S} fill="#FFFFFF" stroke="#0F172A" strokeWidth="0.8" />
+            <line x1={ox + sd.x * S - 1.2} y1={oy + sd.y * S + 2} x2={ox + sd.x * S - 1.2} y2={oy + (sd.y + sd.lenFt * 0.55) * S} stroke="#0284C7" strokeWidth="2.2" />
+            <line x1={ox + sd.x * S + 1.2} y1={oy + (sd.y + sd.lenFt * 0.45) * S} x2={ox + sd.x * S + 1.2} y2={oy + (sd.y + sd.lenFt) * S - 2} stroke="#0284C7" strokeWidth="2.2" />
+          </g>
+        ),
+      )}
+
+      {/* Hinged Doors with Architectural Leaf & 90° Swing Arc */}
+      {(FLOOR_DOORS_2D[floor.key] ?? []).map((d, i) => {
+        const hx = ox + d.hingeX * S;
+        const hy = oy + d.hingeY * S;
+        const cx = ox + d.closedX * S;
+        const cy = oy + d.closedY * S;
+        const tx = ox + d.openX * S;
+        const ty = oy + d.openY * S;
+        const r = Math.hypot(cx - hx, cy - hy);
+        return (
+          <g key={`door_${i}`}>
+            {/* Break wall cleanly */}
+            <line
+              x1={ox + d.x1 * S}
+              y1={oy + d.y1 * S}
+              x2={ox + d.x2 * S}
+              y2={oy + d.y2 * S}
+              stroke={d.fillUnder ?? '#FFFFFF'}
+              strokeWidth="6.5"
+            />
+            {/* Jamb ticks */}
+            <circle cx={hx} cy={hy} r="2" fill="#78350F" />
+            <circle cx={cx} cy={cy} r="1.6" fill="#334155" />
+            {/* 90° dashed architectural swing arc */}
+            <path
+              d={`M ${cx} ${cy} A ${r} ${r} 0 0 ${d.sweepFlag} ${tx} ${ty}`}
+              fill="#FFFFFF"
+              fillOpacity="0.22"
+              stroke="#475569"
+              strokeWidth="1"
+              strokeDasharray="3 2"
+            />
+            {/* Wood door leaf */}
+            <line
+              x1={hx}
+              y1={hy}
+              x2={tx}
+              y2={ty}
+              stroke="#92400E"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+            />
+          </g>
+        );
+      })}
+
       {/* Terrace Skylight Curb */}
       {floor.key === 'tf' && (
         <g>
@@ -394,9 +909,19 @@ export function FloorPlanSvg({
             width={GEOMETRY_REV_G.skylight_tf.w * S}
             height={GEOMETRY_REV_G.skylight_tf.h * S}
             fill="#BAE6FD"
-            fillOpacity="0.6"
+            fillOpacity="0.65"
             stroke="#0284C7"
-            strokeWidth="2"
+            strokeWidth="2.2"
+          />
+          <rect
+            x={ox + GEOMETRY_REV_G.skylight_tf.x * S + 5}
+            y={oy + GEOMETRY_REV_G.skylight_tf.y * S + 5}
+            width={GEOMETRY_REV_G.skylight_tf.w * S - 10}
+            height={GEOMETRY_REV_G.skylight_tf.h * S - 10}
+            fill="#E0F2FE"
+            fillOpacity="0.7"
+            stroke="#0369A1"
+            strokeWidth="0.9"
           />
           <text
             x={ox + (GEOMETRY_REV_G.skylight_tf.x + 1.5) * S}
@@ -473,16 +998,16 @@ export function FloorPlanSvg({
 
       {/* Architectural Key */}
       <g transform="translate(648, 120)">
-        <rect x="0" y="0" width="296" height="292" fill="#F8FAFC" stroke="#E2E8F0" rx="8" />
+        <rect x="0" y="0" width="296" height="352" fill="#F8FAFC" stroke="#E2E8F0" rx="8" />
         <text x="16" y="26" fontSize="12" fontWeight="700" fill="#0F172A">
-          Room Color Guide
+          Architectural Symbol &amp; Color Key
         </text>
         {(
           [
             ['#FBEFD2', 'Living / Dining'],
             ['#DDEFD9', 'Bedrooms / Studio'],
             ['#CFE6F0', 'Bathrooms'],
-            ['#F8D3BC', 'Kitchen / Roof Bar'],
+            ['#FBE4D2', 'Kitchen / Roof Bar'],
             ['#E9E3F3', 'Store / Wardrobe'],
             ['#F3E2C7', 'Balcony'],
             ['#E7E2D6', 'Staircase'],
@@ -498,6 +1023,14 @@ export function FloorPlanSvg({
             </text>
           </g>
         ))}
+        {/* Door & Window Legend */}
+        <g transform="translate(16, 294)">
+          <line x1="0" y1="12" x2="14" y2="0" stroke="#92400E" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M 16 12 A 14 14 0 0 0 14 0" fill="none" stroke="#475569" strokeWidth="1" strokeDasharray="3 2" />
+          <text x="26" y="10" fontSize="11" fill="#334155">Swinging Wood Door (90° Arc)</text>
+          <rect x="0" y="26" width="16" height="5" fill="#BAE6FD" stroke="#0284C7" strokeWidth="1" />
+          <text x="26" y="32" fontSize="11" fill="#334155">Glass Window / Sliding Door</text>
+        </g>
       </g>
     </svg>
   );
@@ -512,9 +1045,11 @@ export function FloorPlanSvg({
 export function NorthElevationSvg({
   svgRef,
   solar,
+  carOption = 'brezza',
 }: {
   svgRef?: React.Ref<SVGSVGElement>;
   solar?: SolarState;
+  carOption?: CarOption;
 }) {
   const sX = 20; // 25 ft = 500 px
   const sZ = 13.5; // 36.5 ft = 492 px
@@ -540,9 +1075,8 @@ export function NorthElevationSvg({
   const dy = solar?.sunDirSpec[1] ?? 1;
   const dz = solar?.sunDirSpec[2] ?? 0.5;
   const nFactor = Math.max(0.02, -dy);
-  // Overhang drop in ft & horizontal shift in screen px for 2 ft (24") chajja
   const dropFt = hasNorthSun ? Math.min(10, (2.0 * Math.max(0.04, dz)) / nFactor) : 0;
-  const shiftPx = hasNorthSun ? (2.0 * dx) / nFactor * sX : 0;
+  const shiftPx = hasNorthSun ? ((2.0 * dx) / nFactor) * sX : 0;
   const rayLen = 78;
   const rayNorm = Math.hypot(dx * sX, Math.max(0.08, dz) * sZ) || 1;
   const rayVx = ((dx * sX) / rayLen) * (rayLen / rayNorm) * rayLen;
@@ -558,10 +1092,27 @@ export function NorthElevationSvg({
       <polygon
         points={`${xL},${yTop} ${xR},${yTop} ${xR + shiftPx},${yBot} ${xL + shiftPx},${yBot}`}
         fill="#0F172A"
-        fillOpacity="0.28"
+        fillOpacity="0.26"
       />
     );
   };
+
+  // Foliage cluster helper for balcony & parapet planters
+  const renderGreeneryCluster = (cx: number, cy: number, spanPx: number, density = 6) => (
+    <g>
+      {Array.from({ length: density }).map((_, idx) => {
+        const px = cx - spanPx / 2 + (idx / Math.max(1, density - 1)) * spanPx;
+        const r = 7 + (idx % 3) * 2.5;
+        return (
+          <g key={idx}>
+            <circle cx={px} cy={cy - 4} r={r} fill={idx % 2 === 0 ? '#15803D' : '#16A34A'} fillOpacity="0.88" />
+            <circle cx={px + 3} cy={cy - 8} r={r * 0.65} fill="#22C55E" fillOpacity="0.72" />
+            <path d={`M ${px} ${cy} Q ${px - 6} ${cy + 10} ${px - 10} ${cy + 14}`} stroke="#166534" strokeWidth="1.4" fill="none" opacity="0.7" />
+          </g>
+        );
+      })}
+    </g>
+  );
 
   return (
     <svg ref={svgRef} viewBox="0 0 980 710" className="w-full max-w-[980px] mx-auto block font-sans" xmlns="http://www.w3.org/2000/svg">
@@ -569,6 +1120,19 @@ export function NorthElevationSvg({
         <marker id="sunArrowN" markerWidth="8" markerHeight="8" refX="6" refY="3.5" orient="auto">
           <polygon points="0 0, 7 3.5, 0 7" fill="#D97706" />
         </marker>
+        <linearGradient id="glassReflectN" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#E0F2FE" stopOpacity="0.85" />
+          <stop offset="48%" stopColor="#7DD3FC" stopOpacity="0.52" />
+          <stop offset="100%" stopColor="#0284C7" stopOpacity="0.65" />
+        </linearGradient>
+        <linearGradient id="plinthGradN" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#57534E" />
+          <stop offset="100%" stopColor="#3F3F46" />
+        </linearGradient>
+        <linearGradient id="plasterGradN" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#FAF6EE" />
+          <stop offset="100%" stopColor="#EFE7D6" />
+        </linearGradient>
       </defs>
 
       <text x={32} y={34} fontSize="18" fontWeight="700" fill="#0F172A">
@@ -590,75 +1154,142 @@ export function NorthElevationSvg({
         </g>
       ))}
 
-      {/* Ground Line */}
+      {/* Road apron & Ground Line */}
+      <rect x={xToPx(17.6)} y={gz - 3} width={10.2 * sX} height={6} fill="#CBD5E1" />
       <line x1={bx - 60} y1={gz} x2={bx + 25 * sX + 60} y2={gz} stroke="#0F172A" strokeWidth="2.5" />
 
       {/* Background South Hall peeking above Terrace (+32'-6") */}
       <rect x={xToPx(25)} y={zToY(32.5)} width={18 * sX} height={6.5 * sZ} fill="#EFE9DE" stroke="#64748B" strokeWidth="1" />
+      <rect x={xToPx(25)} y={zToY(32.5)} width={18 * sX} height={0.45 * sZ} fill="#CBD5E1" />
 
       {/* Main Facade Volume (x = 7..25, East-Left to Center) */}
-      <rect x={xToPx(25)} y={zToY(22.5)} width={18 * sX} height={22.5 * sZ} fill="#F7F1E6" stroke="#0F172A" strokeWidth="1.5" />
+      <rect x={xToPx(25)} y={zToY(22.5)} width={18 * sX} height={22.5 * sZ} fill="url(#plasterGradN)" stroke="#0F172A" strokeWidth="1.5" />
       {/* Plinth Stone Cladding (0..2.5 ft) */}
-      <rect x={xToPx(25)} y={zToY(2.5)} width={18 * sX} height={2.5 * sZ} fill="#44403C" stroke="#0F172A" strokeWidth="1" />
+      <rect x={xToPx(25)} y={zToY(2.5)} width={18 * sX} height={2.5 * sZ} fill="url(#plinthGradN)" stroke="#0F172A" strokeWidth="1" />
 
-      {/* Ground Floor Car & 2W Bays (recessed shadow) + Gates */}
-      <rect x={xToPx(17.6)} y={zToY(12.0)} width={10.2 * sX} height={9.5 * sZ} fill="#CBD5E1" stroke="#334155" />
-      <rect x={xToPx(24.5)} y={zToY(12.0)} width={5.5 * sX} height={9.5 * sZ} fill="#CBD5E1" stroke="#334155" />
-      {/* MS Slatted Car Gate (x=7.4..17.6) & 2W Gate (x=19.0..24.5) */}
-      <rect x={xToPx(17.6)} y={zToY(5.65)} width={10.2 * sX} height={5.5 * sZ} fill="#475569" fillOpacity="0.82" stroke="#1E293B" strokeWidth="1.5" />
-      <rect x={xToPx(24.5)} y={zToY(5.65)} width={5.5 * sX} height={5.5 * sZ} fill="#475569" fillOpacity="0.82" stroke="#1E293B" strokeWidth="1.5" />
-      <text x={xToPx(12.5)} y={zToY(2.8)} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#FFFFFF">CAR GATE (10′-4½″)</text>
-      <text x={xToPx(21.75)} y={zToY(2.8)} textAnchor="middle" fontSize="9" fontWeight="700" fill="#FFFFFF">BIKE GATE (5′-0″)</text>
+      {/* Ground Floor Recessed Car & 2W Bays + Wood Ceiling Soffit + Recessed Main Door */}
+      <rect x={xToPx(17.6)} y={zToY(12.0)} width={10.2 * sX} height={11.8 * sZ} fill="#94A3B8" fillOpacity="0.48" stroke="#334155" />
+      <rect x={xToPx(24.5)} y={zToY(12.0)} width={5.5 * sX} height={11.8 * sZ} fill="#94A3B8" fillOpacity="0.48" stroke="#334155" />
+      {/* Teak ceiling soffit under FF slab */}
+      <rect x={xToPx(24.5)} y={zToY(12.0)} width={17.3 * sX} height={0.55 * sZ} fill="#B45309" fillOpacity="0.85" />
+      {/* Recessed Owner Main Door & Living window visible in carport background */}
+      <g>
+        <rect x={xToPx(10.25)} y={zToY(9.5)} width={3.0 * sX} height={7.0 * sZ} fill="#78350F" stroke="#451A03" strokeWidth="1.2" />
+        <rect x={xToPx(9.95)} y={zToY(9.1)} width={2.4 * sX} height={6.3 * sZ} fill="#92400E" stroke="#451A03" strokeWidth="0.7" />
+        <circle cx={xToPx(7.9)} cy={zToY(5.9)} r="2.2" fill="#FBBF24" />
+      </g>
+
+      {/* Faint Car & Scooter silhouette behind slatted MS gates */}
+      {carOption !== 'none' && (
+        <g opacity="0.72">
+          <rect
+            x={xToPx(15.6)}
+            y={zToY(carOption === 'thar' ? 5.9 : 5.2)}
+            width={5.8 * sX}
+            height={(carOption === 'thar' ? 5.2 : 4.5) * sZ}
+            rx="12"
+            fill={carOption === 'thar' ? '#334155' : carOption === 'swift' ? '#991B1B' : '#475569'}
+          />
+          <rect x={xToPx(15.1)} y={zToY(4.7)} width={4.8 * sX} height={1.8 * sZ} rx="6" fill="#BAE6FD" fillOpacity="0.7" />
+          <circle cx={xToPx(15.0)} cy={zToY(2.2)} r="6" fill="#E2E8F0" />
+          <circle cx={xToPx(10.5)} cy={zToY(2.2)} r="6" fill="#E2E8F0" />
+        </g>
+      )}
+      {/* Bullet & Activa front silhouettes */}
+      <g opacity="0.68">
+        <rect x={xToPx(23.7)} y={zToY(3.8)} width={1.5 * sX} height={2.8 * sZ} rx="6" fill="#334155" />
+        <circle cx={xToPx(22.95)} cy={zToY(2.9)} r="4" fill="#F8FAFC" />
+        <rect x={xToPx(21.4)} y={zToY(4.0)} width={1.4 * sX} height={3.0 * sZ} rx="5" fill="#1E293B" />
+        <circle cx={xToPx(20.7)} cy={zToY(3.0)} r="4" fill="#FEF08A" />
+      </g>
+
+      {/* MS Horizontal Slatted Car Gate (x=7.4..17.6) & 2W Gate (x=19.0..24.5) */}
+      <rect x={xToPx(17.6)} y={zToY(5.65)} width={10.2 * sX} height={5.65 * sZ} fill="#1E293B" fillOpacity="0.32" stroke="#1E293B" strokeWidth="2" />
+      <line x1={xToPx(12.5)} y1={zToY(5.65)} x2={xToPx(12.5)} y2={zToY(0)} stroke="#1E293B" strokeWidth="2.5" />
+      <rect x={xToPx(24.5)} y={zToY(5.65)} width={5.5 * sX} height={5.65 * sZ} fill="#1E293B" fillOpacity="0.32" stroke="#1E293B" strokeWidth="2" />
+      {Array.from({ length: 11 }).map((_, idx) => {
+        const ySlat = zToY(0.4 + idx * 0.48);
+        return (
+          <g key={`slat_${idx}`}>
+            <line x1={xToPx(17.6)} y1={ySlat} x2={xToPx(7.4)} y2={ySlat} stroke="#334155" strokeWidth="2.2" />
+            <line x1={xToPx(24.5)} y1={ySlat} x2={xToPx(19.0)} y2={ySlat} stroke="#334155" strokeWidth="2.2" />
+          </g>
+        );
+      })}
+      <rect x={xToPx(14.5)} y={zToY(3.45)} width={4.0 * sX} height={15} rx="3" fill="#0F172A" fillOpacity="0.72" />
+      <text x={xToPx(12.5)} y={zToY(2.7)} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#FFFFFF">CAR GATE (10′-4½″)</text>
+      <rect x={xToPx(23.6)} y={zToY(3.45)} width={3.7 * sX} height={14} rx="3" fill="#0F172A" fillOpacity="0.72" />
+      <text x={xToPx(21.75)} y={zToY(2.7)} textAnchor="middle" fontSize="8" fontWeight="700" fill="#FFFFFF">BIKE GATE (5′-0″)</text>
+
       {/* Chajja above Car Gate */}
-      <rect x={xToPx(24.8)} y={zToY(9.1)} width={17.7 * sX} height={0.5 * sZ} fill="#1F2937" />
+      <rect x={xToPx(24.8)} y={zToY(9.1)} width={17.7 * sX} height={0.5 * sZ} fill="#1F2937" rx="1" />
       {renderChajjaShadow(7.1, 24.8, 8.6, 6.5)}
 
       {/* First Floor: North Balcony (x=7..18.25) + AC Louver Nook (x=18.25..22.75) */}
       <rect x={xToPx(18.25)} y={zToY(21.5)} width={11.25 * sX} height={9.0 * sZ} fill="#E7E2D6" stroke="#334155" />
-      {/* SD1 Sliding Door in North Balcony */}
-      <rect x={xToPx(15.5)} y={zToY(19.5)} width={6.0 * sX} height={7.0 * sZ} fill="#93C5FD" fillOpacity="0.55" stroke="#1E293B" strokeWidth="2" />
+      <rect x={xToPx(18.25)} y={zToY(21.5)} width={11.25 * sX} height={0.5 * sZ} fill="#B45309" fillOpacity="0.85" />
+      {/* SD1 Sliding Glass Balcony Door with sky gradient & center mullion */}
+      <rect x={xToPx(15.5)} y={zToY(19.5)} width={6.0 * sX} height={7.0 * sZ} fill="url(#glassReflectN)" stroke="#1E293B" strokeWidth="2.2" />
+      <line x1={xToPx(12.5)} y1={zToY(19.5)} x2={xToPx(12.5)} y2={zToY(12.5)} stroke="#1E293B" strokeWidth="2.4" />
+      <line x1={xToPx(12.3)} y1={zToY(16.2)} x2={xToPx(12.3)} y2={zToY(15.2)} stroke="#E2E8F0" strokeWidth="1.6" />
+      {/* Balcony potted planters flanking sliding door */}
+      {renderGreeneryCluster(xToPx(17.1), zToY(14.5), 24, 4)}
+      {renderGreeneryCluster(xToPx(8.2), zToY(14.5), 24, 4)}
       {/* Frameless Glass Railing */}
-      <rect x={xToPx(18.2)} y={zToY(16.0)} width={11.15 * sX} height={3.5 * sZ} fill="#BAE6FD" fillOpacity="0.55" stroke="#0284C7" strokeWidth="1.2" />
+      <rect x={xToPx(18.2)} y={zToY(16.0)} width={11.15 * sX} height={3.5 * sZ} fill="url(#glassReflectN)" fillOpacity="0.65" stroke="#0284C7" strokeWidth="1.2" />
+      <line x1={xToPx(18.2)} y1={zToY(16.0)} x2={xToPx(7.05)} y2={zToY(16.0)} stroke="#1E293B" strokeWidth="1.8" />
       {/* WPC Louver Screen over AC Nook (x=18.4..22.6) */}
+      <rect x={xToPx(22.6)} y={zToY(21.5)} width={4.2 * sX} height={9.0 * sZ} fill="#44403C" fillOpacity="0.2" />
       <g>
         {Array.from({ length: 12 }).map((_, idx) => (
-          <rect key={idx} x={xToPx(22.5) + idx * 7} y={zToY(21.5)} width={3} height={9.0 * sZ} fill="#B7791F" />
+          <rect key={idx} x={xToPx(22.5) + idx * 7} y={zToY(21.5)} width={3.2} height={9.0 * sZ} fill="#B45309" stroke="#78350F" strokeWidth="0.3" />
         ))}
       </g>
       <rect x={xToPx(18.4)} y={zToY(22.0)} width={11.4 * sX} height={0.5 * sZ} fill="#1F2937" />
       {renderChajjaShadow(7.0, 18.4, 21.5, 9.0)}
 
-      {/* Open North Terrace Glass Parapet (+26'-0") */}
-      <rect x={xToPx(24.3)} y={zToY(23.7)} width={17.3 * sX} height={1.2 * sZ} fill="#F7F1E6" stroke="#334155" />
-      <rect x={xToPx(24.3)} y={zToY(26.0)} width={17.3 * sX} height={2.3 * sZ} fill="#BAE6FD" fillOpacity="0.55" stroke="#0284C7" strokeWidth="1.2" />
+      {/* Open North Terrace Glass Parapet (+26'-0") with Cascading Greenery */}
+      <rect x={xToPx(24.3)} y={zToY(23.7)} width={17.3 * sX} height={1.2 * sZ} fill="#FAF6EE" stroke="#334155" />
+      {renderGreeneryCluster(xToPx(15.65), zToY(24.1), 16.2 * sX, 16)}
+      <rect x={xToPx(24.3)} y={zToY(26.0)} width={17.3 * sX} height={2.3 * sZ} fill="url(#glassReflectN)" fillOpacity="0.58" stroke="#0284C7" strokeWidth="1.2" />
+      <line x1={xToPx(24.3)} y1={zToY(26.0)} x2={xToPx(7.0)} y2={zToY(26.0)} stroke="#1E293B" strokeWidth="1.5" />
       <text x={xToPx(16)} y={zToY(27.2)} textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#0369A1">OPEN NORTH TERRACE (+26′-0″)</text>
 
       {/* RIGHT SIDE: NW STAIR TOWER (x = 0..7) rising to +31'-0" + OHT (+36'-6") */}
-      <rect x={xToPx(7)} y={zToY(31.0)} width={7 * sX} height={31.0 * sZ} fill="#F7F1E6" stroke="#0F172A" strokeWidth="1.8" />
-      <rect x={xToPx(7)} y={zToY(2.5)} width={7 * sX} height={2.5 * sZ} fill="#44403C" stroke="#0F172A" strokeWidth="1" />
-      {/* GF Stair Window + 24" Chajja */}
-      <rect x={xToPx(5.2)} y={zToY(9.0)} width={3.4 * sX} height={5.0 * sZ} fill="#93C5FD" fillOpacity="0.5" stroke="#1E293B" strokeWidth="1.5" />
+      <rect x={xToPx(7)} y={zToY(31.0)} width={7 * sX} height={31.0 * sZ} fill="url(#plasterGradN)" stroke="#0F172A" strokeWidth="1.8" />
+      {/* Subtle Horizontal Architectural Plaster Reveal Grooves */}
+      {[9.0, 12.5, 16.0, 22.5, 26.0].map((rz) => (
+        <line key={rz} x1={xToPx(7)} y1={zToY(rz)} x2={xToPx(0)} y2={zToY(rz)} stroke="#D6CFC2" strokeWidth="1" />
+      ))}
+      <rect x={xToPx(7)} y={zToY(2.5)} width={7 * sX} height={2.5 * sZ} fill="url(#plinthGradN)" stroke="#0F172A" strokeWidth="1" />
+
+      {/* GF Stair Window + mullions + 24" Chajja */}
+      <rect x={xToPx(5.2)} y={zToY(9.0)} width={3.4 * sX} height={5.0 * sZ} fill="url(#glassReflectN)" stroke="#1E293B" strokeWidth="2" />
+      <line x1={xToPx(3.5)} y1={zToY(9.0)} x2={xToPx(3.5)} y2={zToY(4.0)} stroke="#1E293B" strokeWidth="1.4" />
       <rect x={xToPx(5.5)} y={zToY(9.5)} width={4.0 * sX} height={0.5 * sZ} fill="#1F2937" />
       {renderChajjaShadow(1.5, 5.5, 9.0, 5.0)}
+
       {/* Terracotta Jaali Panel (4'-6" × 14'-0", z=12.5..26.5) */}
-      <rect x={xToPx(5.8)} y={zToY(26.5)} width={4.6 * sX} height={14.0 * sZ} fill="#9A3412" stroke="#7C2D12" strokeWidth="1.2" />
+      <rect x={xToPx(5.8)} y={zToY(26.5)} width={4.6 * sX} height={14.0 * sZ} fill="#9A3412" stroke="#7C2D12" strokeWidth="1.4" />
       {Array.from({ length: 12 }).map((_, r) =>
         Array.from({ length: 5 }).map((__, c) => (
           <circle
             key={`${r}_${c}`}
             cx={xToPx(5.3) + c * 17}
             cy={zToY(25.6) + r * 15}
-            r={3.5}
+            r={3.8}
             fill="#FED7AA"
-            fillOpacity="0.65"
+            fillOpacity="0.72"
+            stroke="#7C2D12"
+            strokeWidth="0.6"
           />
         )),
       )}
       {/* OHT Tanks & Louvered MS Screen (+31'-0" to +36'-6") */}
-      <rect x={xToPx(5.8)} y={zToY(36.5)} width={4.5 * sX} height={4.5 * sZ} fill="#1E293B" rx="3" />
+      <rect x={xToPx(5.8)} y={zToY(36.0)} width={4.5 * sX} height={5.0 * sZ} fill="#1E293B" rx="4" />
       <rect x={xToPx(6.9)} y={zToY(36.5)} width={6.8 * sX} height={5.5 * sZ} fill="none" stroke="#1E293B" strokeWidth="1.8" />
-      {Array.from({ length: 7 }).map((_, idx) => (
-        <line key={idx} x1={xToPx(6.9)} y1={zToY(31.5 + idx * 0.7)} x2={xToPx(0.1)} y2={zToY(31.5 + idx * 0.7)} stroke="#1E293B" strokeWidth="1.4" />
+      {Array.from({ length: 8 }).map((_, idx) => (
+        <line key={idx} x1={xToPx(6.9)} y1={zToY(31.4 + idx * 0.65)} x2={xToPx(0.1)} y2={zToY(31.4 + idx * 0.65)} stroke="#1E293B" strokeWidth="1.6" />
       ))}
 
       {/* Self-shade wash when sun is behind building (South of E-W axis) */}
@@ -693,14 +1324,7 @@ export function NorthElevationSvg({
               />
             );
           })}
-          <text
-            x={xToPx(12.5)}
-            y={zToY(38.6)}
-            textAnchor="middle"
-            fontSize="10"
-            fontWeight="700"
-            fill="#B45309"
-          >
+          <text x={xToPx(12.5)} y={zToY(38.6)} textAnchor="middle" fontSize="10" fontWeight="700" fill="#B45309">
             SUN ON FRONT WALL · 2 FT WINDOW SHADE DROPS {dropFt.toFixed(1)} FT DOWN
           </text>
         </g>
@@ -757,9 +1381,8 @@ export function WestElevationSvg({
   const wFactor = Math.max(0.02, -dx);
   const dropFt = hasWestSun ? Math.min(12, (2.0 * Math.max(0.04, dz)) / wFactor) : 0;
   const balconyDropFt = hasWestSun ? Math.min(10, (3.25 * Math.max(0.04, dz)) / wFactor) : 0;
-  const shiftPx = hasWestSun ? (-2.0 * dy) / wFactor * sY : 0;
+  const shiftPx = hasWestSun ? ((-2.0 * dy) / wFactor) * sY : 0;
 
-  // Opposite 3-storey neighbour (height ~31 ft across 10 ft West lane) casts lower shade when solar slope dz/(-dx) < 3.1
   const oppShadeTopFt =
     hasWestSun && dz / wFactor < 3.1 ? Math.max(0, 31.0 - 10.0 * (dz / wFactor)) : 0;
 
@@ -780,10 +1403,25 @@ export function WestElevationSvg({
       <polygon
         points={`${xL},${yTop} ${xR},${yTop} ${xR + clampedShift},${yBot} ${xL + clampedShift},${yBot}`}
         fill="#0F172A"
-        fillOpacity="0.28"
+        fillOpacity="0.26"
       />
     );
   };
+
+  const renderWestGreenery = (cx: number, cy: number, spanPx: number, density = 5) => (
+    <g>
+      {Array.from({ length: density }).map((_, idx) => {
+        const px = cx - spanPx / 2 + (idx / Math.max(1, density - 1)) * spanPx;
+        const r = 6.5 + (idx % 3) * 2;
+        return (
+          <g key={idx}>
+            <circle cx={px} cy={cy - 3} r={r} fill={idx % 2 === 0 ? '#15803D' : '#16A34A'} fillOpacity="0.88" />
+            <circle cx={px + 2} cy={cy - 7} r={r * 0.6} fill="#22C55E" fillOpacity="0.72" />
+          </g>
+        );
+      })}
+    </g>
+  );
 
   return (
     <svg ref={svgRef} viewBox="0 0 980 710" className="w-full max-w-[980px] mx-auto block font-sans" xmlns="http://www.w3.org/2000/svg">
@@ -791,6 +1429,19 @@ export function WestElevationSvg({
         <marker id="sunArrowW" markerWidth="8" markerHeight="8" refX="6" refY="3.5" orient="auto">
           <polygon points="0 0, 7 3.5, 0 7" fill="#D97706" />
         </marker>
+        <linearGradient id="glassReflectW" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#E0F2FE" stopOpacity="0.85" />
+          <stop offset="50%" stopColor="#7DD3FC" stopOpacity="0.52" />
+          <stop offset="100%" stopColor="#0284C7" stopOpacity="0.65" />
+        </linearGradient>
+        <linearGradient id="plinthGradW" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#57534E" />
+          <stop offset="100%" stopColor="#3F3F46" />
+        </linearGradient>
+        <linearGradient id="plasterGradW" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#FAF6EE" />
+          <stop offset="100%" stopColor="#EFE7D6" />
+        </linearGradient>
       </defs>
 
       <text x={32} y={34} fontSize="18" fontWeight="700" fill="#0F172A">
@@ -814,69 +1465,106 @@ export function WestElevationSvg({
       <line x1={bx - 40} y1={gz} x2={bx + 40 * sY + 40} y2={gz} stroke="#0F172A" strokeWidth="2.5" />
 
       {/* LEFT: NW Stair Tower (y = 0..14.75) rising to +31'-0" + OHT (+36'-6") */}
-      <rect x={yToPx(0)} y={zToY(31.0)} width={14.75 * sY} height={31.0 * sZ} fill="#F7F1E6" stroke="#0F172A" strokeWidth="1.8" />
-      <rect x={yToPx(0)} y={zToY(2.5)} width={11.75 * sY} height={2.5 * sZ} fill="#44403C" stroke="#0F172A" strokeWidth="1" />
+      <rect x={yToPx(0)} y={zToY(31.0)} width={14.75 * sY} height={31.0 * sZ} fill="url(#plasterGradW)" stroke="#0F172A" strokeWidth="1.8" />
+      {[9.0, 12.5, 16.0, 22.5, 26.0].map((rz) => (
+        <line key={rz} x1={yToPx(0)} y1={zToY(rz)} x2={yToPx(14.75)} y2={zToY(rz)} stroke="#D6CFC2" strokeWidth="1" />
+      ))}
+      <rect x={yToPx(0)} y={zToY(2.5)} width={11.75 * sY} height={2.5 * sZ} fill="url(#plinthGradW)" stroke="#0F172A" strokeWidth="1" />
+
       {/* West Terracotta Jaali (y=2.0..6.6, z=12.5..26.5) */}
-      <rect x={yToPx(2.0)} y={zToY(26.5)} width={4.6 * sY} height={14.0 * sZ} fill="#9A3412" stroke="#7C2D12" strokeWidth="1.2" />
+      <rect x={yToPx(2.0)} y={zToY(26.5)} width={4.6 * sY} height={14.0 * sZ} fill="#9A3412" stroke="#7C2D12" strokeWidth="1.4" />
       {Array.from({ length: 12 }).map((_, r) =>
         Array.from({ length: 4 }).map((__, c) => (
-          <circle key={`${r}_${c}`} cx={yToPx(2.5) + c * 16} cy={zToY(25.6) + r * 15} r={3.2} fill="#FED7AA" fillOpacity="0.65" />
+          <circle key={`${r}_${c}`} cx={yToPx(2.5) + c * 16} cy={zToY(25.6) + r * 15} r={3.5} fill="#FED7AA" fillOpacity="0.72" stroke="#7C2D12" strokeWidth="0.5" />
         )),
       )}
-      {/* West Tenant Stair Gate (y=11.75..14.75) */}
-      <rect x={yToPx(11.75)} y={zToY(9.5)} width={3.0 * sY} height={7.0 * sZ} fill="#475569" stroke="#1E293B" strokeWidth="1.5" />
-      <text x={yToPx(13.25)} y={zToY(10.2)} textAnchor="middle" fontSize="8" fontWeight="700" fill="#0F172A">WEST TENANT GATE</text>
+
+      {/* West Tenant Stair Gate (y=11.75..14.75) with Steps & Vertical MS Bars */}
+      <rect x={yToPx(11.75)} y={zToY(2.5)} width={3.0 * sY} height={2.5 * sZ} fill="#64748B" stroke="#0F172A" strokeWidth="1" />
+      {[0.6, 1.25, 1.9].map((sz, i) => (
+        <line key={`tstep_${i}`} x1={yToPx(11.75)} y1={zToY(sz)} x2={yToPx(14.75)} y2={zToY(sz)} stroke="#334155" strokeWidth="1" />
+      ))}
+      <rect x={yToPx(11.75)} y={zToY(9.5)} width={3.0 * sY} height={7.0 * sZ} fill="#1E293B" fillOpacity="0.82" stroke="#0F172A" strokeWidth="1.5" />
+      {Array.from({ length: 8 }).map((_, idx) => (
+        <line key={`tbar_${idx}`} x1={yToPx(12.0 + idx * 0.36)} y1={zToY(9.5)} x2={yToPx(12.0 + idx * 0.36)} y2={zToY(2.5)} stroke="#94A3B8" strokeWidth="1.2" />
+      ))}
+      <text x={yToPx(13.25)} y={zToY(10.3)} textAnchor="middle" fontSize="8" fontWeight="700" fill="#0F172A">WEST TENANT GATE</text>
+
       {/* OHT Screen & Tanks */}
-      <rect x={yToPx(1.8)} y={zToY(36.5)} width={4.5 * sY} height={4.5 * sZ} fill="#1E293B" rx="3" />
-      <rect x={yToPx(8.0)} y={zToY(36.5)} width={4.5 * sY} height={4.5 * sZ} fill="#1E293B" rx="3" />
+      <rect x={yToPx(1.8)} y={zToY(36.0)} width={4.5 * sY} height={5.0 * sZ} fill="#1E293B" rx="4" />
+      <rect x={yToPx(8.0)} y={zToY(36.0)} width={4.5 * sY} height={5.0 * sZ} fill="#1E293B" rx="4" />
       <rect x={yToPx(0.1)} y={zToY(36.5)} width={14.55 * sY} height={5.5 * sZ} fill="none" stroke="#1E293B" strokeWidth="1.8" />
-      {Array.from({ length: 7 }).map((_, idx) => (
-        <line key={idx} x1={yToPx(0.1)} y1={zToY(31.5 + idx * 0.7)} x2={yToPx(14.65)} y2={zToY(31.5 + idx * 0.7)} stroke="#1E293B" strokeWidth="1.4" />
+      {Array.from({ length: 8 }).map((_, idx) => (
+        <line key={idx} x1={yToPx(0.1)} y1={zToY(31.4 + idx * 0.65)} x2={yToPx(14.65)} y2={zToY(31.4 + idx * 0.65)} stroke="#1E293B" strokeWidth="1.6" />
       ))}
 
       {/* CENTER + RIGHT VOLUME (y = 14.75..40.0) */}
-      <rect x={yToPx(14.75)} y={zToY(22.5)} width={25.25 * sY} height={22.5 * sZ} fill="#F7F1E6" stroke="#0F172A" strokeWidth="1.5" />
-      <rect x={yToPx(14.75)} y={zToY(2.5)} width={25.25 * sY} height={2.5 * sZ} fill="#44403C" stroke="#0F172A" strokeWidth="1" />
+      <rect x={yToPx(14.75)} y={zToY(22.5)} width={25.25 * sY} height={22.5 * sZ} fill="url(#plasterGradW)" stroke="#0F172A" strokeWidth="1.5" />
+      <rect x={yToPx(14.75)} y={zToY(2.5)} width={25.25 * sY} height={2.5 * sZ} fill="url(#plinthGradW)" stroke="#0F172A" strokeWidth="1" />
 
-      {/* Ground Floor Openings: Owner West Entry (y=16.75..19.5), Living W1 (20.5..25.5), Master W2 (28.5..32.5) */}
-      <rect x={yToPx(16.75)} y={zToY(9.5)} width={2.75 * sY} height={7.0 * sZ} fill="#B45309" stroke="#78350F" strokeWidth="1.5" />
+      {/* Ground Floor: Owner West Entry (y=16.75..19.5) + Steps + Living W1 + Master W2 */}
+      <rect x={yToPx(16.75)} y={zToY(2.5)} width={2.75 * sY} height={2.5 * sZ} fill="#64748B" stroke="#0F172A" strokeWidth="1" />
+      {[0.6, 1.25, 1.9].map((sz, i) => (
+        <line key={`ostep_${i}`} x1={yToPx(16.75)} y1={zToY(sz)} x2={yToPx(19.5)} y2={zToY(sz)} stroke="#334155" strokeWidth="1" />
+      ))}
+      {/* Molded Teak Owner Door */}
+      <rect x={yToPx(16.75)} y={zToY(9.5)} width={2.75 * sY} height={7.0 * sZ} fill="#92400E" stroke="#451A03" strokeWidth="1.6" />
+      <rect x={yToPx(17.15)} y={zToY(9.0)} width={1.95 * sY} height={6.0 * sZ} fill="#B45309" stroke="#78350F" strokeWidth="0.9" />
+      <circle cx={yToPx(19.0)} cy={zToY(5.8)} r="2.2" fill="#FBBF24" />
       <text x={yToPx(18.1)} y={zToY(10.3)} textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#78350F">OWNER ENTRY</text>
-      <rect x={yToPx(20.5)} y={zToY(10.0)} width={5.0 * sY} height={4.5 * sZ} fill="#93C5FD" fillOpacity="0.55" stroke="#1E293B" strokeWidth="1.5" />
+
+      {/* Living W1 (y=20.5..25.5) + Mullions + Chajja */}
+      <rect x={yToPx(20.5)} y={zToY(10.0)} width={5.0 * sY} height={4.5 * sZ} fill="url(#glassReflectW)" stroke="#1E293B" strokeWidth="2" />
+      <line x1={yToPx(22.15)} y1={zToY(10.0)} x2={yToPx(22.15)} y2={zToY(5.5)} stroke="#78350F" strokeWidth="1.6" />
+      <line x1={yToPx(23.85)} y1={zToY(10.0)} x2={yToPx(23.85)} y2={zToY(5.5)} stroke="#78350F" strokeWidth="1.6" />
       <rect x={yToPx(20.2)} y={zToY(10.5)} width={5.6 * sY} height={0.5 * sZ} fill="#1F2937" />
       {renderChajjaShadow(20.2, 25.8, 10.0, 4.5)}
-      <rect x={yToPx(28.5)} y={zToY(11.5)} width={4.0 * sY} height={2.5 * sZ} fill="#93C5FD" fillOpacity="0.55" stroke="#1E293B" strokeWidth="1.5" />
+
+      {/* Master High-Sill Window W2 (y=28.5..32.5) */}
+      <rect x={yToPx(28.5)} y={zToY(11.5)} width={4.0 * sY} height={2.5 * sZ} fill="url(#glassReflectW)" stroke="#1E293B" strokeWidth="1.8" />
+      <line x1={yToPx(30.5)} y1={zToY(11.5)} x2={yToPx(30.5)} y2={zToY(9.0)} stroke="#1E293B" strokeWidth="1.4" />
       <rect x={yToPx(28.2)} y={zToY(12.0)} width={4.6 * sY} height={0.5 * sZ} fill="#1F2937" />
       {renderChajjaShadow(28.2, 32.8, 11.5, 2.5)}
 
-      {/* First Floor: Recessed West Balcony (y=17.25..26.25) with WPC Louvers + Glass Rail + Bedroom W2 */}
+      {/* First Floor: Recessed West Balcony (y=17.25..26.25) with Soffit + Louvers + Glass Rail + Greenery */}
       <rect x={yToPx(17.25)} y={zToY(22.0)} width={9.0 * sY} height={9.5 * sZ} fill="#E7E2D6" stroke="#334155" />
-      <rect x={yToPx(18.75)} y={zToY(19.5)} width={6.0 * sY} height={7.0 * sZ} fill="#93C5FD" fillOpacity="0.5" stroke="#1E293B" strokeWidth="1.5" />
+      <rect x={yToPx(17.25)} y={zToY(22.0)} width={9.0 * sY} height={0.5 * sZ} fill="#B45309" fillOpacity="0.85" />
+      <rect x={yToPx(18.75)} y={zToY(19.5)} width={6.0 * sY} height={7.0 * sZ} fill="url(#glassReflectW)" stroke="#1E293B" strokeWidth="2" />
+      <line x1={yToPx(21.75)} y1={zToY(19.5)} x2={yToPx(21.75)} y2={zToY(12.5)} stroke="#1E293B" strokeWidth="2" />
       {renderChajjaShadow(17.25, 26.25, 22.0, 9.5, balconyDropFt)}
-      <rect x={yToPx(19.3)} y={zToY(16.0)} width={5.0 * sY} height={3.5 * sZ} fill="#BAE6FD" fillOpacity="0.55" stroke="#0284C7" strokeWidth="1.2" />
+      {renderWestGreenery(yToPx(21.75), zToY(13.8), 3.6 * sY, 4)}
+      <rect x={yToPx(19.3)} y={zToY(16.0)} width={5.0 * sY} height={3.5 * sZ} fill="url(#glassReflectW)" fillOpacity="0.62" stroke="#0284C7" strokeWidth="1.2" />
+      <line x1={yToPx(19.3)} y1={zToY(16.0)} x2={yToPx(24.3)} y2={zToY(16.0)} stroke="#1E293B" strokeWidth="1.6" />
       <g>
         {Array.from({ length: 5 }).map((_, idx) => (
           <React.Fragment key={idx}>
-            <rect x={yToPx(17.35) + idx * 6} y={zToY(22.0)} width={2.5} height={9.5 * sZ} fill="#B7791F" />
-            <rect x={yToPx(24.3) + idx * 6} y={zToY(22.0)} width={2.5} height={9.5 * sZ} fill="#B7791F" />
+            <rect x={yToPx(17.35) + idx * 6} y={zToY(22.0)} width={2.8} height={9.5 * sZ} fill="#B45309" stroke="#78350F" strokeWidth="0.3" />
+            <rect x={yToPx(24.3) + idx * 6} y={zToY(22.0)} width={2.8} height={9.5 * sZ} fill="#B45309" stroke="#78350F" strokeWidth="0.3" />
           </React.Fragment>
         ))}
       </g>
       <text x={yToPx(21.75)} y={zToY(20.6)} textAnchor="middle" fontSize="8" fontWeight="700" fill="#0F172A">1BHK WEST BALCONY (9′-0″)</text>
 
       {/* FF SW Bedroom W2 + Chajja */}
-      <rect x={yToPx(28.5)} y={zToY(21.5)} width={4.0 * sY} height={2.5 * sZ} fill="#93C5FD" fillOpacity="0.55" stroke="#1E293B" strokeWidth="1.5" />
+      <rect x={yToPx(28.5)} y={zToY(21.5)} width={4.0 * sY} height={2.5 * sZ} fill="url(#glassReflectW)" stroke="#1E293B" strokeWidth="1.8" />
+      <line x1={yToPx(30.5)} y1={zToY(21.5)} x2={yToPx(30.5)} y2={zToY(19.0)} stroke="#1E293B" strokeWidth="1.4" />
       <rect x={yToPx(28.2)} y={zToY(22.0)} width={4.6 * sY} height={0.5 * sZ} fill="#1F2937" />
       {renderChajjaShadow(28.2, 32.8, 21.5, 2.5)}
 
-      {/* Terrace Open West Parapet (y=14.75..26.375) */}
-      <rect x={yToPx(14.75)} y={zToY(23.7)} width={11.625 * sY} height={1.2 * sZ} fill="#F7F1E6" stroke="#334155" />
-      <rect x={yToPx(14.75)} y={zToY(26.0)} width={11.625 * sY} height={2.3 * sZ} fill="#BAE6FD" fillOpacity="0.55" stroke="#0284C7" strokeWidth="1.2" />
+      {/* Terrace Open West Parapet (y=14.75..26.375) with Greenery Planter Strip */}
+      <rect x={yToPx(14.75)} y={zToY(23.7)} width={11.625 * sY} height={1.2 * sZ} fill="#FAF6EE" stroke="#334155" />
+      {renderWestGreenery(yToPx(20.56), zToY(24.1), 9.5 * sY, 8)}
+      <rect x={yToPx(14.75)} y={zToY(26.0)} width={11.625 * sY} height={2.3 * sZ} fill="url(#glassReflectW)" fillOpacity="0.6" stroke="#0284C7" strokeWidth="1.2" />
+      <line x1={yToPx(14.75)} y1={zToY(26.0)} x2={yToPx(26.375)} y2={zToY(26.0)} stroke="#1E293B" strokeWidth="1.4" />
 
       {/* RIGHT: South Terrace Hall / Studio (y=26.375..40, z=22.5..32.5) */}
-      <rect x={yToPx(26.375)} y={zToY(32.5)} width={13.625 * sY} height={10.0 * sZ} fill="#F7F1E6" stroke="#0F172A" strokeWidth="1.6" />
-      <rect x={yToPx(28.5)} y={zToY(31.5)} width={4.0 * sY} height={2.5 * sZ} fill="#93C5FD" fillOpacity="0.55" stroke="#1E293B" strokeWidth="1.5" />
+      <rect x={yToPx(26.375)} y={zToY(32.5)} width={13.625 * sY} height={10.0 * sZ} fill="url(#plasterGradW)" stroke="#0F172A" strokeWidth="1.6" />
+      <rect x={yToPx(25.9)} y={zToY(32.5)} width={14.3 * sY} height={0.45 * sZ} fill="#475569" />
+      <rect x={yToPx(28.5)} y={zToY(31.5)} width={4.0 * sY} height={2.5 * sZ} fill="url(#glassReflectW)" stroke="#1E293B" strokeWidth="1.8" />
+      <line x1={yToPx(30.5)} y1={zToY(31.5)} x2={yToPx(30.5)} y2={zToY(29.0)} stroke="#1E293B" strokeWidth="1.4" />
       <rect x={yToPx(28.2)} y={zToY(32.0)} width={4.6 * sY} height={0.5 * sZ} fill="#1F2937" />
       {renderChajjaShadow(28.2, 32.8, 31.5, 2.5)}
+      {renderWestGreenery(yToPx(33.2), zToY(23.5), 11.2 * sY, 9)}
       <text x={yToPx(33.2)} y={zToY(27.0)} textAnchor="middle" fontSize="9" fontWeight="600" fill="#334155">SOUTH STUDIO HALL (+32′-6″)</text>
 
       {/* Opposite 3-Storey West Neighbour Shade Line across 10 ft Lane */}
@@ -944,14 +1632,7 @@ export function WestElevationSvg({
               />
             );
           })}
-          <text
-            x={yToPx(20)}
-            y={zToY(38.6)}
-            textAnchor="middle"
-            fontSize="10"
-            fontWeight="700"
-            fill="#B45309"
-          >
+          <text x={yToPx(20)} y={zToY(38.6)} textAnchor="middle" fontSize="10" fontWeight="700" fill="#B45309">
             AFTERNOON WEST SUN · 2 FT SHADE COVERS {solar?.westChajjaShadePct}% OF SIDE WINDOWS
           </text>
         </g>
@@ -1005,31 +1686,67 @@ export function SectionAASvg({ svgRef }: { svgRef?: React.Ref<SVGSVGElement> }) 
         </g>
       ))}
       <line x1={bx - 60} y1={gz} x2={bx + 40 * sY + 60} y2={gz} stroke="#0F172A" strokeWidth="2.5" />
-      <rect x={yToX(0)} y={zToY(2.5)} width={40 * sY} height={2.5 * sZ} fill="#44403C" fillOpacity="0.25" stroke="#0F172A" strokeWidth="1.5" />
-      <rect x={yToX(14.75)} y={zToY(12.5)} width={(40 - 14.75) * sY} height={0.5 * sZ} fill="#334155" />
-      <rect x={yToX(14.75)} y={zToY(22.5)} width={(40 - 14.75) * sY} height={0.5 * sZ} fill="#334155" />
-      <rect x={yToX(0)} y={zToY(31.0)} width={14.75 * sY} height={0.5 * sZ} fill="#334155" />
-      <rect x={yToX(26.375)} y={zToY(32.5)} width={(40 - 26.375) * sY} height={0.5 * sZ} fill="#334155" />
+
+      {/* Warm Interior Room Backdrop Washes */}
+      <rect x={yToX(0.75)} y={zToY(30.5)} width={13.625 * sY} height={28.0 * sZ} fill="#F1EFEA" />
+      <rect x={yToX(14.75)} y={zToY(12.0)} width={24.5 * sY} height={9.5 * sZ} fill="#FDF8ED" />
+      <rect x={yToX(14.75)} y={zToY(22.0)} width={24.5 * sY} height={9.5 * sZ} fill="#FBF5E8" />
+      <rect x={yToX(26.375)} y={zToY(32.0)} width={12.875 * sY} height={9.5 * sZ} fill="#EEF6EE" />
+
+      {/* Structural Plinth & Slabs */}
+      <rect x={yToX(0)} y={zToY(2.5)} width={40 * sY} height={2.5 * sZ} fill="#57534E" fillOpacity="0.35" stroke="#0F172A" strokeWidth="1.5" />
+      <rect x={yToX(14.75)} y={zToY(12.5)} width={(40 - 14.75) * sY} height={0.5 * sZ} fill="#1E293B" />
+      <rect x={yToX(14.75)} y={zToY(22.5)} width={(40 - 14.75) * sY} height={0.5 * sZ} fill="#1E293B" />
+      <rect x={yToX(0)} y={zToY(31.0)} width={14.75 * sY} height={0.5 * sZ} fill="#1E293B" />
+      <rect x={yToX(26.375)} y={zToY(32.5)} width={(40 - 26.375) * sY} height={0.5 * sZ} fill="#1E293B" />
+
+      {/* Cut Walls & Terracotta Jaali */}
       <rect x={yToX(0)} y={zToY(31.0)} width={0.75 * sY} height={31.0 * sZ} fill="#F7F1E6" stroke="#0F172A" strokeWidth="1.5" />
       <rect x={yToX(0)} y={zToY(26.5)} width={0.5 * sY} height={14.0 * sZ} fill="#9A3412" />
       <rect x={yToX(39.25)} y={zToY(32.5)} width={0.75 * sY} height={32.5 * sZ} fill="#0F172A" />
-      <rect x={yToX(2.0)} y={zToY(36.5)} width={4.5 * sY} height={4.5 * sZ} fill="#1E293B" rx="3" />
-      <rect x={yToX(8.0)} y={zToY(36.5)} width={4.5 * sY} height={4.5 * sZ} fill="#1E293B" rx="3" />
-      <rect x={yToX(0.2)} y={zToY(36.5)} width={14.35 * sY} height={5.5 * sZ} fill="none" stroke="#1E293B" strokeWidth="1.5" strokeDasharray="4 2" />
-      <rect x={yToX(14.75)} y={zToY(26.0)} width={11.625 * sY} height={3.5 * sZ} fill="#BAE6FD" fillOpacity="0.4" stroke="#0284C7" strokeWidth="1.2" />
 
+      {/* Interior Partition Walls with Cutaway Doors (GF Bedroom/Master, FF Living/Bedroom, TF Stair Mumty Entry & Studio) */}
+      {/* Wall y=14.75 (Stair Sep) */}
+      <rect x={yToX(14.375)} y={zToY(31.0)} width={0.375 * sY} height={28.5 * sZ} fill="#CBD5E1" stroke="#334155" strokeWidth="1" />
+      {/* Terrace Entry Wood Door in y=14.75 */}
+      <rect x={yToX(14.35)} y={zToY(29.5)} width={0.42 * sY} height={7.0 * sZ} fill="#92400E" stroke="#451A03" strokeWidth="1" />
+      {/* Partition wall y=26.375 (Master/Studio wall) + Interior Doors */}
+      <rect x={yToX(26.0)} y={zToY(32.0)} width={0.375 * sY} height={29.5 * sZ} fill="#CBD5E1" stroke="#334155" strokeWidth="1" />
+      {/* Doors inside GF & FF Master wall + TF Studio Sliding Glass */}
+      <rect x={yToX(25.98)} y={zToY(9.5)} width={0.42 * sY} height={7.0 * sZ} fill="#92400E" stroke="#451A03" strokeWidth="1" />
+      <rect x={yToX(25.98)} y={zToY(19.5)} width={0.42 * sY} height={7.0 * sZ} fill="#92400E" stroke="#451A03" strokeWidth="1" />
+      <rect x={yToX(25.98)} y={zToY(29.5)} width={0.42 * sY} height={7.0 * sZ} fill="#7DD3FC" stroke="#0284C7" strokeWidth="1" />
+
+      {/* OHT Tanks & Screen */}
+      <rect x={yToX(2.0)} y={zToY(36.0)} width={4.5 * sY} height={5.0 * sZ} fill="#1E293B" rx="4" />
+      <rect x={yToX(8.0)} y={zToY(36.0)} width={4.5 * sY} height={5.0 * sZ} fill="#1E293B" rx="4" />
+      <rect x={yToX(0.2)} y={zToY(36.5)} width={14.35 * sY} height={5.5 * sZ} fill="none" stroke="#1E293B" strokeWidth="1.5" strokeDasharray="4 2" />
+      <rect x={yToX(14.75)} y={zToY(26.0)} width={11.625 * sY} height={3.5 * sZ} fill="#BAE6FD" fillOpacity="0.45" stroke="#0284C7" strokeWidth="1.2" />
+
+      {/* 2-Flight Stair Risers & Handrails */}
       {[2.5, 12.5].map((zBase) => (
-        <g key={zBase} stroke="#0F172A" strokeWidth="1.2" fill="#E7E2D6">
-          <rect x={yToX(0.75)} y={zToY(zBase + 5.0)} width={2.75 * sY} height={0.45 * sZ} />
-          {Array.from({ length: 9 }).map((_, idx) => (
-            <rect
-              key={idx}
-              x={yToX(3.5 + idx * 0.8333)}
-              y={zToY(zBase + 5.0 + (idx + 1) * 0.5556)}
-              width={0.8333 * sY}
-              height={0.5556 * sZ}
-            />
-          ))}
+        <g key={zBase}>
+          <g stroke="#0F172A" strokeWidth="1.2" fill="#E7E2D6">
+            <rect x={yToX(0.75)} y={zToY(zBase + 5.0)} width={2.75 * sY} height={0.45 * sZ} />
+            {Array.from({ length: 9 }).map((_, idx) => (
+              <rect
+                key={idx}
+                x={yToX(3.5 + idx * 0.8333)}
+                y={zToY(zBase + 5.0 + (idx + 1) * 0.5556)}
+                width={0.8333 * sY}
+                height={0.5556 * sZ}
+              />
+            ))}
+          </g>
+          {/* Stair flight sloped handrail */}
+          <line
+            x1={yToX(3.5)}
+            y1={zToY(zBase + 7.6)}
+            x2={yToX(11.0)}
+            y2={zToY(zBase + 12.6)}
+            stroke="#334155"
+            strokeWidth="2"
+          />
         </g>
       ))}
 
@@ -1038,11 +1755,11 @@ export function SectionAASvg({ svgRef }: { svgRef?: React.Ref<SVGSVGElement> }) 
         <text x={yToX(7.3)} y={zToY(16.5)}>STAIR (1F → TERRACE)</text>
         <text x={yToX(7.3)} y={zToY(6.5)}>STAIR (GF → 1F)</text>
         <text x={yToX(20.5)} y={zToY(7.0)}>GF LIVING ROOM</text>
-        <text x={yToX(32.0)} y={zToY(7.0)}>GF MASTER SUITE</text>
+        <text x={yToX(32.5)} y={zToY(7.0)}>GF MASTER SUITE</text>
         <text x={yToX(20.5)} y={zToY(17.0)}>1F LIVING ROOM</text>
-        <text x={yToX(32.0)} y={zToY(17.0)}>1F BEDROOM</text>
+        <text x={yToX(32.5)} y={zToY(17.0)}>1F BEDROOM</text>
         <text x={yToX(20.5)} y={zToY(24.5)}>OPEN TERRACE</text>
-        <text x={yToX(32.0)} y={zToY(27.5)}>ROOF STUDIO</text>
+        <text x={yToX(32.5)} y={zToY(27.5)}>ROOF STUDIO</text>
       </g>
 
       <line x1={yToX(0)} y1={gz + 34} x2={yToX(40)} y2={gz + 34} stroke="#0F172A" strokeWidth="1" />
@@ -1107,25 +1824,65 @@ export function SectionBBSvg({
       <rect x={xToPx(-10)} y={gz} width={10 * sX} height={10} fill="#94A3B8" fillOpacity="0.45" />
       <text x={xToPx(-5)} y={gz + 24} textAnchor="middle" fontSize="10" fill="#475569">WEST LANE (10′-0″)</text>
       <line x1={xToPx(-12)} y1={gz} x2={xToPx(28)} y2={gz} stroke="#0F172A" strokeWidth="2.5" />
-      <rect x={xToPx(0)} y={zToY(2.5)} width={25 * sX} height={2.5 * sZ} fill="#44403C" fillOpacity="0.25" stroke="#0F172A" strokeWidth="1.5" />
-      <rect x={xToPx(7)} y={zToY(12.5)} width={18 * sX} height={0.5 * sZ} fill="#334155" />
-      <rect x={xToPx(7)} y={zToY(22.5)} width={18 * sX} height={0.5 * sZ} fill="#334155" />
-      <rect x={xToPx(0)} y={zToY(31.0)} width={7 * sX} height={0.5 * sZ} fill="#334155" />
+
+      {/* Warm Interior Backdrops */}
+      <rect x={xToPx(0.75)} y={zToY(30.5)} width={6.05 * sX} height={28.0 * sZ} fill="#F1EFEA" />
+      <rect x={xToPx(7.2)} y={zToY(12.0)} width={17.05 * sX} height={9.5 * sZ} fill="#F3F4F6" />
+      <rect x={xToPx(7.2)} y={zToY(22.0)} width={13.3 * sX} height={9.5 * sZ} fill="#EDF5ED" />
+      <rect x={xToPx(20.5)} y={zToY(22.0)} width={3.75 * sX} height={9.5 * sZ} fill="#E7F3F8" />
+
+      {/* Car Silhouette inside Parking Bay */}
+      {carOption !== 'none' && (
+        <g opacity="0.82">
+          <rect
+            x={xToPx(9.8)}
+            y={zToY(carOption === 'thar' ? 8.3 : 7.5)}
+            width={5.8 * sX}
+            height={(carOption === 'thar' ? 5.6 : 4.8) * sZ}
+            rx="10"
+            fill={carOption === 'thar' ? '#334155' : carOption === 'swift' ? '#B91C1C' : '#64748B'}
+          />
+          <rect x={xToPx(10.3)} y={zToY(carOption === 'thar' ? 7.9 : 7.0)} width={4.8 * sX} height={1.8 * sZ} rx="5" fill="#BAE6FD" />
+          <circle cx={xToPx(10.6)} cy={zToY(3.1)} r="5.5" fill="#0F172A" />
+          <circle cx={xToPx(14.8)} cy={zToY(3.1)} r="5.5" fill="#0F172A" />
+        </g>
+      )}
+
+      {/* Structural Slabs */}
+      <rect x={xToPx(0)} y={zToY(2.5)} width={25 * sX} height={2.5 * sZ} fill="#57534E" fillOpacity="0.35" stroke="#0F172A" strokeWidth="1.5" />
+      <rect x={xToPx(7)} y={zToY(12.5)} width={18 * sX} height={0.5 * sZ} fill="#1E293B" />
+      <rect x={xToPx(7)} y={zToY(22.5)} width={18 * sX} height={0.5 * sZ} fill="#1E293B" />
+      <rect x={xToPx(0)} y={zToY(31.0)} width={7 * sX} height={0.5 * sZ} fill="#1E293B" />
+
+      {/* Outer Cut Walls & Interior Wall with Guest Bath Door */}
       <rect x={xToPx(0)} y={zToY(31.0)} width={0.75 * sX} height={31.0 * sZ} fill="#F7F1E6" stroke="#0F172A" strokeWidth="1.5" />
       <rect x={xToPx(24.25)} y={zToY(26.0)} width={0.75 * sX} height={26.0 * sZ} fill="#0F172A" />
       <rect x={xToPx(6.8)} y={zToY(31.0)} width={0.4 * sX} height={31.0 * sZ} fill="#CBD5E1" stroke="#0F172A" strokeWidth="1" />
-      <rect x={xToPx(1.25)} y={zToY(36.5)} width={4.5 * sX} height={4.5 * sZ} fill="#1E293B" rx="3" />
+      {/* Partition wall between Guest Bedroom & Guest Bath (x=20.5) + FF Door Cutaway */}
+      <rect x={xToPx(20.3)} y={zToY(22.0)} width={0.375 * sX} height={9.5 * sZ} fill="#CBD5E1" stroke="#334155" strokeWidth="1" />
+      <rect x={xToPx(20.28)} y={zToY(19.5)} width={0.42 * sX} height={7.0 * sZ} fill="#92400E" stroke="#451A03" strokeWidth="1" />
+
+      {/* OHT Tanks & Terrace Parapet Glass */}
+      <rect x={xToPx(1.25)} y={zToY(36.0)} width={4.5 * sX} height={5.0 * sZ} fill="#1E293B" rx="4" />
       <rect x={xToPx(0.1)} y={zToY(36.5)} width={6.8 * sX} height={5.5 * sZ} fill="none" stroke="#1E293B" strokeWidth="1.5" strokeDasharray="4 2" />
-      <rect x={xToPx(7)} y={zToY(26.0)} width={17.25 * sX} height={3.5 * sZ} fill="#BAE6FD" fillOpacity="0.4" stroke="#0284C7" strokeWidth="1.2" />
+      <rect x={xToPx(7)} y={zToY(26.0)} width={17.25 * sX} height={3.5 * sZ} fill="#BAE6FD" fillOpacity="0.45" stroke="#0284C7" strokeWidth="1.2" />
+
+      {/* Stair Center Balustrade & Risers Silhouette */}
+      {[2.5, 12.5].map((zBase) => (
+        <g key={`secb_st_${zBase}`}>
+          <line x1={xToPx(3.5)} y1={zToY(zBase)} x2={xToPx(3.5)} y2={zToY(zBase + 10.0)} stroke="#475569" strokeWidth="1.4" strokeDasharray="3 2" />
+          <rect x={xToPx(0.75)} y={zToY(zBase + 5.0)} width={6.05 * sX} height={0.45 * sZ} fill="#E7E2D6" stroke="#334155" strokeWidth="1" />
+        </g>
+      ))}
 
       <g textAnchor="middle" fontSize="9.5" fill="#334155" fontWeight="600">
         <text x={xToPx(3.5)} y={zToY(26.8)}>STAIR ROOF</text>
         <text x={xToPx(3.5)} y={zToY(17.5)}>1F STAIRS</text>
         <text x={xToPx(3.5)} y={zToY(7.5)}>GF STAIRS</text>
-        <text x={xToPx(13.0)} y={zToY(7.5)}>{carLabel}</text>
+        <text x={xToPx(13.0)} y={zToY(9.2)}>{carLabel}</text>
         <text x={xToPx(22.0)} y={zToY(10.5)}>BATH / BIKE BAY</text>
-        <text x={xToPx(13.0)} y={zToY(17.5)}>GUEST BEDROOM</text>
-        <text x={xToPx(22.75)} y={zToY(17.5)}>GUEST BATH</text>
+        <text x={xToPx(13.5)} y={zToY(17.5)}>GUEST BEDROOM</text>
+        <text x={xToPx(22.5)} y={zToY(17.5)}>GUEST BATH</text>
         <text x={xToPx(16.0)} y={zToY(24.0)}>OPEN TERRACE</text>
       </g>
 
@@ -1136,3 +1893,4 @@ export function SectionBBSvg({
     </svg>
   );
 }
+

@@ -80,9 +80,14 @@ export function buildBrezzaCar(mats: ResidenceMaterials): THREE.Group {
   addBox(g, width - 0.65, 0.18, 6.4, 0, 4.78, 1.0, mats.carBody);
   addBox(g, 0.14, 0.18, 5.6, -2.1, 4.95, 1.0, mats.chrome);
   addBox(g, 0.14, 0.18, 5.6, 2.1, 4.95, 1.0, mats.chrome);
+  // Side mirrors + grille + front & rear lamps
+  addBox(g, 0.45, 0.28, 0.35, -width / 2 - 0.18, 3.2, -1.65, mats.carTrim);
+  addBox(g, 0.45, 0.28, 0.35, width / 2 + 0.18, 3.2, -1.65, mats.carTrim);
   addBox(g, 3.6, 0.85, 0.14, 0, 2.15, -length / 2 - 0.03, mats.carTrim);
   addBox(g, 0.95, 0.42, 0.14, -2.15, 2.35, -length / 2 - 0.03, mats.ceramic, false);
   addBox(g, 0.95, 0.42, 0.14, 2.15, 2.35, -length / 2 - 0.03, mats.ceramic, false);
+  addBox(g, 1.0, 0.36, 0.12, -2.05, 2.45, length / 2 + 0.03, mats.bikePaint, false);
+  addBox(g, 1.0, 0.36, 0.12, 2.05, 2.45, length / 2 + 0.03, mats.bikePaint, false);
 
   const wheelGeo = new THREE.CylinderGeometry(1.12, 1.12, 0.72, 20);
   wheelGeo.rotateZ(Math.PI / 2);
@@ -127,10 +132,12 @@ export function buildTharSuv(mats: ResidenceMaterials): THREE.Group {
   // Upright cabin glass + boxy matte hardtop roof
   addBox(g, width - 0.6, 2.15, 6.7, 0, 4.65, 1.85, mats.carGlass);
   addBox(g, width - 0.45, 0.28, 6.9, 0, 5.82, 1.9, mats.carTrim);
-  // Pillar ribs
+  // Pillar ribs & side mirrors
   addBox(g, width - 0.45, 2.2, 0.32, 0, 4.65, -1.35, mats.tharBody);
   addBox(g, width - 0.45, 2.2, 0.38, 0, 4.65, 1.6, mats.tharBody);
   addBox(g, width - 0.45, 2.2, 0.35, 0, 4.65, 5.15, mats.tharBody);
+  addBox(g, 0.42, 0.45, 0.35, -width / 2 - 0.1, 3.85, -1.1, mats.carTrim);
+  addBox(g, 0.42, 0.45, 0.35, width / 2 + 0.1, 3.85, -1.1, mats.carTrim);
 
   // Signature vertical 7-slot grille + twin round headlamps
   addBox(g, 3.2, 1.45, 0.18, 0, 2.8, -length / 2 - 0.05, mats.carTrim);
@@ -191,9 +198,11 @@ export function buildSwiftHatch(mats: ResidenceMaterials): THREE.Group {
   // Lower sporty body & trim
   addBox(g, width, 1.85, length, 0, 1.75, 0, mats.swiftBody);
   addBox(g, width + 0.06, 0.42, length + 0.08, 0, 0.82, 0, mats.carTrim);
-  // Sloped hatchback cabin glass & roof
+  // Sloped hatchback cabin glass & roof + side mirrors
   addBox(g, width - 0.65, 1.55, 6.2, 0, 3.4, 0.85, mats.carGlass);
   addBox(g, width - 0.72, 0.18, 5.2, 0, 4.24, 0.65, mats.swiftBody);
+  addBox(g, 0.42, 0.25, 0.32, -width / 2 - 0.14, 2.85, -1.65, mats.swiftBody);
+  addBox(g, 0.42, 0.25, 0.32, width / 2 + 0.14, 2.85, -1.65, mats.swiftBody);
   // Rear hatch spoiler lip
   addBox(g, width - 0.9, 0.16, 0.6, 0, 4.18, 3.55, mats.carTrim);
   // Honeycomb grille & swept headlights
@@ -269,7 +278,7 @@ export function buildActivaScooter(mats: ResidenceMaterials): THREE.Group {
 }
 
 /**
- * Bed (King 6'-6" x 6'-0", Queen 6'-6" x 5'-0") + Headboard + 2 Nightstands + Area Rug
+ * Bed (King 6'-6" x 6'-0", Queen 6'-6" x 5'-0") + Headboard + Comforter Blanket + 2 Pillows + Bedside Lamps
  */
 export function buildBedGroup(
   mats: ResidenceMaterials,
@@ -282,45 +291,74 @@ export function buildBedGroup(
   const l = 6.5;
 
   // Soft woven area rug beneath bed
-  addBox(g, w + 2.4, 0.04, l + 1.6, 0, 0.02, 0.3, mats.sofaFabric, false);
-  // Bed frame base
-  addBox(g, w, 0.85, l, 0, 0.425, 0, mats.woodDark);
-  // Mattress + linen (#DDEFD9)
-  addBox(g, w - 0.2, 0.65, l - 0.2, 0, 1.15, 0.05, mats.bedLinen);
-  // Pillows
-  addBox(g, (w - 0.7) / 2, 0.32, 1.2, -w / 4, 1.62, -l / 2 + 0.85, mats.ceramic);
-  addBox(g, (w - 0.7) / 2, 0.32, 1.2, w / 4, 1.62, -l / 2 + 0.85, mats.ceramic);
-  // Headboard (#166534)
-  addBox(g, w + 0.2, 3.2, 0.3, 0, 1.6, -l / 2 - 0.12, mats.headboardGreen);
-  // 18" (1.5 ft) nightstands on each side
-  addBox(g, 1.4, 1.65, 1.4, -w / 2 - 0.85, 0.825, -l / 2 + 0.7, mats.woodTeak);
-  addBox(g, 1.4, 1.65, 1.4, w / 2 + 0.85, 0.825, -l / 2 + 0.7, mats.woodTeak);
+  addBox(g, w + 2.6, 0.04, l + 1.8, 0, 0.02, 0.35, mats.parapetCap, false);
+  // Upholstered wooden base plinth
+  addBox(g, w, 0.82, l, 0, 0.41, 0, mats.woodDark);
+  // Crisp white sheeted mattress + folded sage duvet blanket
+  addBox(g, w - 0.18, 0.52, l - 0.18, 0, 1.08, 0.04, mats.ceramic);
+  addBox(g, w - 0.12, 0.28, l * 0.62, 0, 1.44, l * 0.17, mats.bedLinen);
+  // Runner throw at foot of bed
+  addBox(g, w - 0.06, 0.09, 1.45, 0, 1.59, l * 0.34, mats.sofaFrame);
+  // Twin pillows + lumbar bolster cushions
+  addBox(g, (w - 0.85) / 2, 0.3, 1.15, -w / 4, 1.56, -l / 2 + 0.85, mats.ceramic);
+  addBox(g, (w - 0.85) / 2, 0.3, 1.15, w / 4, 1.56, -l / 2 + 0.85, mats.ceramic);
+  addBox(g, (w - 1.5) / 2, 0.24, 0.65, -w / 4, 1.72, -l / 2 + 1.38, mats.bedLinen);
+  addBox(g, (w - 1.5) / 2, 0.24, 0.65, w / 4, 1.72, -l / 2 + 1.38, mats.bedLinen);
+  // Warm timber-framed headboard with sage upholstered panel
+  addBox(g, w + 0.28, 3.35, 0.18, 0, 1.675, -l / 2 - 0.18, mats.woodTeak);
+  addBox(g, w - 0.1, 2.75, 0.16, 0, 1.75, -l / 2 - 0.04, mats.headboardGreen);
+
+  // 18" (1.5 ft) nightstands + warm table lamps on each side
+  for (const side of [-1, 1]) {
+    const nx = side * (w / 2 + 0.88);
+    const nz = -l / 2 + 0.72;
+    addBox(g, 1.38, 1.62, 1.38, nx, 0.81, nz, mats.woodTeak);
+    addBox(g, 1.24, 0.08, 0.08, nx, 1.25, nz + 0.7, mats.woodDark, false);
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.65, 12), mats.brass);
+    lampBase.position.set(nx, 1.94, nz);
+    g.add(lampBase);
+    const lampShade = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 0.58, 16), mats.ceramic);
+    lampShade.position.set(nx, 2.45, nz);
+    lampShade.castShadow = true;
+    g.add(lampShade);
+  }
   return g;
 }
 
 /**
- * L-Shape / 3-Seat Sofa + Rug + Coffee Table
+ * L-Shape / 3-Seat Sofa + Cushioned Sections + Throw Pillows + Coffee Table
  */
 export function buildSofaGroup(mats: ResidenceMaterials, name: string, isLShape = false): THREE.Group {
   const g = new THREE.Group();
   g.name = name;
-  // Area rug
-  addBox(g, 7.6, 0.04, 6.0, 0, 0.02, 1.2, mats.parapetCap, false);
-  // Main 3-seat sofa
-  addBox(g, 6.0, 0.55, 2.5, 0, 0.45, 0, mats.sofaFrame);
-  addBox(g, 5.4, 0.55, 2.1, 0, 1.0, 0.1, mats.sofaFabric);
-  addBox(g, 6.0, 1.65, 0.5, 0, 1.55, -1.0, mats.sofaFabric);
-  addBox(g, 0.4, 1.25, 2.5, -2.8, 1.25, 0, mats.sofaFrame);
-  addBox(g, 0.4, 1.25, 2.5, 2.8, 1.25, 0, mats.sofaFrame);
-  if (isLShape) {
-    // Chaise / L-extension
-    addBox(g, 2.5, 0.55, 3.6, -1.75, 0.45, 2.8, mats.sofaFrame);
-    addBox(g, 2.2, 0.55, 3.3, -1.75, 1.0, 2.8, mats.sofaFabric);
-    addBox(g, 0.45, 1.65, 3.6, -2.8, 1.55, 2.8, mats.sofaFabric);
+  // Soft woven living rug
+  addBox(g, 7.8, 0.04, 6.2, 0, 0.02, 1.25, mats.parapetCap, false);
+  // Base plinth
+  addBox(g, 6.0, 0.48, 2.5, 0, 0.36, 0, mats.sofaFrame);
+  // 3 Distinct seat cushions + 3 back cushions for realistic segmented look
+  for (let i = -1; i <= 1; i++) {
+    addBox(g, 1.74, 0.48, 2.05, i * 1.8, 0.84, 0.12, mats.sofaFabric);
+    addBox(g, 1.72, 1.15, 0.42, i * 1.8, 1.48, -0.78, mats.sofaFabric);
   }
-  // Coffee table in front
-  addBox(g, 3.2, 0.15, 1.8, 0.4, 1.25, 2.9, mats.woodTeak);
-  addBox(g, 2.8, 1.15, 1.4, 0.4, 0.58, 2.9, mats.woodDark);
+  addBox(g, 6.0, 1.68, 0.38, 0, 1.38, -1.06, mats.sofaFrame);
+  addBox(g, 0.4, 1.28, 2.5, -2.8, 1.0, 0, mats.sofaFrame);
+  addBox(g, 0.4, 1.28, 2.5, 2.8, 1.0, 0, mats.sofaFrame);
+  // Decorative throw pillows
+  addBox(g, 0.65, 0.65, 0.25, -2.1, 1.38, -0.45, mats.bedLinen);
+  addBox(g, 0.65, 0.65, 0.25, 2.1, 1.38, -0.45, mats.headboardGreen);
+
+  if (isLShape) {
+    addBox(g, 2.5, 0.48, 3.6, -1.75, 0.36, 2.8, mats.sofaFrame);
+    addBox(g, 2.15, 0.48, 1.65, -1.75, 0.84, 2.05, mats.sofaFabric);
+    addBox(g, 2.15, 0.48, 1.65, -1.75, 0.84, 3.78, mats.sofaFabric);
+    addBox(g, 0.45, 1.42, 3.6, -2.8, 1.25, 2.8, mats.sofaFabric);
+  }
+  // Airy coffee table with slender legs + tray decor
+  addBox(g, 3.2, 0.14, 1.8, 0.45, 1.15, 2.9, mats.woodTeak);
+  for (const [lx, lz] of [[-0.95, 2.15], [1.85, 2.15], [-0.95, 3.65], [1.85, 3.65]]) {
+    addBox(g, 0.14, 1.08, 0.14, lx, 0.54, lz, mats.woodDark);
+  }
+  addBox(g, 1.1, 0.08, 0.8, 0.45, 1.26, 2.9, mats.ceramic, false);
   return g;
 }
 
@@ -330,35 +368,39 @@ export function buildSofaGroup(mats: ResidenceMaterials, name: string, isLShape 
 export function buildTvConsole(mats: ResidenceMaterials, width = 4.2, name = 'TV_Console'): THREE.Group {
   const g = new THREE.Group();
   g.name = name;
-  addBox(g, width, 1.4, 1.2, 0, 0.7, 0, mats.woodTeak);
+  addBox(g, width, 1.3, 1.2, 0, 0.65, 0, mats.woodTeak);
+  addBox(g, width - 0.3, 0.1, 1.15, 0, 1.35, 0, mats.ceramic);
   addBox(g, width - 0.5, 2.1, 0.12, 0, 3.2, -0.35, mats.windowFrame);
   addBox(g, width - 0.7, 1.85, 0.04, 0, 3.2, -0.28, mats.carTrim, false);
   return g;
 }
 
 /**
- * Dining Table (4'-0" x 2'-9") + 4 Chairs
+ * Dining Table (4'-0" x 2'-9") + 4 Chairs with Slender Legs
  */
 export function buildDiningGroup(mats: ResidenceMaterials, name: string): THREE.Group {
   const g = new THREE.Group();
   g.name = name;
-  addBox(g, 4.0, 0.18, 2.75, 0, 2.45, 0, mats.woodTeak);
-  addBox(g, 0.35, 2.35, 0.35, -1.6, 1.18, -1.0, mats.woodDark);
-  addBox(g, 0.35, 2.35, 0.35, 1.6, 1.18, -1.0, mats.woodDark);
-  addBox(g, 0.35, 2.35, 0.35, -1.6, 1.18, 1.0, mats.woodDark);
-  addBox(g, 0.35, 2.35, 0.35, 1.6, 1.18, 1.0, mats.woodDark);
+  addBox(g, 4.0, 0.16, 2.75, 0, 2.46, 0, mats.woodTeak);
+  for (const [lx, lz] of [[-1.7, -1.1], [1.7, -1.1], [-1.7, 1.1], [1.7, 1.1]]) {
+    addBox(g, 0.22, 2.38, 0.22, lx, 1.19, lz, mats.woodDark);
+  }
+  // Center table runner & plates
+  addBox(g, 2.8, 0.04, 0.8, 0, 2.56, 0, mats.ceramic, false);
 
   const chairOffsets: [number, number, number][] = [
-    [-0.9, -1.9, 0],
-    [0.9, -1.9, 0],
-    [-0.9, 1.9, Math.PI],
-    [0.9, 1.9, Math.PI],
+    [-0.95, -1.85, 0],
+    [0.95, -1.85, 0],
+    [-0.95, 1.85, Math.PI],
+    [0.95, 1.85, Math.PI],
   ];
   for (const [cx, cz, rot] of chairOffsets) {
     const ch = new THREE.Group();
-    addBox(ch, 1.35, 0.18, 1.35, 0, 1.45, 0, mats.sofaFabric);
-    addBox(ch, 1.35, 1.5, 0.18, 0, 2.25, -0.6, mats.woodDark);
-    addBox(ch, 1.15, 1.35, 1.15, 0, 0.68, 0, mats.woodDark);
+    addBox(ch, 1.32, 0.16, 1.32, 0, 1.48, 0, mats.sofaFabric);
+    addBox(ch, 1.32, 1.35, 0.14, 0, 2.22, -0.58, mats.woodTeak);
+    for (const [clx, clz] of [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]]) {
+      addBox(ch, 0.12, 1.4, 0.12, clx, 0.7, clz, mats.woodDark);
+    }
     ch.position.set(cx, 0, cz);
     ch.rotation.y = rot;
     g.add(ch);
@@ -390,27 +432,43 @@ export function buildKitchenCounter(
   addBox(g, southLen, counterH - 0.18, depth, -depth / 2 - 0.1, (counterH - 0.18) / 2, southZ, mats.woodDark);
   addBox(g, southLen + 0.08, 0.18, depth + 0.08, -depth / 2 - 0.1, counterH, southZ, mats.granite);
 
-  addBox(g, 1.6, 0.12, 2.1, eastX, counterH + 0.15, -0.8, mats.windowFrame);
+  // Glass 4-burner hob + 4 brass/iron burner rings
+  addBox(g, 1.6, 0.12, 2.1, eastX, counterH + 0.14, -0.8, mats.windowFrame);
+  for (const [bx, bz] of [[-0.38, -0.48], [0.38, -0.48], [-0.38, 0.48], [0.38, 0.48]]) {
+    const burner = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.06, 12), mats.chrome);
+    burner.position.set(eastX + bx, counterH + 0.22, -0.8 + bz);
+    g.add(burner);
+  }
+  // Steel Sink & Faucet
   addBox(g, 1.8, 0.1, 1.4, -depth / 2 - 0.2, counterH + 0.12, southZ, mats.chrome);
+  addBox(g, 0.12, 0.6, 0.12, -depth / 2 - 0.2, counterH + 0.45, southZ + 0.65, mats.chrome);
 
   if (includeFridge) {
-    // Refrigerator in NW corner of kitchen
+    // Double-door Refrigerator in NW corner of kitchen
     addBox(g, 2.2, 5.6, 2.2, -wRoom / 2 + 1.25, 2.8, -hRoom / 2 + 1.25, mats.chrome);
+    addBox(g, 2.24, 0.08, 0.08, -wRoom / 2 + 1.25, 3.85, -hRoom / 2 + 2.34, mats.windowFrame, false);
   }
   return g;
 }
 
 /**
- * Bath Fixtures (WC + Basin + Shower tray)
+ * Bath Fixtures (Sculpted WC + Vanity Basin & Mirror + Shower tray)
  */
 export function buildBathFixtures(mats: ResidenceMaterials, w: number, h: number, name: string): THREE.Group {
   const g = new THREE.Group();
   g.name = name;
-  addBox(g, 1.4, 1.4, 2.2, -w / 2 + 1.0, 0.7, -h / 2 + 1.3, mats.ceramic);
-  addBox(g, 1.3, 1.2, 0.6, -w / 2 + 1.0, 2.0, -h / 2 + 0.5, mats.ceramic);
-  addBox(g, 1.5, 0.55, 1.5, w / 2 - 1.1, 2.6, -h / 2 + 1.0, mats.ceramic);
-  addBox(g, 0.45, 2.35, 0.45, w / 2 - 1.1, 1.18, -h / 2 + 0.85, mats.ceramic);
-  addBox(g, Math.min(2.8, w - 0.8), 0.18, Math.min(2.8, h - 2.6), 0, 0.09, h / 2 - 1.6, mats.ceramic);
+  // Rounded WC bowl + cistern
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.52, 1.35, 16), mats.ceramic);
+  bowl.position.set(-w / 2 + 1.0, 0.68, -h / 2 + 1.45);
+  bowl.castShadow = true;
+  g.add(bowl);
+  addBox(g, 1.3, 1.2, 0.58, -w / 2 + 1.0, 1.95, -h / 2 + 0.52, mats.ceramic);
+  // Vanity sink + wood cabinet + backlit mirror
+  addBox(g, 1.5, 1.6, 1.3, w / 2 - 1.1, 0.8, -h / 2 + 0.9, mats.woodTeak);
+  addBox(g, 1.55, 0.45, 1.4, w / 2 - 1.1, 2.55, -h / 2 + 0.95, mats.ceramic);
+  addBox(g, 1.4, 2.2, 0.08, w / 2 - 1.1, 4.4, -h / 2 + 0.2, mats.windowGlass, false);
+  // Recessed shower zone tray
+  addBox(g, Math.min(2.8, w - 0.8), 0.14, Math.min(2.8, h - 2.6), 0, 0.07, h / 2 - 1.6, mats.ceramic);
   return g;
 }
 

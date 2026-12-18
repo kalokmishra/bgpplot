@@ -353,7 +353,7 @@ export function PlansAndSections({
           />
         )}
         {activeSheet === 'elev_n' && (
-          <NorthElevationSvg svgRef={svgRef} solar={showSolarOverlay ? solarState : undefined} />
+          <NorthElevationSvg svgRef={svgRef} solar={showSolarOverlay ? solarState : undefined} carOption={carOption} />
         )}
         {activeSheet === 'elev_w' && (
           <WestElevationSvg svgRef={svgRef} solar={showSolarOverlay ? solarState : undefined} />

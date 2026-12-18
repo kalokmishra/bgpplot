@@ -420,7 +420,7 @@ export function PresentationAndExport({
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="border border-slate-200 rounded-lg p-3">
-            <NorthElevationSvg svgRef={elevNSvgRef} />
+            <NorthElevationSvg svgRef={elevNSvgRef} carOption={carOption} />
           </div>
           <div className="border border-slate-200 rounded-lg p-3">
             <WestElevationSvg svgRef={elevWSvgRef} />
