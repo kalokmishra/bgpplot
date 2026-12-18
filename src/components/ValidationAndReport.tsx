@@ -152,7 +152,7 @@ export function VastuReportView() {
             </li>
             <li>
               <span className="font-medium text-slate-900">3. Pooja / Mandir Facing:</span>{' '}
-              Place idols along the West wall inside the Pooja alcove so you face East or North while praying.
+              The Mandir faces West (backed against the East niche edge) so you naturally face East while praying.
             </li>
           </ul>
         </div>

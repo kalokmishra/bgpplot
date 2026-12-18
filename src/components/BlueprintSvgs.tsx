@@ -96,11 +96,11 @@ const FLOOR_DOORS_2D: Record<'gf' | 'ff' | 'tf', Door2DSpec[]> = {
     },
   ],
   ff: [
-    // Guest Entry (x=7.0, y=12.0..14.75 -> 2'-9" inward into guest room)
+    // Guest Entry (x=7.0, y=12.0..14.75 -> 2'-9" inward into guest room, hinged North to clear almirah)
     {
       x1: 7.0, y1: 12.0, x2: 7.0, y2: 14.75,
-      hingeX: 7.0, hingeY: 14.75, closedX: 7.0, closedY: 12.0, openX: 9.75, openY: 14.75,
-      sweepFlag: 1, fillUnder: '#DDEFD9',
+      hingeX: 7.0, hingeY: 12.0, closedX: 7.0, closedY: 14.75, openX: 9.75, openY: 12.0,
+      sweepFlag: 0, fillUnder: '#DDEFD9',
     },
     // Guest Attached Bath (y=10.5, x=21.0..23.5 -> 2'-6" inward into bath)
     {
@@ -161,7 +161,7 @@ const FLOOR_SLIDING_DOORS_2D: Record<'gf' | 'ff' | 'tf', SlidingDoor2DSpec[]> = 
     { orientation: 'h', x: 9.5, y: 3.5, lenFt: 6.0 },
     { orientation: 'v', x: 3.25, y: 18.75, lenFt: 6.0 },
   ],
-  tf: [{ orientation: 'h', x: 2.5, y: 26.375, lenFt: 6.0 }],
+  tf: [{ orientation: 'h', x: 5.0, y: 26.375, lenFt: 5.6 }],
 };
 
 const FLOOR_WINDOWS_2D: Record<'gf' | 'ff' | 'tf', Window2DSpec[]> = {
@@ -230,7 +230,7 @@ export interface FloorPlanSvgProps {
 export function FloorPlanSvg({
   floor,
   showResidual = true,
-  showColumns = false,
+  showColumns = true,
   showSectionLines = true,
   carOption = 'brezza',
   svgRef,
@@ -492,12 +492,19 @@ export function FloorPlanSvg({
             {/* Beds (King / Queen) + Folded Blanket + Pillows + Nightstands + Area Rug + Wardrobes */}
             {(r.id === 'g_master' || r.id === 'f_bed' || r.id === 't_studio') && (
               <g filter="url(#softFurnShadow)">
-                {/* Wardrobe along north edge */}
-                <rect x={rx + 6} y={ry + 5} width={6.2 * S} height={1.9 * S} rx="2" fill="#D97706" fillOpacity="0.22" stroke="#78350F" strokeWidth="1.2" />
-                <line x1={rx + 6 + 3.1 * S} y1={ry + 5} x2={rx + 6 + 3.1 * S} y2={ry + 5 + 1.9 * S} stroke="#78350F" strokeWidth="0.9" />
-                <text x={rx + 6 + 3.1 * S} y={ry + 5 + 1.15 * S} textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#78350F">
-                  WARDROBE (2′-0″)
-                </text>
+                {/* Wardrobe along north edge (narrower on t_studio so SD1 sliding door x=5.0..10.6 stays 100% clear) */}
+                {(() => {
+                  const wardW = r.id === 't_studio' ? 4.0 * S : 6.2 * S;
+                  return (
+                    <>
+                      <rect x={rx + 6} y={ry + 5} width={wardW} height={1.9 * S} rx="2" fill="#D97706" fillOpacity="0.22" stroke="#78350F" strokeWidth="1.2" />
+                      <line x1={rx + 6 + wardW / 2} y1={ry + 5} x2={rx + 6 + wardW / 2} y2={ry + 5 + 1.9 * S} stroke="#78350F" strokeWidth="0.9" />
+                      <text x={rx + 6 + wardW / 2} y={ry + 5 + 1.15 * S} textAnchor="middle" fontSize="6.2" fontWeight="700" fill="#78350F">
+                        {r.id === 't_studio' ? 'WARDROBE' : 'WARDROBE (2′-0″)'}
+                      </text>
+                    </>
+                  );
+                })()}
                 {/* Woven rug */}
                 <rect x={rx + rw / 2 - 4.0 * S} y={ry + rh - 7.3 * S} width={8.0 * S} height={7.0 * S} rx="4" fill="#F8FAFC" fillOpacity="0.6" stroke="#CBD5E1" strokeWidth="0.8" />
                 {/* 18" nightstands */}
@@ -532,23 +539,25 @@ export function FloorPlanSvg({
                 <rect x={rx + 10} y={ry + 2.8 * S} width={14} height={2.3 * S} rx="3" fill="#FFFFFF" stroke="#64748B" strokeWidth="0.8" />
                 <rect x={rx + 10} y={ry + 5.5 * S} width={14} height={2.3 * S} rx="3" fill="#FFFFFF" stroke="#64748B" strokeWidth="0.8" />
                 <rect x={rx + 6} y={ry + 2.5 * S} width={4} height={5.7 * S} rx="1.5" fill="#166534" />
-                {/* Guest Almirah along south solid wall */}
-                <rect x={rx + 12} y={ry + rh - 2.0 * S - 4} width={7.6 * S} height={2.0 * S} rx="2" fill="#D97706" fillOpacity="0.24" stroke="#78350F" strokeWidth="1.1" />
-                <text x={rx + 12 + 3.8 * S} y={ry + rh - 0.85 * S} textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#78350F">
-                  GUEST ALMIRAH (7′-10″ × 2′-0″)
+                {/* Guest Almirah along south solid wall (shifted East so Guest Entry door x=7.0..9.75 stays clear) */}
+                <rect x={rx + 3.3 * S} y={ry + rh - 2.0 * S - 4} width={7.5 * S} height={2.0 * S} rx="2" fill="#D97706" fillOpacity="0.24" stroke="#78350F" strokeWidth="1.1" />
+                <text x={rx + 7.05 * S} y={ry + rh - 0.85 * S} textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#78350F">
+                  GUEST ALMIRAH (7′-6″ × 2′-0″)
                 </text>
               </g>
             )}
 
             {r.id === 'g_bed1' && (
               <g filter="url(#softFurnShadow)">
-                <rect x={rx + rw - 6.3 * S - 4} y={ry + 1.0 * S} width={6.3 * S} height={5.0 * S} rx="4" fill="#FFFFFF" stroke="#166534" strokeWidth="1.3" />
-                <rect x={rx + rw - 6.3 * S - 2} y={ry + 1.0 * S + 2} width={3.9 * S} height={5.0 * S - 4} rx="3" fill="#DCFCE7" stroke="#86EFAC" strokeWidth="0.8" />
-                <rect x={rx + rw - 20} y={ry + 1.3 * S} width={13} height={2.0 * S} rx="3" fill="#FFFFFF" stroke="#64748B" strokeWidth="0.8" />
-                <rect x={rx + rw - 20} y={ry + 3.7 * S} width={13} height={2.0 * S} rx="3" fill="#FFFFFF" stroke="#64748B" strokeWidth="0.8" />
-                <rect x={rx + rw - 8} y={ry + 1.0 * S} width={4} height={5.0 * S} rx="1.5" fill="#166534" />
-                <rect x={rx + 2.4 * S} y={ry + rh - 1.9 * S - 3} width={5.5 * S} height={1.8 * S} rx="2" fill="#D97706" fillOpacity="0.24" stroke="#78350F" strokeWidth="1.1" />
-                <text x={rx + 5.15 * S} y={ry + rh - 0.85 * S} textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#78350F">
+                {/* Queen bed positioned North-East, clear of both entry door (x=15.5..18.5) & Bath 1 door (x=21..23.5) */}
+                <rect x={rx + rw - 6.3 * S - 4} y={ry + 0.65 * S} width={6.3 * S} height={4.9 * S} rx="4" fill="#FFFFFF" stroke="#166534" strokeWidth="1.3" />
+                <rect x={rx + rw - 6.3 * S - 2} y={ry + 0.65 * S + 2} width={3.9 * S} height={4.9 * S - 4} rx="3" fill="#DCFCE7" stroke="#86EFAC" strokeWidth="0.8" />
+                <rect x={rx + rw - 20} y={ry + 0.95 * S} width={13} height={1.9 * S} rx="3" fill="#FFFFFF" stroke="#64748B" strokeWidth="0.8" />
+                <rect x={rx + rw - 20} y={ry + 3.3 * S} width={13} height={1.9 * S} rx="3" fill="#FFFFFF" stroke="#64748B" strokeWidth="0.8" />
+                <rect x={rx + rw - 8} y={ry + 0.65 * S} width={4} height={4.9 * S} rx="1.5" fill="#166534" />
+                {/* Sliding Wardrobe strictly East of Bed 1 Entry Door */}
+                <rect x={rx + 3.85 * S} y={ry + rh - 1.9 * S - 3} width={5.5 * S} height={1.8 * S} rx="2" fill="#D97706" fillOpacity="0.24" stroke="#78350F" strokeWidth="1.1" />
+                <text x={rx + 6.6 * S} y={ry + rh - 0.85 * S} textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#78350F">
                   WARDROBE
                 </text>
               </g>
@@ -582,10 +591,20 @@ export function FloorPlanSvg({
               </g>
             )}
 
-            {/* Mandir unit icon */}
+            {/* Mandir unit icon — East-backed cabinet facing WEST per Vastu (prayer faces East) */}
             {r.id === 'g_mandir' && (
               <g>
-                <rect x={rx + 6} y={ry + 4} width={rw - 12} height={rh - 10} rx="2" fill="#D97706" fillOpacity="0.3" stroke="#92400E" strokeWidth="1.1" />
+                <rect x={rx + rw - 1.45 * S - 2} y={ry + 3} width={1.45 * S} height={rh - 6} rx="2" fill="#D97706" fillOpacity="0.34" stroke="#92400E" strokeWidth="1.2" />
+                <rect x={rx + rw - 6} y={ry + 4} width={4} height={rh - 8} fill="#78350F" />
+                <circle cx={rx + rw - 0.9 * S - 2} cy={ry + rh / 2} r={3.5} fill="#F59E0B" stroke="#78350F" strokeWidth="0.8" />
+                <path
+                  d={`M ${rx + rw - 1.6 * S} ${ry + rh / 2} L ${rx + 4} ${ry + rh / 2} M ${rx + 8} ${ry + rh / 2 - 3} L ${rx + 4} ${ry + rh / 2} L ${rx + 8} ${ry + rh / 2 + 3}`}
+                  fill="none"
+                  stroke="#9A3412"
+                  strokeWidth="1.3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
               </g>
             )}
 
@@ -606,9 +625,9 @@ export function FloorPlanSvg({
                 {r.id === 't_bar' && (
                   <rect x={rx} y={ry} width={rw} height={rh} fill="url(#pergolaHatch)" />
                 )}
-                {/* L-Shape Granite Counter */}
+                {/* L-Shape Granite Counter (South counter stops clear of 2'-6" OTS Wash door on West wall) */}
                 <path
-                  d={`M ${rx + rw - 2 * S} ${ry + 4} L ${rx + rw - 3} ${ry + 4} L ${rx + rw - 3} ${ry + rh - 3} L ${rx + 8} ${ry + rh - 3} L ${rx + 8} ${ry + rh - 2 * S} L ${rx + rw - 2 * S} ${ry + rh - 2 * S} Z`}
+                  d={`M ${rx + rw - 2 * S} ${ry + 4} L ${rx + rw - 3} ${ry + 4} L ${rx + rw - 3} ${ry + rh - 3} L ${rx + 2.85 * S} ${ry + rh - 3} L ${rx + 2.85 * S} ${ry + rh - 2 * S} L ${rx + rw - 2 * S} ${ry + rh - 2 * S} Z`}
                   fill="#E2E8F0"
                   stroke="#334155"
                   strokeWidth="1.1"
@@ -628,14 +647,14 @@ export function FloorPlanSvg({
                     />
                   )),
                 )}
-                {/* Stainless Sink on South counter */}
-                <rect x={rx + 1.8 * S} y={ry + rh - 1.65 * S} width={2.1 * S} height={1.25 * S} rx="2" fill="#CBD5E1" stroke="#475569" strokeWidth="0.9" />
-                <circle cx={rx + 2.85 * S} cy={ry + rh - 1.05 * S} r={2.2} fill="#334155" />
-                {/* Fridge on NW corner */}
+                {/* Stainless Sink on shortened South counter */}
+                <rect x={rx + 3.1 * S} y={ry + rh - 1.65 * S} width={1.9 * S} height={1.25 * S} rx="2" fill="#CBD5E1" stroke="#475569" strokeWidth="0.9" />
+                <circle cx={rx + 4.05 * S} cy={ry + rh - 1.05 * S} r={2.2} fill="#334155" />
+                {/* Fridge placed along West wall clear of both North throat & South-West OTS door */}
                 {r.id !== 't_bar' && (
                   <g>
-                    <rect x={rx + 5} y={ry + 5} width={2.1 * S} height={2.1 * S} rx="2" fill="#CBD5E1" stroke="#334155" strokeWidth="1.1" />
-                    <text x={rx + 5 + 1.05 * S} y={ry + 8 + 1.05 * S} textAnchor="middle" fontSize="7" fontWeight="700" fill="#1E293B">
+                    <rect x={rx + 4} y={ry + 3.9 * S} width={1.95 * S} height={2.1 * S} rx="2" fill="#CBD5E1" stroke="#334155" strokeWidth="1.1" />
+                    <text x={rx + 4 + 0.975 * S} y={ry + 3 + 4.95 * S} textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#1E293B">
                       FRIDGE
                     </text>
                   </g>
@@ -643,17 +662,32 @@ export function FloorPlanSvg({
               </g>
             )}
 
-            {/* Bathrooms: Shower zone + Oval WC + Vanity Basin */}
+            {/* Bathrooms: Orientation-aware Shower zone + WC + Vanity Basin strictly clear of door swing */}
             {r.kind === 'wet' && !r.id.includes('kit') && !r.id.includes('bar') && (
               <g filter="url(#softFurnShadow)">
-                {/* Shower wet area divider */}
-                <rect x={rx + 4} y={ry + rh - 2.6 * S} width={rw - 8} height={2.4 * S} fill="#BAE6FD" fillOpacity="0.35" stroke="#0284C7" strokeWidth="0.7" strokeDasharray="3 2" />
-                {/* WC Tank + Oval Bowl */}
-                <rect x={rx + 6} y={ry + 6} width={1.4 * S} height={0.55 * S} rx="1" fill="#FFFFFF" stroke="#475569" strokeWidth="1" />
-                <ellipse cx={rx + 6 + 0.7 * S} cy={ry + 6 + 1.35 * S} rx={0.62 * S} ry={0.82 * S} fill="#FFFFFF" stroke="#475569" strokeWidth="1" />
-                {/* Basin Counter + Oval Sink */}
-                <rect x={rx + rw - 1.7 * S - 3} y={ry + 5} width={1.6 * S} height={1.8 * S} rx="2" fill="#FFFFFF" stroke="#475569" strokeWidth="1" />
-                <ellipse cx={rx + rw - 0.9 * S - 3} cy={ry + 5 + 0.9 * S} rx={0.5 * S} ry={0.62 * S} fill="#E0F2FE" stroke="#475569" strokeWidth="0.8" />
+                {r.id === 'g_bath1' || r.id === 'f_gbath' ? (
+                  /* South-entry Baths (door at bottom West x=21..23.5 swings UP into bottom 2.5 ft): place fixtures in North/East zones */
+                  <>
+                    <rect x={rx + rw * 0.42} y={ry + 4} width={rw * 0.58 - 4} height={2.4 * S} fill="#BAE6FD" fillOpacity="0.38" stroke="#0284C7" strokeWidth="0.7" strokeDasharray="3 2" />
+                    {/* WC at NW corner facing South */}
+                    <rect x={rx + 5} y={ry + 4} width={1.3 * S} height={0.5 * S} rx="1" fill="#FFFFFF" stroke="#475569" strokeWidth="1" />
+                    <ellipse cx={rx + 5 + 0.65 * S} cy={ry + 4 + 1.25 * S} rx={0.55 * S} ry={0.75 * S} fill="#FFFFFF" stroke="#475569" strokeWidth="1" />
+                    {/* Vanity along East wall below shower, completely East of door swing */}
+                    <rect x={rx + rw - 1.3 * S - 3} y={ry + 2.8 * S} width={1.25 * S} height={1.65 * S} rx="2" fill="#FFFFFF" stroke="#475569" strokeWidth="1" />
+                    <ellipse cx={rx + rw - 0.67 * S - 3} cy={ry + 3.62 * S} rx={0.42 * S} ry={0.55 * S} fill="#E0F2FE" stroke="#475569" strokeWidth="0.8" />
+                  </>
+                ) : (
+                  /* North-entry Baths (door at top swings DOWN 2.5 ft): keep top 2.7 ft clear, WC West & Vanity East below arc, Shower South */
+                  <>
+                    <rect x={rx + 4} y={ry + rh - 2.35 * S} width={rw - 8} height={2.15 * S} fill="#BAE6FD" fillOpacity="0.38" stroke="#0284C7" strokeWidth="0.7" strokeDasharray="3 2" />
+                    {/* WC mounted on West wall facing East, below door arc */}
+                    <rect x={rx + 4} y={ry + 2.95 * S} width={0.52 * S} height={1.35 * S} rx="1" fill="#FFFFFF" stroke="#475569" strokeWidth="1" />
+                    <ellipse cx={rx + 4 + 1.25 * S} cy={ry + 2.95 * S + 0.675 * S} rx={0.75 * S} ry={0.55 * S} fill="#FFFFFF" stroke="#475569" strokeWidth="1" />
+                    {/* Vanity mounted on East wall facing West, below door arc */}
+                    <rect x={rx + rw - 1.3 * S - 3} y={ry + 2.9 * S} width={1.25 * S} height={1.65 * S} rx="2" fill="#FFFFFF" stroke="#475569" strokeWidth="1" />
+                    <ellipse cx={rx + rw - 0.67 * S - 3} cy={ry + 3.72 * S} rx={0.42 * S} ry={0.55 * S} fill="#E0F2FE" stroke="#475569" strokeWidth="0.8" />
+                  </>
+                )}
               </g>
             )}
 
@@ -936,22 +970,50 @@ export function FloorPlanSvg({
         </g>
       )}
 
-      {/* TODO_STRUCTURE Column Grid */}
+      {/* Prominent Structural RCC Pillars (12"x12" Columns on Grid) */}
       {showColumns &&
-        [0.375, 7.0, 18.25, 24.625].map((cx) =>
-          [0.375, 14.75, 26.375, 39.625].map((cy) => (
-            <rect
-              key={`${cx}_${cy}`}
-              x={ox + cx * S - 6}
-              y={oy + cy * S - 6}
-              width={12}
-              height={12}
-              fill="#F59E0B"
-              fillOpacity="0.35"
-              stroke="#B45309"
-              strokeWidth="1.5"
-            />
-          )),
+        [0.375, 7.0, 18.25, 24.625].map((cx, xi) =>
+          [0.375, 14.75, 26.375, 39.625].map((cy, yi) => {
+            const isActiveOnTf =
+              floor.key !== 'tf' ||
+              (cx <= 7.0 && cy <= 14.75) ||
+              cy >= 26.375;
+            const px = ox + cx * S;
+            const py = oy + cy * S;
+            return (
+              <g key={`col_${xi}_${yi}`}>
+                {isActiveOnTf ? (
+                  <>
+                    <rect
+                      x={px - 7}
+                      y={py - 7}
+                      width={14}
+                      height={14}
+                      rx="1"
+                      fill="#0F172A"
+                      stroke="#F59E0B"
+                      strokeWidth="1.8"
+                    />
+                    <line x1={px - 4} y1={py - 4} x2={px + 4} y2={py + 4} stroke="#FBBF24" strokeWidth="1.2" />
+                    <line x1={px + 4} y1={py - 4} x2={px - 4} y2={py + 4} stroke="#FBBF24" strokeWidth="1.2" />
+                  </>
+                ) : (
+                  <rect
+                    x={px - 6}
+                    y={py - 6}
+                    width={12}
+                    height={12}
+                    rx="1"
+                    fill="#F59E0B"
+                    fillOpacity="0.18"
+                    stroke="#D97706"
+                    strokeWidth="1.3"
+                    strokeDasharray="2 2"
+                  />
+                )}
+              </g>
+            );
+          }),
         )}
 
       {/* Section Cut Lines */}
@@ -998,7 +1060,7 @@ export function FloorPlanSvg({
 
       {/* Architectural Key */}
       <g transform="translate(648, 120)">
-        <rect x="0" y="0" width="296" height="352" fill="#F8FAFC" stroke="#E2E8F0" rx="8" />
+        <rect x="0" y="0" width="296" height="378" fill="#F8FAFC" stroke="#E2E8F0" rx="8" />
         <text x="16" y="26" fontSize="12" fontWeight="700" fill="#0F172A">
           Architectural Symbol &amp; Color Key
         </text>
@@ -1013,7 +1075,7 @@ export function FloorPlanSvg({
             ['#E7E2D6', 'Staircase'],
             ['#E5E7EB', 'Car & Bike Parking'],
             ['#BFE3F2', 'Air & Washing Shaft'],
-            ['#FCD9A8', 'Pooja Space (North-East)'],
+            ['#FCD9A8', 'Pooja Space (Faces West)'],
           ] as const
         ).map(([hex, label], i) => (
           <g key={label} transform={`translate(16, ${44 + i * 24})`}>
@@ -1023,13 +1085,17 @@ export function FloorPlanSvg({
             </text>
           </g>
         ))}
-        {/* Door & Window Legend */}
+        {/* Door, Window & Support Pillar Legend */}
         <g transform="translate(16, 294)">
           <line x1="0" y1="12" x2="14" y2="0" stroke="#92400E" strokeWidth="2.6" strokeLinecap="round" />
           <path d="M 16 12 A 14 14 0 0 0 14 0" fill="none" stroke="#475569" strokeWidth="1" strokeDasharray="3 2" />
           <text x="26" y="10" fontSize="11" fill="#334155">Swinging Wood Door (90° Arc)</text>
-          <rect x="0" y="26" width="16" height="5" fill="#BAE6FD" stroke="#0284C7" strokeWidth="1" />
-          <text x="26" y="32" fontSize="11" fill="#334155">Glass Window / Sliding Door</text>
+          <rect x="0" y="25" width="16" height="5" fill="#BAE6FD" stroke="#0284C7" strokeWidth="1" />
+          <text x="26" y="31" fontSize="11" fill="#334155">Glass Window / Sliding Door</text>
+          <rect x="1" y="45" width="14" height="14" rx="1" fill="#0F172A" stroke="#F59E0B" strokeWidth="1.6" />
+          <line x1="4" y1="48" x2="12" y2="56" stroke="#FBBF24" strokeWidth="1.1" />
+          <line x1="12" y1="48" x2="4" y2="56" stroke="#FBBF24" strokeWidth="1.1" />
+          <text x="26" y="56" fontSize="11" fontWeight="600" fill="#0F172A">Support Pillar (RCC Column)</text>
         </g>
       </g>
     </svg>
@@ -1330,14 +1396,57 @@ export function NorthElevationSvg({
         </g>
       )}
 
+      {/* Prominent Structural RCC Columns along North Facade (East Left C4 -> West Right C1) */}
+      {[
+        { x: 24.625, topZ: 26.0, tag: 'P4', baseZ: 0 },
+        { x: 18.25, topZ: 26.0, tag: 'P3', baseZ: 0 },
+        { x: 7.0, topZ: 31.0, tag: 'P2', baseZ: 0 },
+        { x: 0.375, topZ: 31.0, tag: 'P1', baseZ: 0 },
+      ].map((col) => {
+        const px = xToPx(col.x);
+        return (
+          <g key={`ncol_${col.tag}`} pointerEvents="none">
+            {/* Solid RCC Pier in GF Carport / Gate Zone */}
+            <rect
+              x={px - 0.38 * sX}
+              y={zToY(12.5)}
+              width={0.76 * sX}
+              height={12.5 * sZ}
+              fill="#334155"
+              fillOpacity={col.x === 18.25 ? 0.92 : 0.72}
+              stroke="#0F172A"
+              strokeWidth="1.2"
+            />
+            {/* Continuous Structural Pillar Axis up through upper storeys */}
+            <line
+              x1={px}
+              y1={zToY(col.topZ)}
+              x2={px}
+              y2={gz + 16}
+              stroke="#D97706"
+              strokeWidth="1.4"
+              strokeDasharray="6 3"
+              opacity="0.85"
+            />
+            <circle cx={px} cy={gz + 18} r="8" fill="#0F172A" stroke="#F59E0B" strokeWidth="1.4" />
+            <text x={px} y={gz + 21} textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#FBBF24">
+              {col.tag}
+            </text>
+          </g>
+        );
+      })}
+      <text x={xToPx(18.25)} y={zToY(7.8)} textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#FEF3C7" stroke="#0F172A" strokeWidth="2.5" paintOrder="stroke">
+        RCC PILLAR
+      </text>
+
       {/* Callout Annotations */}
       <text x={xToPx(3.5)} y={zToY(37.4)} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0F172A">STAIR TOWER + WATER TANKS</text>
       <text x={xToPx(20.5)} y={zToY(22.9)} textAnchor="middle" fontSize="8.5" fontWeight="600" fill="#92400E">WOOD LOUVERS</text>
 
       {/* Bottom Dimension */}
-      <line x1={xToPx(25)} y1={gz + 34} x2={xToPx(0)} y2={gz + 34} stroke="#0F172A" strokeWidth="1" />
-      <text x={xToPx(12.5)} y={gz + 52} textAnchor="middle" fontSize="11.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace" fill="#0F172A">
-        25′-0″ FRONT WIDTH (EAST ON LEFT → WEST ON RIGHT)
+      <line x1={xToPx(25)} y1={gz + 38} x2={xToPx(0)} y2={gz + 38} stroke="#0F172A" strokeWidth="1" />
+      <text x={xToPx(12.5)} y={gz + 56} textAnchor="middle" fontSize="11.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace" fill="#0F172A">
+        25′-0″ FRONT WIDTH (P1–P4 RCC PILLARS · EAST ON LEFT → WEST ON RIGHT)
       </text>
     </svg>
   );
@@ -1638,10 +1747,48 @@ export function WestElevationSvg({
         </g>
       )}
 
+      {/* Prominent Structural RCC Columns along West Lane Edge (R1–R4) */}
+      {[
+        { y: 0.375, topZ: 31.0, tag: 'R1' },
+        { y: 14.75, topZ: 31.0, tag: 'R2' },
+        { y: 26.375, topZ: 32.5, tag: 'R3' },
+        { y: 39.625, topZ: 32.5, tag: 'R4' },
+      ].map((col) => {
+        const px = yToPx(col.y);
+        return (
+          <g key={`wcol_${col.tag}`} pointerEvents="none">
+            <rect
+              x={px - 0.32 * sY}
+              y={zToY(col.topZ)}
+              width={0.64 * sY}
+              height={col.topZ * sZ}
+              fill="#334155"
+              fillOpacity="0.22"
+              stroke="#0F172A"
+              strokeWidth="0.9"
+            />
+            <line
+              x1={px}
+              y1={zToY(col.topZ)}
+              x2={px}
+              y2={gz + 16}
+              stroke="#D97706"
+              strokeWidth="1.4"
+              strokeDasharray="6 3"
+              opacity="0.85"
+            />
+            <circle cx={px} cy={gz + 18} r="8" fill="#0F172A" stroke="#F59E0B" strokeWidth="1.4" />
+            <text x={px} y={gz + 21} textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#FBBF24">
+              {col.tag}
+            </text>
+          </g>
+        );
+      })}
+
       {/* Bottom Dimension */}
-      <line x1={yToPx(0)} y1={gz + 34} x2={yToPx(40)} y2={gz + 34} stroke="#0F172A" strokeWidth="1" />
-      <text x={yToPx(20)} y={gz + 52} textAnchor="middle" fontSize="11.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace" fill="#0F172A">
-        40′-0″ SIDE LENGTH (NORTH FRONT ON LEFT → SOUTH BACK ON RIGHT)
+      <line x1={yToPx(0)} y1={gz + 38} x2={yToPx(40)} y2={gz + 38} stroke="#0F172A" strokeWidth="1" />
+      <text x={yToPx(20)} y={gz + 56} textAnchor="middle" fontSize="11.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace" fill="#0F172A">
+        40′-0″ SIDE LENGTH (R1–R4 RCC PILLARS · NORTH ON LEFT → SOUTH ON RIGHT)
       </text>
     </svg>
   );
@@ -1762,9 +1909,40 @@ export function SectionAASvg({ svgRef }: { svgRef?: React.Ref<SVGSVGElement> }) 
         <text x={yToX(32.5)} y={zToY(27.5)}>ROOF STUDIO</text>
       </g>
 
-      <line x1={yToX(0)} y1={gz + 34} x2={yToX(40)} y2={gz + 34} stroke="#0F172A" strokeWidth="1" />
-      <text x={yToX(20)} y={gz + 50} textAnchor="middle" fontSize="11.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace" fill="#0F172A">
-        40′-0″ PLOT LENGTH (NORTH FRONT → SOUTH BACK)
+      {/* Prominent Cut RCC Columns & Footing Pads at R1–R4 */}
+      {[
+        { y: 0.375, topZ: 31.0, tag: 'R1' },
+        { y: 14.75, topZ: 31.0, tag: 'R2' },
+        { y: 26.375, topZ: 32.5, tag: 'R3' },
+        { y: 39.625, topZ: 32.5, tag: 'R4' },
+      ].map((col) => {
+        const px = yToX(col.y);
+        return (
+          <g key={`secaa_col_${col.tag}`} pointerEvents="none">
+            <rect
+              x={px - 0.35 * sY}
+              y={zToY(col.topZ)}
+              width={0.7 * sY}
+              height={col.topZ * sZ}
+              fill="#1E293B"
+              fillOpacity="0.88"
+              stroke="#0F172A"
+              strokeWidth="1.2"
+            />
+            <line x1={px} y1={zToY(col.topZ)} x2={px} y2={gz + 10} stroke="#FBBF24" strokeWidth="1.3" strokeDasharray="5 3" />
+            {/* RCC Pad Footing below NGL */}
+            <rect x={px - 0.85 * sY} y={gz + 2} width={1.7 * sY} height={11} rx="1.5" fill="#334155" stroke="#0F172A" strokeWidth="1" />
+            <circle cx={px} cy={gz + 22} r="8" fill="#0F172A" stroke="#F59E0B" strokeWidth="1.4" />
+            <text x={px} y={gz + 25} textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#FBBF24">
+              {col.tag}
+            </text>
+          </g>
+        );
+      })}
+
+      <line x1={yToX(0)} y1={gz + 40} x2={yToX(40)} y2={gz + 40} stroke="#0F172A" strokeWidth="1" />
+      <text x={yToX(20)} y={gz + 56} textAnchor="middle" fontSize="11.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace" fill="#0F172A">
+        40′-0″ PLOT LENGTH (R1–R4 RCC PILLARS · NORTH → SOUTH)
       </text>
     </svg>
   );
@@ -1886,9 +2064,43 @@ export function SectionBBSvg({
         <text x={xToPx(16.0)} y={zToY(24.0)}>OPEN TERRACE</text>
       </g>
 
-      <line x1={xToPx(0)} y1={gz + 38} x2={xToPx(25)} y2={gz + 38} stroke="#0F172A" strokeWidth="1" />
-      <text x={xToPx(12.5)} y={gz + 54} textAnchor="middle" fontSize="11.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace" fill="#0F172A">
-        25′-0″ PLOT WIDTH (WEST LANE → EAST NEIGHBOR)
+      {/* Prominent Cut RCC Columns & Footing Pads at C1–C4 (incl. x=18.25 Car/Bike Pier) */}
+      {[
+        { x: 0.375, topZ: 31.0, tag: 'C1' },
+        { x: 7.0, topZ: 31.0, tag: 'C2' },
+        { x: 18.25, topZ: 22.5, tag: 'C3' },
+        { x: 24.625, topZ: 26.0, tag: 'C4' },
+      ].map((col) => {
+        const px = xToPx(col.x);
+        return (
+          <g key={`secbb_col_${col.tag}`} pointerEvents="none">
+            <rect
+              x={px - 0.35 * sX}
+              y={zToY(col.topZ)}
+              width={0.7 * sX}
+              height={col.topZ * sZ}
+              fill="#1E293B"
+              fillOpacity="0.88"
+              stroke="#0F172A"
+              strokeWidth="1.2"
+            />
+            <line x1={px} y1={zToY(col.topZ)} x2={px} y2={gz + 10} stroke="#FBBF24" strokeWidth="1.3" strokeDasharray="5 3" />
+            {/* RCC Pad Footing below NGL */}
+            <rect x={px - 0.8 * sX} y={gz + 2} width={1.6 * sX} height={11} rx="1.5" fill="#334155" stroke="#0F172A" strokeWidth="1" />
+            <circle cx={px} cy={gz + 22} r="8" fill="#0F172A" stroke="#F59E0B" strokeWidth="1.4" />
+            <text x={px} y={gz + 25} textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#FBBF24">
+              {col.tag}
+            </text>
+          </g>
+        );
+      })}
+      <text x={xToPx(18.25)} y={zToY(5.6)} textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#FEF3C7" stroke="#0F172A" strokeWidth="2.5" paintOrder="stroke">
+        RCC PILLAR
+      </text>
+
+      <line x1={xToPx(0)} y1={gz + 40} x2={xToPx(25)} y2={gz + 40} stroke="#0F172A" strokeWidth="1" />
+      <text x={xToPx(12.5)} y={gz + 56} textAnchor="middle" fontSize="11.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace" fill="#0F172A">
+        25′-0″ PLOT WIDTH (C1–C4 RCC PILLARS · WEST LANE → EAST NEIGHBOR)
       </text>
     </svg>
   );

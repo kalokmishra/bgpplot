@@ -818,7 +818,7 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   addDoorPanel(gfOpenings, 'north_south_face', 23.375, 15.5, 18.5, zGF, 7.0, mats, 'GF_Door_Bed1', true, 1.15, 'start');
   addDoorPanel(gfOpenings, 'north_south_face', 26.375, 7.5, 10.5, zGF, 7.0, mats, 'GF_Door_Master', true, 1.15, 'end');
   addDoorPanel(gfOpenings, 'north_south_face', 26.375, 12.0, 14.5, zGF, 7.0, mats, 'GF_Door_Bath2', false, -1.15, 'start');
-  addDoorPanel(gfOpenings, 'east_west_face', 15.5, 34.2, 36.7, zGF, 7.0, mats, 'GF_Door_Kitchen_OTS', false, -1.1, 'end');
+  addDoorPanel(gfOpenings, 'east_west_face', 15.5, 34.2, 36.7, zGF, 7.0, mats, 'GF_Door_Kitchen_OTS', false, 1.1, 'start');
   addWindowAssembly(gfOpenings, 'east_west_face', tExt / 2, 20.5, 25.5, zGF + 3.0, zGF + 7.5, mats, 'GF_W1_Living', true);
   addWindowAssembly(gfOpenings, 'east_west_face', tExt / 2, 28.5, 32.5, zGF + 6.5, zGF + 9.0, mats, 'GF_W2_Master', true);
 
@@ -883,15 +883,16 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   gfFurn.add(gfDining);
 
   const gfMandir = buildMandirUnit(mats);
-  gfMandir.position.set(11.75, zGF + 0.05, 15.6);
+  gfMandir.position.set(12.25, zGF + 0.05, 15.75);
+  gfMandir.rotation.y = -Math.PI / 2;
   gfFurn.add(gfMandir);
 
   const gfBed1 = buildBedGroup(mats, false, 'g_bed1_queen');
-  gfBed1.position.set(21.2, zGF + 0.05, 18.8);
+  gfBed1.position.set(21.2, zGF + 0.05, 17.85);
   gfBed1.rotation.y = Math.PI / 2;
   gfFurn.add(gfBed1);
-  const gfBed1Wardrobe = buildWardrobe(mats, 5.5, 'g_bed1_wardrobe');
-  gfBed1Wardrobe.position.set(20.5, zGF + 0.05, 22.3);
+  const gfBed1Wardrobe = buildWardrobe(mats, 5.4, 'g_bed1_wardrobe');
+  gfBed1Wardrobe.position.set(21.8, zGF + 0.05, 22.25);
   gfBed1Wardrobe.rotation.y = Math.PI;
   gfFurn.add(gfBed1Wardrobe);
 
@@ -907,10 +908,10 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   gfKitchen.position.set(15.5 + 3.625, zGF + 0.05, 26.375 + 5.5);
   gfFurn.add(gfKitchen);
 
-  const gfBath1 = buildBathFixtures(mats, 4.5, 6.75, 'g_bath1_fix');
+  const gfBath1 = buildBathFixtures(mats, 4.5, 6.75, 'g_bath1_fix', 'south');
   gfBath1.position.set(20.5 + 2.25, zGF + 0.05, 7.625 + 3.375);
   gfFurn.add(gfBath1);
-  const gfBath2 = buildBathFixtures(mats, 4.25, 7.625, 'g_bath2_fix');
+  const gfBath2 = buildBathFixtures(mats, 4.25, 7.625, 'g_bath2_fix', 'north');
   gfBath2.position.set(11.25 + 2.125, zGF + 0.05, 26.375 + 3.8125);
   gfFurn.add(gfBath2);
   const gfWasher = buildWashingMachine(mats, 'g_ots_washer');
@@ -994,13 +995,13 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   addWindowAssembly(ffOpenings, 'north_south_face', 3.5, 9.5, 15.5, zFF, zFF + 7.0, mats, 'FF_SD1_NorthBal', true, true);
   addWindowAssembly(ffOpenings, 'east_west_face', 3.25, 18.75, 24.75, zFF, zFF + 7.0, mats, 'FF_SD1_WestBal', false, true);
   addWindowAssembly(ffOpenings, 'east_west_face', tExt / 2, 28.5, 32.5, zFF + 6.5, zFF + 9.0, mats, 'FF_W2_1BHK_Bed', true);
-  addDoorPanel(ffOpenings, 'east_west_face', 7.0, 12.2, 15.0, zFF, 7.0, mats, 'FF_Door_Guest_Entry', true, -1.15, 'end');
+  addDoorPanel(ffOpenings, 'east_west_face', 7.0, 12.2, 15.0, zFF, 7.0, mats, 'FF_Door_Guest_Entry', true, 1.15, 'start');
   addDoorPanel(ffOpenings, 'east_west_face', 7.0, 15.5, 18.25, zFF, 7.0, mats, 'FF_Door_1BHK_Entry', true, 1.05, 'start');
   addDoorPanel(ffOpenings, 'north_south_face', 10.5, 21.0, 23.8, zFF, 7.0, mats, 'FF_Door_Guest_Bath', false, -1.15, 'end');
   addDoorPanel(ffOpenings, 'east_west_face', 18.25, 18.2, 21.4, zFF, 7.0, mats, 'FF_Door_Store', true, 1.15, 'start');
   addDoorPanel(ffOpenings, 'north_south_face', 26.375, 7.5, 10.5, zFF, 7.0, mats, 'FF_Door_1BHK_Bed', true, 1.15, 'end');
   addDoorPanel(ffOpenings, 'north_south_face', 26.375, 12.0, 14.5, zFF, 7.0, mats, 'FF_Door_1BHK_Bath', false, -1.15, 'start');
-  addDoorPanel(ffOpenings, 'east_west_face', 15.5, 34.2, 36.7, zFF, 7.0, mats, 'FF_Door_1BHK_OTS', false, -1.1, 'end');
+  addDoorPanel(ffOpenings, 'east_west_face', 15.5, 34.2, 36.7, zFF, 7.0, mats, 'FF_Door_1BHK_OTS', false, 1.1, 'start');
 
   buildFloorRoomsGroup('ff', ffGroup, zFF);
   buildSkirtingAndDado('ff', ffWalls, zFF, {
@@ -1036,8 +1037,8 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   ffGuestBed.rotation.y = -Math.PI / 2;
   ffFurn.add(ffGuestBed);
 
-  const almGuest = buildWardrobe(mats, 6.2, 'f_guest_wardrobe');
-  almGuest.position.set(13.8, zFF + 0.05, 13.7);
+  const almGuest = buildWardrobe(mats, 7.0, 'f_guest_wardrobe');
+  almGuest.position.set(14.3, zFF + 0.05, 13.7);
   ffFurn.add(almGuest);
   const almTenant = buildWardrobe(mats, 6.2, 'f_tenant_wardrobe');
   almTenant.position.set(14.5, zFF + 0.05, 16.7);
@@ -1054,7 +1055,7 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   ffSofa.rotation.y = Math.PI;
   ffFurn.add(ffSofa);
   const ffTv = buildTvConsole(mats, 4.0, 'f_tliv_tv');
-  ffTv.position.set(8.2, zFF + 0.05, 16.5);
+  ffTv.position.set(11.6, zFF + 0.05, 16.5);
   ffFurn.add(ffTv);
 
   const ffDining = buildDiningGroup(mats, 'f_tliv_dining');
@@ -1073,10 +1074,10 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   ffKitchen.position.set(15.5 + 3.625, zFF + 0.05, 26.375 + 5.5);
   ffFurn.add(ffKitchen);
 
-  const ffGuestBath = buildBathFixtures(mats, 4.5, 7.0, 'f_gbath_fix');
+  const ffGuestBath = buildBathFixtures(mats, 4.5, 7.0, 'f_gbath_fix', 'south');
   ffGuestBath.position.set(20.5 + 2.25, zFF + 0.05, 3.5 + 3.5);
   ffFurn.add(ffGuestBath);
-  const ffBath = buildBathFixtures(mats, 4.25, 7.625, 'f_bath_fix');
+  const ffBath = buildBathFixtures(mats, 4.25, 7.625, 'f_bath_fix', 'north');
   ffBath.position.set(11.25 + 2.125, zFF + 0.05, 26.375 + 3.8125);
   ffFurn.add(ffBath);
 
@@ -1166,7 +1167,7 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
     { from: 28.5, to: 32.5, zMin: zTF + 6.5, zMax: zTF + 9.0 },
   ], 'TF_Studio_West');
   buildWallWithOpenings(tfWalls, 'north_south_face', 26.375, 0, 15.5, zTF, 9.5, tExt, mats.extWall, [
-    { from: 2.5, to: 8.5, zMin: zTF, zMax: zTF + 7.0 },
+    { from: 5.0, to: 10.6, zMin: zTF, zMax: zTF + 7.0 },
     { from: 12.0, to: 14.5, zMin: zTF, zMax: zTF + 7.0 },
   ], 'TF_Studio_North_SD1');
   addPartitionWallsFromRooms(tfWalls, GEOMETRY_REV_G.floors[2].rooms, zTF, {
@@ -1178,7 +1179,7 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
       return false;
     },
   });
-  addWindowAssembly(tfOpenings, 'north_south_face', 26.375, 2.5, 8.5, zTF, zTF + 7.0, mats, 'TF_SD1_Studio', true, true);
+  addWindowAssembly(tfOpenings, 'north_south_face', 26.375, 5.0, 10.6, zTF, zTF + 7.0, mats, 'TF_SD1_Studio', true, true);
   addDoorPanel(tfOpenings, 'north_south_face', 26.375, 12.0, 14.5, zTF, 7.0, mats, 'TF_Door_Bath', false, -1.15, 'start');
   addWindowAssembly(tfOpenings, 'east_west_face', tExt / 2, 28.5, 32.5, zTF + 6.5, zTF + 9.0, mats, 'TF_W2_Studio', true);
 
@@ -1204,7 +1205,7 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   buildFloorRoomsGroup('tf', tfGroup, zTF);
   buildSkirtingAndDado('tf', tfWalls, zTF, {
     n: {
-      t_studio: [[2.4, 8.6]],
+      t_studio: [[4.9, 10.7]],
       t_bath: [[11.5, 14.5]],
       t_bar: [[15.5, 24.5]],
     },
@@ -1219,10 +1220,10 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   tfBed.position.set(5.6, zTF + 0.05, 33.4);
   tfBed.rotation.y = Math.PI;
   tfFurn.add(tfBed);
-  const tfWardrobe = buildWardrobe(mats, 5.5, 't_studio_wardrobe');
-  tfWardrobe.position.set(3.8, zTF + 0.05, 27.6);
+  const tfWardrobe = buildWardrobe(mats, 4.0, 't_studio_wardrobe');
+  tfWardrobe.position.set(2.55, zTF + 0.05, 27.6);
   tfFurn.add(tfWardrobe);
-  const tfBath = buildBathFixtures(mats, 4.25, 7.625, 't_bath_fix');
+  const tfBath = buildBathFixtures(mats, 4.25, 7.625, 't_bath_fix', 'north');
   tfBath.position.set(11.25 + 2.125, zTF + 0.05, 26.375 + 3.8125);
   tfFurn.add(tfBath);
   const tfBar = buildKitchenCounter(mats, 7.25, 11.0, 't_bar_counter', false);

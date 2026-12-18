@@ -69,8 +69,8 @@ export const VASTU_AUDIT_ITEMS: VastuCheckItem[] = [
     actualZone: 'North-Center (x = 10′-3″ to 13′-3″, y = 14′-9″ to 16′-9″)',
     idealVastuZone: 'North-East (Ishanya Corner)',
     status: 'ADVISORY',
-    impact: 'Placed centrally behind the car bay rather than the true North-East corner (occupied by bike bay & bath 1).',
-    remedy: 'Orient idols so occupant faces East or North while praying; keep warm brass lighting active.',
+    impact: 'Placed centrally behind the car bay; cabinet is backed against the East niche edge so the Mandir faces West.',
+    remedy: 'Mandir faces West so the worshipper faces East while praying (ideal Vastu prayer direction); keep warm brass lighting active.',
   },
   {
     id: 'VS-07',
@@ -172,6 +172,6 @@ ${VASTU_AUDIT_ITEMS.map(
 
 1. **OHT Relocation Option (High Impact):** If the South Studio Roof (+32′-6″) slab is structurally designed for 2,000 kg water load, shifting \`OHT_01\` and \`OHT_02\` from the NW Mumty (+31′-0″) to the **South-West corner** above \`t_studio\` resolves the single largest Vastu height/weight imbalance while reducing the NW tower silhouette.
 2. **NE Bathroom Plumbing Discipline:** Ensure \`g_bath1\` and \`f_gbath\` drainage lines route immediately **South/West** toward the exterior shaft rather than placing inspection manholes in the North-East corner.
-3. **Mandir Orientation:** Keep the \`g_mandir\` back panel against the West/South-West niche edge so prayers face **East or North**.
+3. **Mandir Orientation:** The \`g_mandir\` cabinet sits against the East niche edge facing **West** so prayers face **East** per Vastu.
 `;
 }

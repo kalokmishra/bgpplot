@@ -27,15 +27,23 @@
 @media print {
   @page {
     size: A4 landscape;
-    margin: 10mm;
+    margin: 8mm;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   html,
   body,
   #root {
+    width: 100% !important;
     height: auto !important;
     overflow: visible !important;
     background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   .no-print {
@@ -43,8 +51,79 @@
   }
 
   .print-scroll-reset {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
     height: auto !important;
+    min-height: 0 !important;
     overflow: visible !important;
+  }
+
+  .print-booklet {
+    display: block !important;
+    max-width: none !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .print-booklet > .print-sheet + .print-sheet {
+    margin-top: 0 !important;
+  }
+
+  .print-sheet {
+    width: 100% !important;
+    padding: 4mm 5mm !important;
+    margin: 0 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+  }
+
+  .print-sheet-single {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-grid-3 {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .print-grid-2 {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    align-items: start !important;
+  }
+
+  .print-render-img {
+    width: 100% !important;
+    height: 108mm !important;
+    max-height: 108mm !important;
+    object-fit: contain !important;
+    background: #f8fafc !important;
+    display: block !important;
+  }
+
+  .print-svg-plan svg {
+    width: auto !important;
+    max-width: 100% !important;
+    height: 158mm !important;
+    max-height: 158mm !important;
+    margin: 0 auto !important;
+    display: block !important;
+  }
+
+  .print-svg-pair svg {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 146mm !important;
+    height: auto !important;
+    margin: 0 auto !important;
+    display: block !important;
   }
 
   .print-page-break {
@@ -57,4 +136,3 @@
     page-break-inside: avoid;
   }
 }
-

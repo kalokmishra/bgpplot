@@ -81,7 +81,7 @@ export function PlansAndSections({
     'gf' | 'ff' | 'tf' | 'elev_n' | 'elev_w' | 'sec_aa' | 'sec_bb'
   >('gf');
   const [showResidual, setShowResidual] = useState(true);
-  const [showColumns, setShowColumns] = useState(false);
+  const [showColumns, setShowColumns] = useState(true);
   const [showSectionLines, setShowSectionLines] = useState(true);
   const [showSolarOverlay, setShowSolarOverlay] = useState(true);
   const svgRef = useRef<SVGSVGElement | null>(null);

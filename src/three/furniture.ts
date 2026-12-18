@@ -427,10 +427,11 @@ export function buildKitchenCounter(
   addBox(g, depth, counterH - 0.18, hRoom - 2.0, eastX, (counterH - 0.18) / 2, 0.5, mats.woodDark);
   addBox(g, depth + 0.08, 0.18, hRoom - 1.9, eastX, counterH, 0.5, mats.granite);
 
-  const southLen = wRoom - depth - 0.6;
+  const southLen = includeFridge ? Math.max(2.1, wRoom - depth - 2.65) : wRoom - depth - 0.6;
+  const southCenterX = includeFridge ? wRoom / 2 - depth - southLen / 2 + 0.1 : -depth / 2 - 0.1;
   const southZ = hRoom / 2 - depth / 2;
-  addBox(g, southLen, counterH - 0.18, depth, -depth / 2 - 0.1, (counterH - 0.18) / 2, southZ, mats.woodDark);
-  addBox(g, southLen + 0.08, 0.18, depth + 0.08, -depth / 2 - 0.1, counterH, southZ, mats.granite);
+  addBox(g, southLen, counterH - 0.18, depth, southCenterX, (counterH - 0.18) / 2, southZ, mats.woodDark);
+  addBox(g, southLen + 0.08, 0.18, depth + 0.08, southCenterX, counterH, southZ, mats.granite);
 
   // Glass 4-burner hob + 4 brass/iron burner rings
   addBox(g, 1.6, 0.12, 2.1, eastX, counterH + 0.14, -0.8, mats.windowFrame);
@@ -439,36 +440,63 @@ export function buildKitchenCounter(
     burner.position.set(eastX + bx, counterH + 0.22, -0.8 + bz);
     g.add(burner);
   }
-  // Steel Sink & Faucet
-  addBox(g, 1.8, 0.1, 1.4, -depth / 2 - 0.2, counterH + 0.12, southZ, mats.chrome);
-  addBox(g, 0.12, 0.6, 0.12, -depth / 2 - 0.2, counterH + 0.45, southZ + 0.65, mats.chrome);
+  // Steel Sink & Faucet centered inside South counter
+  const sinkX = includeFridge ? southCenterX + 0.15 : -depth / 2 - 0.2;
+  addBox(g, 1.8, 0.1, 1.4, sinkX, counterH + 0.12, southZ, mats.chrome);
+  addBox(g, 0.12, 0.6, 0.12, sinkX, counterH + 0.45, southZ + 0.65, mats.chrome);
 
   if (includeFridge) {
-    // Double-door Refrigerator in NW corner of kitchen
-    addBox(g, 2.2, 5.6, 2.2, -wRoom / 2 + 1.25, 2.8, -hRoom / 2 + 1.25, mats.chrome);
-    addBox(g, 2.24, 0.08, 0.08, -wRoom / 2 + 1.25, 3.85, -hRoom / 2 + 2.34, mats.windowFrame, false);
+    // Double-door Refrigerator along mid-West wall, clear of North throat and SW OTS door
+    addBox(g, 2.0, 5.6, 2.1, -wRoom / 2 + 1.15, 2.8, -0.65, mats.chrome);
+    addBox(g, 0.08, 0.08, 2.14, -wRoom / 2 + 2.16, 3.85, -0.65, mats.windowFrame, false);
   }
   return g;
 }
 
 /**
- * Bath Fixtures (Sculpted WC + Vanity Basin & Mirror + Shower tray)
+ * Bath Fixtures (Sculpted WC + Vanity Basin & Mirror + Shower tray) positioned strictly clear of door swing
  */
-export function buildBathFixtures(mats: ResidenceMaterials, w: number, h: number, name: string): THREE.Group {
+export function buildBathFixtures(
+  mats: ResidenceMaterials,
+  w: number,
+  h: number,
+  name: string,
+  entrySide: 'north' | 'south' = 'north',
+): THREE.Group {
   const g = new THREE.Group();
   g.name = name;
-  // Rounded WC bowl + cistern
-  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.52, 1.35, 16), mats.ceramic);
-  bowl.position.set(-w / 2 + 1.0, 0.68, -h / 2 + 1.45);
-  bowl.castShadow = true;
-  g.add(bowl);
-  addBox(g, 1.3, 1.2, 0.58, -w / 2 + 1.0, 1.95, -h / 2 + 0.52, mats.ceramic);
-  // Vanity sink + wood cabinet + backlit mirror
-  addBox(g, 1.5, 1.6, 1.3, w / 2 - 1.1, 0.8, -h / 2 + 0.9, mats.woodTeak);
-  addBox(g, 1.55, 0.45, 1.4, w / 2 - 1.1, 2.55, -h / 2 + 0.95, mats.ceramic);
-  addBox(g, 1.4, 2.2, 0.08, w / 2 - 1.1, 4.4, -h / 2 + 0.2, mats.windowGlass, false);
-  // Recessed shower zone tray
-  addBox(g, Math.min(2.8, w - 0.8), 0.14, Math.min(2.8, h - 2.6), 0, 0.07, h / 2 - 1.6, mats.ceramic);
+
+  if (entrySide === 'south') {
+    // South-entry baths (door at bottom West swings North): keep South 2.7 ft clear
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.46, 1.32, 16), mats.ceramic);
+    bowl.position.set(-w / 2 + 0.95, 0.66, -h / 2 + 1.35);
+    bowl.castShadow = true;
+    g.add(bowl);
+    addBox(g, 1.25, 1.15, 0.52, -w / 2 + 0.95, 1.9, -h / 2 + 0.46, mats.ceramic);
+
+    // Vanity along East wall below shower, East of door swing
+    addBox(g, 1.25, 1.6, 1.55, w / 2 - 0.72, 0.8, -h / 2 + 3.55, mats.woodTeak);
+    addBox(g, 1.3, 0.42, 1.6, w / 2 - 0.72, 2.52, -h / 2 + 3.55, mats.ceramic);
+    addBox(g, 0.08, 2.1, 1.4, w / 2 - 0.14, 4.3, -h / 2 + 3.55, mats.windowGlass, false);
+
+    // Recessed shower wet tray in NE corner
+    addBox(g, Math.min(2.4, w * 0.54), 0.14, 2.35, w / 2 - 1.32, 0.07, -h / 2 + 1.35, mats.ceramic);
+  } else {
+    // North-entry baths (door at top swings South 2.5 ft): keep North 2.7 ft clear
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.46, 1.32, 16), mats.ceramic);
+    bowl.position.set(-w / 2 + 1.25, 0.66, -h / 2 + 3.65);
+    bowl.castShadow = true;
+    g.add(bowl);
+    addBox(g, 0.52, 1.15, 1.25, -w / 2 + 0.42, 1.9, -h / 2 + 3.65, mats.ceramic);
+
+    // Vanity on East wall below door arc
+    addBox(g, 1.25, 1.6, 1.55, w / 2 - 0.72, 0.8, -h / 2 + 3.65, mats.woodTeak);
+    addBox(g, 1.3, 0.42, 1.6, w / 2 - 0.72, 2.52, -h / 2 + 3.65, mats.ceramic);
+    addBox(g, 0.08, 2.1, 1.4, w / 2 - 0.14, 4.3, -h / 2 + 3.65, mats.windowGlass, false);
+
+    // Recessed shower wet tray across South end
+    addBox(g, Math.min(2.9, w - 0.7), 0.14, 2.15, 0, 0.07, h / 2 - 1.28, mats.ceramic);
+  }
   return g;
 }
 
@@ -501,15 +529,17 @@ export function buildAcUnit(mats: ResidenceMaterials): THREE.Group {
 }
 
 /**
- * Mandir Unit (NE, 3'-0" x 2'-0")
+ * Mandir Unit (fits 2'-0" N-S alcove; open front faces local +Z -> rotated -Math.PI/2 to face WEST)
  */
 export function buildMandirUnit(mats: ResidenceMaterials): THREE.Group {
   const g = new THREE.Group();
   g.name = 'Mandir_Cabinet';
-  addBox(g, 2.6, 2.2, 1.5, 0, 1.1, 0, mats.woodTeak);
-  addBox(g, 2.4, 2.6, 0.2, 0, 3.5, -0.6, mats.woodDark);
-  addBox(g, 2.6, 0.35, 1.6, 0, 4.95, 0, mats.woodTeak);
-  addBox(g, 0.5, 0.7, 0.5, 0, 2.55, 0, mats.brass);
+  addBox(g, 1.82, 2.2, 1.4, 0, 1.1, 0, mats.woodTeak);
+  addBox(g, 1.78, 2.6, 0.2, 0, 3.5, -0.58, mats.woodDark);
+  addBox(g, 0.14, 2.6, 0.14, -0.78, 3.5, 0.56, mats.woodTeak);
+  addBox(g, 0.14, 2.6, 0.14, 0.78, 3.5, 0.56, mats.woodTeak);
+  addBox(g, 1.86, 0.35, 1.5, 0, 4.95, 0, mats.woodTeak);
+  addBox(g, 0.45, 0.75, 0.45, 0, 2.58, 0.08, mats.brass);
   return g;
 }
 

@@ -119,7 +119,17 @@ export function PresentationAndExport({
     .badge-ok { color:#047857; font-weight:700; }
     .badge-warn { color:#b45309; font-weight:700; }
     .badge-bad { color:#be123c; font-weight:700; }
-    @media print { .tabs { display:none; } .section-card { display:block !important; page-break-after:always; } }
+    @page { size: A4 landscape; margin: 8mm; }
+    @media print {
+      .tabs, header { display:none; }
+      main { padding:0; max-width:none; }
+      .section-card { display:block !important; border:none; padding:0; }
+      .grid-3 { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; break-after:page; }
+      .grid-2 { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+      figure img { max-height:105mm; object-fit:contain; background:#f8fafc; }
+      .svg-box { break-inside:avoid; break-after:page; padding:4px; margin-bottom:0; border:none; }
+      .svg-box svg { max-height:162mm; width:auto; max-width:100%; margin:0 auto; }
+    }
   </style>
 </head>
 <body>
@@ -251,7 +261,7 @@ export function PresentationAndExport({
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-8 space-y-8">
+    <div className="max-w-6xl mx-auto px-6 py-8 space-y-8 print-booklet">
       {/* Control Header (Hidden during PDF print) */}
       <div className="no-print bg-white border border-slate-200 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -304,7 +314,7 @@ export function PresentationAndExport({
       </div>
 
       {/* SHEET 1: 3D Exterior Perspectives */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 print-page-break">
+      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 print-sheet print-sheet-single print-page-break">
         <div className="flex items-baseline justify-between border-b border-slate-200 pb-3">
           <div>
             <h2 className="font-display text-lg font-semibold text-slate-900">
@@ -314,7 +324,7 @@ export function PresentationAndExport({
               NW Corner Plot · Seismic Zone IV · Photorealistic Daylight Lighting (10:30 AM, Bhagalpur)
             </p>
           </div>
-          <span className="font-mono-tabular text-xs text-slate-500">Sheet 01 / 07</span>
+          <span className="font-mono-tabular text-xs text-slate-500">Sheet 01 / 08</span>
         </div>
 
         {!renders ? (
@@ -323,21 +333,21 @@ export function PresentationAndExport({
             Capturing 3D perspectives from interactive WebGL viewport…
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 print-grid-3">
             <figure className="border border-slate-200 rounded-lg overflow-hidden">
-              <img src={renders.nwExterior} alt="NW Corner Exterior View 1" className="w-full h-auto block" />
+              <img src={renders.nwExterior} alt="NW Corner Exterior View 1" className="w-full h-auto block print-render-img" />
               <figcaption className="p-3 text-xs text-slate-600 border-t border-slate-100">
                 <strong className="text-slate-900">View 1 · NW Corner Perspective</strong> — Dual North gates, West tenant &amp; owner entries, Terracotta Jaali tower.
               </figcaption>
             </figure>
             <figure className="border border-slate-200 rounded-lg overflow-hidden">
-              <img src={renders.northFront} alt="North Front Elevation View 2" className="w-full h-auto block" />
+              <img src={renders.northFront} alt="Front Road Elevation View 2" className="w-full h-auto block print-render-img" />
               <figcaption className="p-3 text-xs text-slate-600 border-t border-slate-100">
                 <strong className="text-slate-900">View 2 · North Road (Looking South)</strong> — East 2W/AC Nook on Left, NW Stair Tower + OHT on Right.
               </figcaption>
             </figure>
             <figure className="border border-slate-200 rounded-lg overflow-hidden">
-              <img src={renders.westLane} alt="West Lane Perspective View 3" className="w-full h-auto block" />
+              <img src={renders.westLane} alt="West Lane Perspective View 3" className="w-full h-auto block print-render-img" />
               <figcaption className="p-3 text-xs text-slate-600 border-t border-slate-100">
                 <strong className="text-slate-900">View 3 · 10 ft West Lane (Looking East)</strong> — NW Tower on Left, 1BHK West Balcony &amp; South Studio on Right.
               </figcaption>
@@ -347,35 +357,35 @@ export function PresentationAndExport({
       </section>
 
       {/* SHEET 2: 3D Isometric Cutaways */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 print-page-break">
+      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 print-sheet print-sheet-single print-page-break">
         <div className="flex items-baseline justify-between border-b border-slate-200 pb-3">
           <div>
             <h2 className="font-display text-lg font-semibold text-slate-900">
               2. Floor-by-Floor 3D Cutouts (Ground, First &amp; Terrace)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              To-scale furniture, {selectedCarLabel} + two-wheeler parking, solid privacy wall, roof bar &amp; twin water tanks
+              To-scale furniture, {selectedCarLabel} + two-wheeler parking, West-facing Pooja corner, Living + 2 Bedrooms
             </p>
           </div>
-          <span className="font-mono-tabular text-xs text-slate-500">Page 2 of 7</span>
+          <span className="font-mono-tabular text-xs text-slate-500">Sheet 02 / 08</span>
         </div>
 
         {renders && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 print-grid-3">
             <figure className="border border-slate-200 rounded-lg overflow-hidden">
-              <img src={renders.isoGf} alt="Ground Floor 3D Cutout" className="w-full h-auto block" />
+              <img src={renders.isoGf} alt="Ground Floor 3D Cutout" className="w-full h-auto block print-render-img" />
               <figcaption className="p-3 text-xs text-slate-600 border-t border-slate-100">
-                <strong className="text-slate-900">Ground Floor Cutout</strong> — Parking porch, Pooja space, Living + Dining, Kitchen &amp; 2 Bedrooms.
+                <strong className="text-slate-900">Ground Floor Cutout</strong> — Parking porch, West-facing Pooja space, Living + Dining, Kitchen &amp; 2 Bedrooms.
               </figcaption>
             </figure>
             <figure className="border border-slate-200 rounded-lg overflow-hidden">
-              <img src={renders.isoFf} alt="First Floor 3D Cutout" className="w-full h-auto block" />
+              <img src={renders.isoFf} alt="First Floor 3D Cutout" className="w-full h-auto block print-render-img" />
               <figcaption className="p-3 text-xs text-slate-600 border-t border-slate-100">
                 <strong className="text-slate-900">First Floor Cutout</strong> — Guest Suite + North Balcony, Solid Wall, Store Room, 1BHK West Balcony.
               </figcaption>
             </figure>
             <figure className="border border-slate-200 rounded-lg overflow-hidden">
-              <img src={renders.isoTf} alt="Terrace Floor 3D Cutout" className="w-full h-auto block" />
+              <img src={renders.isoTf} alt="Terrace Floor 3D Cutout" className="w-full h-auto block print-render-img" />
               <figcaption className="p-3 text-xs text-slate-600 border-t border-slate-100">
                 <strong className="text-slate-900">Terrace Floor Cutout</strong> — Open North Terrace, 3′×3′ Skylight, South Studio &amp; Covered Roof Bar.
               </figcaption>
@@ -384,68 +394,89 @@ export function PresentationAndExport({
         )}
       </section>
 
-      {/* SHEET 3 & 4: To-Scale 2D Floor Plans */}
+      {/* SHEETS 3–5: To-Scale 2D Floor Plans (Each scaled to 1 A4 Landscape page) */}
       {GEOMETRY_REV_G.floors.map((fl, idx) => (
         <section
           key={fl.key}
-          className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 print-page-break"
+          className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 print-sheet print-sheet-single print-page-break"
         >
           <div className="flex items-baseline justify-between border-b border-slate-200 pb-2">
             <div className="text-sm font-semibold text-slate-900">
-              {3 + idx}. {fl.label} Plan — Room Sizes (Length × Width) Inside 25′×40′ Plot
+              {3 + idx}. {fl.label} Plan — Room Sizes (L × B), Door Swings &amp; RCC Pillars Inside 25′×40′ Plot
             </div>
-            <span className="font-mono-tabular text-xs text-slate-500">Page {3 + idx} of 7</span>
+            <span className="font-mono-tabular text-xs text-slate-500">Sheet 0{3 + idx} / 08</span>
           </div>
-          <FloorPlanSvg
-            floor={fl}
-            carOption={carOption}
-            svgRef={fl.key === 'gf' ? gfSvgRef : fl.key === 'ff' ? ffSvgRef : tfSvgRef}
-          />
+          <div className="print-svg-plan">
+            <FloorPlanSvg
+              floor={fl}
+              showColumns
+              carOption={carOption}
+              svgRef={fl.key === 'gf' ? gfSvgRef : fl.key === 'ff' ? ffSvgRef : tfSvgRef}
+            />
+          </div>
         </section>
       ))}
 
-      {/* SHEET 6: Fixed North & West Elevations + Sections */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-6 print-page-break">
+      {/* SHEET 6: Front (North) & Side (West) Elevations */}
+      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 print-sheet print-sheet-single print-page-break">
         <div className="flex items-baseline justify-between border-b border-slate-200 pb-3">
           <div>
             <h2 className="font-display text-lg font-semibold text-slate-900">
-              6. Front &amp; Side Exterior Views + Side Cross-Cuts
+              6. Front (North) &amp; Side (West) Exterior Elevations
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Corrected orientation: Front view shows the Stair Tower on the Right; Side view shows it on the Left
+              Includes P1–P4 &amp; R1–R4 RCC pillar structural grid, chajja overhangs, terracotta jaali &amp; OHT screen
             </p>
           </div>
-          <span className="font-mono-tabular text-xs text-slate-500">Page 6 of 7</span>
+          <span className="font-mono-tabular text-xs text-slate-500">Sheet 06 / 08</span>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="border border-slate-200 rounded-lg p-3">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 print-grid-2">
+          <div className="border border-slate-200 rounded-lg p-3 print-svg-pair">
             <NorthElevationSvg svgRef={elevNSvgRef} carOption={carOption} />
           </div>
-          <div className="border border-slate-200 rounded-lg p-3">
+          <div className="border border-slate-200 rounded-lg p-3 print-svg-pair">
             <WestElevationSvg svgRef={elevWSvgRef} />
           </div>
-          <div className="border border-slate-200 rounded-lg p-3">
+        </div>
+      </section>
+
+      {/* SHEET 7: Structural Cross-Cuts A–A & B–B */}
+      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 print-sheet print-sheet-single print-page-break">
+        <div className="flex items-baseline justify-between border-b border-slate-200 pb-3">
+          <div>
+            <h2 className="font-display text-lg font-semibold text-slate-900">
+              7. Structural Cross-Cuts (Section A–A &amp; Section B–B)
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Shows 10′-0″ floor-to-floor levels, 2-flight dog-leg staircase, RCC columns, and footing pads
+            </p>
+          </div>
+          <span className="font-mono-tabular text-xs text-slate-500">Sheet 07 / 08</span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 print-grid-2">
+          <div className="border border-slate-200 rounded-lg p-3 print-svg-pair">
             <SectionAASvg svgRef={secAASvgRef} />
           </div>
-          <div className="border border-slate-200 rounded-lg p-3">
+          <div className="border border-slate-200 rounded-lg p-3 print-svg-pair">
             <SectionBBSvg svgRef={secBBSvgRef} carOption={carOption} />
           </div>
         </div>
       </section>
 
-      {/* SHEET 7: Vastu Compliance + Validation Table */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
+      {/* SHEET 8: Vastu Compliance Matrix (no trailing page break -> zero trailing blank page) */}
+      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 print-sheet">
         <div className="flex items-baseline justify-between border-b border-slate-200 pb-3">
           <div>
             <h2 className="font-display text-lg font-semibold text-slate-900">
-              7. Vastu Shastra Compliance Matrix &amp; Geometry Validation (V1–V12)
+              8. Vastu Shastra Compliance Matrix (VS-01 to VS-11)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Vastu Summary: {vastuSummary.compliant} Compliant · {vastuSummary.advisory} Advisory · {vastuSummary.nonCompliant} Non-Compliant
             </p>
           </div>
-          <span className="font-mono-tabular text-xs text-slate-500">Sheet 07 / 07</span>
+          <span className="font-mono-tabular text-xs text-slate-500">Sheet 08 / 08</span>
         </div>
 
         <div className="overflow-x-auto">
