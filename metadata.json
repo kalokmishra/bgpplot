@@ -1,0 +1,6 @@
+{
+  "name": "Bhagalpur 25x40 NW Corner Residence (Rev G)",
+  "description": "Interactive 3D architectural model, photorealistic render studio, 2D floor plans & sections, validation suite, and model report for the Bhagalpur 25'x40' NW Corner Residence (Rev G).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

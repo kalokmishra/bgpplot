@@ -1,0 +1,1219 @@
+import * as THREE from 'three';
+import { GEOMETRY_REV_G, ROOM_TINTS, RoomSpec } from '../data/geometry_rev_g';
+import {
+  FloorKey,
+  WalkthroughFilterState,
+  roomMatchesZoneFocus,
+} from '../engine/walkthroughPaths';
+import {
+  buildAcUnit,
+  buildActivaScooter,
+  buildBathFixtures,
+  buildBedGroup,
+  buildBrezzaCar,
+  buildBulletMotorcycle,
+  buildDiningGroup,
+  buildKitchenCounter,
+  buildLoungePair,
+  buildMandirUnit,
+  buildPlanter,
+  buildRoadsideTree,
+  buildSofaGroup,
+  buildTvConsole,
+  buildWardrobe,
+  buildWashingMachine,
+} from './furniture';
+import { ResidenceMaterials } from './materials';
+
+export type CutawayMode = 'none' | 'gf' | 'ff' | 'tf';
+
+export interface ResidenceSceneHandles {
+  root: THREE.Group;
+  floors: {
+    gf: THREE.Group;
+    ff: THREE.Group;
+    tf: THREE.Group;
+    roof: THREE.Group;
+  };
+  roomProxies: THREE.Mesh[];
+  todoStructureGroup: THREE.Group;
+  contextNeighboursGroup: THREE.Group;
+  setExplodedFactor: (factor: number) => void;
+  setCutawayMode: (mode: CutawayMode) => void;
+  setWalkthroughFilters: (floor: FloorKey | null, filters: WalkthroughFilterState | null) => void;
+  dispose: () => void;
+}
+
+/**
+ * Maps Spec coordinates (x east, y south, z up) to Three.js (X=x, Y=z, Z=y)
+ */
+function addSpecBox(
+  parent: THREE.Object3D,
+  x0: number,
+  y0: number,
+  z0: number,
+  w_x: number,
+  d_y: number,
+  h_z: number,
+  mat: THREE.Material,
+  name: string,
+  castShadow = true,
+  receiveShadow = true,
+): THREE.Mesh {
+  const geo = new THREE.BoxGeometry(w_x, h_z, d_y);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = name;
+  mesh.position.set(x0 + w_x / 2, z0 + h_z / 2, y0 + d_y / 2);
+  mesh.castShadow = castShadow;
+  mesh.receiveShadow = receiveShadow;
+  parent.add(mesh);
+  return mesh;
+}
+
+/**
+ * Builds an extruded wall segment along X or Y with optional rectangular door/window openings
+ */
+function buildWallWithOpenings(
+  parent: THREE.Object3D,
+  orientation: 'north_south_face' | 'east_west_face',
+  fixedCoord: number,
+  startCoord: number,
+  endCoord: number,
+  zBottom: number,
+  height: number,
+  thickness: number,
+  mat: THREE.Material,
+  openings: { from: number; to: number; zMin: number; zMax: number }[],
+  name: string,
+) {
+  const span = endCoord - startCoord;
+  if (span <= 0.01 || height <= 0.01) return;
+
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(span, 0);
+  shape.lineTo(span, height);
+  shape.lineTo(0, height);
+  shape.closePath();
+
+  for (const op of openings) {
+    const a = Math.max(0.05, op.from - startCoord);
+    const b = Math.min(span - 0.05, op.to - startCoord);
+    const zb = Math.max(0.0, op.zMin - zBottom);
+    const zt = Math.min(height - 0.05, op.zMax - zBottom);
+    if (b > a + 0.05 && zt > zb + 0.05) {
+      const hole = new THREE.Path();
+      hole.moveTo(a, zb);
+      hole.lineTo(b, zb);
+      hole.lineTo(b, zt);
+      hole.lineTo(a, zt);
+      hole.closePath();
+      shape.holes.push(hole);
+    }
+  }
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thickness,
+    bevelEnabled: false,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = name;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+
+  if (orientation === 'north_south_face') {
+    mesh.position.set(startCoord, zBottom, fixedCoord - thickness / 2);
+  } else {
+    mesh.rotation.y = -Math.PI / 2;
+    mesh.position.set(fixedCoord + thickness / 2, zBottom, startCoord);
+  }
+  parent.add(mesh);
+}
+
+function addWindowAssembly(
+  parent: THREE.Object3D,
+  orientation: 'north_south_face' | 'east_west_face',
+  fixedCoord: number,
+  from: number,
+  to: number,
+  zMin: number,
+  zMax: number,
+  mats: ResidenceMaterials,
+  name: string,
+  hasChajja: boolean,
+  isSlidingDoor = false,
+) {
+  const w = to - from;
+  const h = zMax - zMin;
+  const mid = (from + to) / 2;
+  const zMid = (zMin + zMax) / 2;
+  const grp = new THREE.Group();
+  grp.name = name;
+
+  const frameT = 0.14;
+  const frameD = 0.25;
+
+  if (orientation === 'north_south_face') {
+    addSpecBox(grp, from, fixedCoord - frameD / 2, zMax - frameT, w, frameD, frameT, mats.windowFrame, `${name}_Top`);
+    addSpecBox(grp, from, fixedCoord - frameD / 2, zMin, w, frameD, frameT, mats.windowFrame, `${name}_Bot`);
+    addSpecBox(grp, from, fixedCoord - frameD / 2, zMin, frameT, frameD, h, mats.windowFrame, `${name}_L`);
+    addSpecBox(grp, to - frameT, fixedCoord - frameD / 2, zMin, frameT, frameD, h, mats.windowFrame, `${name}_R`);
+    addSpecBox(grp, mid - frameT / 2, fixedCoord - frameD / 2, zMin, frameT, frameD, h, mats.windowFrame, `${name}_Mid`);
+    addSpecBox(grp, from + frameT, fixedCoord - 0.03, zMin + frameT, w - 2 * frameT, 0.06, h - 2 * frameT, mats.windowGlass, `${name}_Glass`, false, false);
+    if (hasChajja) {
+      addSpecBox(grp, from - 0.3, fixedCoord - 2.0, zMax, w + 0.6, 2.0, 0.5, mats.chajja, `${name}_Chajja`);
+    }
+  } else {
+    addSpecBox(grp, fixedCoord - frameD / 2, from, zMax - frameT, frameD, w, frameT, mats.windowFrame, `${name}_Top`);
+    addSpecBox(grp, fixedCoord - frameD / 2, from, zMin, frameD, w, frameT, mats.windowFrame, `${name}_Bot`);
+    addSpecBox(grp, fixedCoord - frameD / 2, from, zMin, frameD, frameT, h, mats.windowFrame, `${name}_N`);
+    addSpecBox(grp, fixedCoord - frameD / 2, to - frameT, zMin, frameD, frameT, h, mats.windowFrame, `${name}_S`);
+    addSpecBox(grp, fixedCoord - frameD / 2, mid - frameT / 2, zMin, frameD, frameT, h, mats.windowFrame, `${name}_Mid`);
+    addSpecBox(grp, fixedCoord - 0.03, from + frameT, zMin + frameT, 0.06, w - 2 * frameT, h - 2 * frameT, mats.windowGlass, `${name}_Glass`, false, false);
+    if (hasChajja) {
+      addSpecBox(grp, fixedCoord - 2.0, from - 0.3, zMax, 2.0, w + 0.6, 0.5, mats.chajja, `${name}_Chajja`);
+    }
+  }
+
+  if (isSlidingDoor) {
+    if (orientation === 'north_south_face') {
+      addSpecBox(grp, mid + 0.25, fixedCoord - 0.16, zMid - 0.4, 0.08, 0.32, 0.9, mats.chrome, `${name}_Handle`);
+    } else {
+      addSpecBox(grp, fixedCoord - 0.16, mid + 0.25, zMid - 0.4, 0.32, 0.08, 0.9, mats.chrome, `${name}_Handle`);
+    }
+  }
+
+  parent.add(grp);
+}
+
+function addDoorPanel(
+  parent: THREE.Object3D,
+  orientation: 'north_south_face' | 'east_west_face',
+  fixedCoord: number,
+  from: number,
+  to: number,
+  zBottom: number,
+  height: number,
+  mats: ResidenceMaterials,
+  name: string,
+  isTeak = false,
+) {
+  const w = to - from;
+  const grp = new THREE.Group();
+  grp.name = name;
+  const mat = isTeak ? mats.woodTeak : mats.woodDark;
+  if (orientation === 'north_south_face') {
+    addSpecBox(grp, from, fixedCoord - 0.2, zBottom, 0.15, 0.4, height, mats.windowFrame, `${name}_FrameL`);
+    addSpecBox(grp, to - 0.15, fixedCoord - 0.2, zBottom, 0.15, 0.4, height, mats.windowFrame, `${name}_FrameR`);
+    addSpecBox(grp, from + 0.15, fixedCoord - 0.08, zBottom, w - 0.3, 0.16, height - 0.15, mat, `${name}_Leaf`);
+    addSpecBox(grp, to - 0.45, fixedCoord - 0.14, zBottom + 3.2, 0.15, 0.28, 0.45, mats.brass, `${name}_Handle`);
+  } else {
+    addSpecBox(grp, fixedCoord - 0.2, from, zBottom, 0.4, 0.15, height, mats.windowFrame, `${name}_FrameN`);
+    addSpecBox(grp, fixedCoord - 0.2, to - 0.15, zBottom, 0.4, 0.15, height, mats.windowFrame, `${name}_FrameS`);
+    addSpecBox(grp, fixedCoord - 0.08, from + 0.15, zBottom, 0.16, w - 0.3, height - 0.15, mat, `${name}_Leaf`);
+    addSpecBox(grp, fixedCoord - 0.14, to - 0.45, zBottom + 3.2, 0.28, 0.15, 0.45, mats.brass, `${name}_Handle`);
+  }
+  parent.add(grp);
+}
+
+/**
+ * Dog-leg staircase inside x ∈ [0, 7], y ∈ [0, 14.75]
+ * 2 flights of 9 risers each (6⅔" riser, 10" tread, 3'-6" clear flights, open well, rails both sides)
+ */
+function buildStairFlightSet(
+  parent: THREE.Object3D,
+  zBase: number,
+  mats: ResidenceMaterials,
+  name: string,
+) {
+  const g = new THREE.Group();
+  g.name = name;
+  const riser = GEOMETRY_REV_G.stair.riser_ft;
+  const tread = GEOMETRY_REV_G.stair.tread_ft;
+  const risersPerFlight = GEOMETRY_REV_G.stair.risers_per_flight;
+  const flightW = 3.35;
+
+  const midZ = zBase + risersPerFlight * riser;
+  addSpecBox(g, 0.38, 0.38, midZ - 0.45, 6.24, 3.12, 0.45, mats.floorLiving, `${name}_MidLanding`);
+
+  for (let i = 0; i < risersPerFlight; i++) {
+    const stepY = 11.0 - (i + 1) * tread;
+    const stepZ = zBase + i * riser;
+    addSpecBox(g, 0.38, stepY, stepZ, flightW - 0.3, tread + 0.04, riser, mats.floorLiving, `${name}_F1_Step_${i + 1}`);
+  }
+
+  for (let i = 0; i < risersPerFlight; i++) {
+    const stepY = 3.5 + i * tread;
+    const stepZ = midZ + i * riser;
+    addSpecBox(g, 3.55, stepY, stepZ, flightW - 0.25, tread + 0.04, riser, mats.floorLiving, `${name}_F2_Step_${i + 1}`);
+  }
+
+  const railMat = mats.windowFrame;
+  const buildRail = (rx: number, yStart: number, yEnd: number, zStart: number, zEnd: number) => {
+    const pts = [new THREE.Vector3(rx, zStart + 2.8, yStart), new THREE.Vector3(rx, zEnd + 2.8, yEnd)];
+    const curve = new THREE.LineCurve3(pts[0], pts[1]);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 8, 0.06, 8, false), railMat);
+    g.add(tube);
+    for (let k = 0; k <= 3; k++) {
+      const t = k / 3;
+      const py = THREE.MathUtils.lerp(yStart, yEnd, t);
+      const pz = THREE.MathUtils.lerp(zStart, zEnd, t);
+      addSpecBox(g, rx - 0.04, py - 0.04, pz, 0.08, 0.08, 2.8, railMat, `${name}_Baluster`);
+    }
+  };
+  buildRail(0.5, 11.0, 3.5, zBase, midZ);
+  buildRail(3.38, 11.0, 3.5, zBase, midZ);
+  buildRail(3.62, 3.5, 11.0, midZ, zBase + 10);
+  buildRail(6.5, 3.5, 11.0, midZ, zBase + 10);
+
+  parent.add(g);
+}
+
+/**
+ * Circular-Cutout Terracotta Jaali Panel Builder (0.9 ft pitch, 0.24 ft radius)
+ */
+function buildJaaliGeometry(width: number, height: number, pitch = 0.9, radius = 0.24): THREE.ExtrudeGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(width, 0);
+  shape.lineTo(width, height);
+  shape.lineTo(0, height);
+  shape.closePath();
+
+  const cols = Math.floor((width - 0.4) / pitch);
+  const rows = Math.floor((height - 0.6) / pitch);
+  const startX = (width - (cols - 1) * pitch) / 2;
+  const startY = (height - (rows - 1) * pitch) / 2;
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cx = startX + c * pitch;
+      const cy = startY + r * pitch;
+      const hole = new THREE.Path();
+      hole.absarc(cx, cy, radius, 0, Math.PI * 2, true);
+      shape.holes.push(hole);
+    }
+  }
+
+  return new THREE.ExtrudeGeometry(shape, {
+    depth: 0.35,
+    bevelEnabled: true,
+    bevelThickness: 0.03,
+    bevelSize: 0.02,
+    bevelSegments: 2,
+    curveSegments: 14,
+  });
+}
+
+function buildTerracottaJaaliPanels(mats: ResidenceMaterials): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'Jaali';
+
+  // 1. North Face Terracotta Jaali (x = 1.2..5.8, 4.6 ft wide x 14 ft high, z = 12.5..26.5)
+  const northGeo = buildJaaliGeometry(4.6, 14.0);
+  const northPanel = new THREE.Mesh(northGeo, mats.terracotta);
+  northPanel.name = 'Terracotta_Jaali_North';
+  northPanel.position.set(1.2, 12.5, -0.02);
+  northPanel.castShadow = true;
+  northPanel.receiveShadow = true;
+  g.add(northPanel);
+  addSpecBox(g, 1.25, 0.52, 12.6, 4.5, 0.1, 13.8, mats.windowGlass, 'Jaali_North_Glass', false, false);
+
+  // 2. West Face Terracotta Jaali on NW Stair Tower (y = 2.0..6.6, 4.6 ft wide x 14 ft high, z = 12.5..26.5)
+  const westGeo = buildJaaliGeometry(4.6, 14.0);
+  const westPanel = new THREE.Mesh(westGeo, mats.terracotta);
+  westPanel.name = 'Terracotta_Jaali_West';
+  westPanel.rotation.y = -Math.PI / 2;
+  westPanel.position.set(0.32, 12.5, 2.0);
+  westPanel.castShadow = true;
+  westPanel.receiveShadow = true;
+  g.add(westPanel);
+  addSpecBox(g, 0.52, 2.05, 12.6, 0.1, 4.5, 13.8, mats.windowGlass, 'Jaali_West_Glass', false, false);
+
+  return g;
+}
+
+export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHandles {
+  const root = new THREE.Group();
+  root.name = 'RESIDENCE';
+
+  const roomProxies: THREE.Mesh[] = [];
+
+  // =========================================================================
+  // 1. SITE
+  // =========================================================================
+  const siteGroup = new THREE.Group();
+  siteGroup.name = 'SITE';
+  root.add(siteGroup);
+
+  const groundMesh = addSpecBox(siteGroup, -120, -120, -0.6, 260, 280, 0.6, mats.groundEarth, 'Ground_NGL', false, true);
+  groundMesh.receiveShadow = true;
+
+  const plotPts = [
+    new THREE.Vector3(0, 0.04, 0),
+    new THREE.Vector3(25, 0.04, 0),
+    new THREE.Vector3(25, 0.04, 40),
+    new THREE.Vector3(0, 0.04, 40),
+    new THREE.Vector3(0, 0.04, 0),
+  ];
+  const plotGeo = new THREE.BufferGeometry().setFromPoints(plotPts);
+  const plotLine = new THREE.Line(plotGeo, new THREE.LineBasicMaterial({ color: 0x0f172a }));
+  plotLine.name = 'Plot_Boundary';
+  siteGroup.add(plotLine);
+
+  addSpecBox(siteGroup, -35, -14, -0.08, 100, 14, 0.12, mats.roadAsphalt, 'Road_North', false, true);
+  for (let rx = -28; rx <= 56; rx += 6) {
+    addSpecBox(siteGroup, rx, -7.2, 0.05, 3.0, 0.25, 0.02, mats.ceramic, 'Road_North_Stripe', false, false);
+  }
+  addSpecBox(siteGroup, -10, 0, -0.05, 10, 65, 0.1, mats.westLanePaver, 'Lane_West', false, true);
+
+  addSpecBox(siteGroup, 25.02, 0, 0, 0.6, 40, 26, mats.neighbourWall, 'Neighbour_East_Wall', true, true);
+  addSpecBox(siteGroup, 0, 40.02, 0, 25.6, 0.6, 26, mats.neighbourWall, 'Neighbour_South_Wall', true, true);
+
+  const contextNeighboursGroup = new THREE.Group();
+  contextNeighboursGroup.name = 'Context_Neighbours_ASSUMED';
+  addSpecBox(contextNeighboursGroup, -38, 0, 0, 28, 42, 31, mats.neighbourContext, 'West_Neighbour_Context_ASSUMED', true, true);
+  addSpecBox(contextNeighboursGroup, 25.6, 0, 0, 25, 40, 26, mats.neighbourContext, 'East_Neighbour_Mass_ASSUMED', false, true);
+  siteGroup.add(contextNeighboursGroup);
+
+  // =========================================================================
+  // FLOOR GROUPS
+  // =========================================================================
+  const gfGroup = new THREE.Group();
+  gfGroup.name = 'GROUND_FLOOR';
+  const ffGroup = new THREE.Group();
+  ffGroup.name = 'FIRST_FLOOR';
+  const tfGroup = new THREE.Group();
+  tfGroup.name = 'TERRACE';
+  const roofGroup = new THREE.Group();
+  roofGroup.name = 'ROOF_AND_TANKS';
+  const facadeGroup = new THREE.Group();
+  facadeGroup.name = 'FACADE';
+  const landscapeGroup = new THREE.Group();
+  landscapeGroup.name = 'LANDSCAPE';
+
+  root.add(gfGroup, ffGroup, tfGroup, roofGroup, facadeGroup, landscapeGroup);
+
+  // Track roof slabs & studio roof inside Terrace so Cutaway / Walkthrough modes can toggle cleanly
+  const tfStudioRoofParts: THREE.Object3D[] = [];
+  const floorTileMeshes: Record<FloorKey, THREE.Mesh[]> = { gf: [], ff: [], tf: [] };
+
+  const buildFloorRoomsGroup = (
+    floorKey: 'gf' | 'ff' | 'tf',
+    parent: THREE.Group,
+    zFloor: number,
+  ) => {
+    const roomsGroup = new THREE.Group();
+    roomsGroup.name = 'Rooms';
+    parent.add(roomsGroup);
+
+    const floorData = GEOMETRY_REV_G.floors.find((f) => f.key === floorKey)!;
+    for (const room of floorData.rooms) {
+      const rGrp = new THREE.Group();
+      rGrp.name = room.id;
+      roomsGroup.add(rGrp);
+
+      let floorMat: THREE.Material = mats.floorLiving;
+      if (room.kind === 'wet') floorMat = mats.floorWet;
+      else if (room.kind === 'car') floorMat = mats.floorCar;
+      else if (room.kind === 'open' || room.kind === 'bal') floorMat = mats.floorTerrace;
+      else if (room.kind === 'residual') floorMat = mats.groundEarth;
+
+      if (room.kind !== 'vent' && room.kind !== 'residual') {
+        const fMesh = addSpecBox(
+          rGrp,
+          room.x_ft + 0.05,
+          room.y_ft + 0.05,
+          zFloor + 0.01,
+          Math.max(0.1, room.w_ft - 0.1),
+          Math.max(0.1, room.h_ft - 0.1),
+          0.04,
+          floorMat,
+          `${room.id}_finish`,
+          false,
+          true,
+        );
+        fMesh.userData.roomSpec = room;
+        fMesh.userData.floorLabel = floorData.label;
+        fMesh.userData.defaultMat = floorMat;
+        floorTileMeshes[floorKey].push(fMesh);
+      }
+
+      const proxyH = room.kind === 'residual' ? 0.3 : Math.max(2.0, room.wall_height_ft);
+      const proxyGeo = new THREE.BoxGeometry(room.w_ft, proxyH, room.h_ft);
+      const proxyMat = new THREE.MeshBasicMaterial({
+        color: 0x0284c7,
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false,
+      });
+      const proxy = new THREE.Mesh(proxyGeo, proxyMat);
+      proxy.name = `${room.id}_proxy`;
+      proxy.position.set(room.x_ft + room.w_ft / 2, zFloor + proxyH / 2, room.y_ft + room.h_ft / 2);
+      proxy.layers.set(1);
+      proxy.userData.roomSpec = room;
+      proxy.userData.floorLabel = floorData.label;
+      proxy.userData.floorKey = floorKey;
+      rGrp.add(proxy);
+      roomProxies.push(proxy);
+    }
+  };
+
+  const addPartitionWallsFromRooms = (
+    parent: THREE.Group,
+    rooms: RoomSpec[],
+    zFloor: number,
+    skipWallCheck?: (r: RoomSpec) => boolean,
+  ) => {
+    const tInt = GEOMETRY_REV_G.wall_thickness_ft.internal;
+    for (const r of rooms) {
+      if (r.kind === 'residual' || r.wall_height_ft <= 0 || r.kind === 'open' || r.kind === 'bal') continue;
+      if (skipWallCheck && skipWallCheck(r)) continue;
+      const h = r.wall_height_ft;
+      if (r.x_ft > 0.1 && r.x_ft < 24.9 && r.kind !== 'car') {
+        addSpecBox(parent, r.x_ft - tInt / 2, r.y_ft, zFloor, tInt, r.h_ft, h, mats.intWall, `wall_${r.id}_W`);
+      }
+      if (r.y_ft > 0.1 && r.y_ft < 39.9 && r.kind !== 'car') {
+        addSpecBox(parent, r.x_ft, r.y_ft - tInt / 2, zFloor, r.w_ft, tInt, h, mats.intWall, `wall_${r.id}_N`);
+      }
+    }
+  };
+
+  // =========================================================================
+  // 2. GROUND FLOOR
+  // =========================================================================
+  const zGF = GEOMETRY_REV_G.levels_ft.plinth_top;
+  const tExt = GEOMETRY_REV_G.wall_thickness_ft.external;
+  const tInt = GEOMETRY_REV_G.wall_thickness_ft.internal;
+
+  const gfSlabs = new THREE.Group();
+  gfSlabs.name = 'Slabs';
+  const gfWalls = new THREE.Group();
+  gfWalls.name = 'Walls';
+  const gfOpenings = new THREE.Group();
+  gfOpenings.name = 'Openings';
+  const gfFurn = new THREE.Group();
+  gfFurn.name = 'Furniture';
+  gfGroup.add(gfSlabs, gfWalls, gfOpenings, gfFurn);
+
+  addSpecBox(gfSlabs, 0, 0, 2.0, 25, 40, 0.5, mats.floorLiving, 'GF_Plinth_Slab');
+
+  const plinthGroup = new THREE.Group();
+  plinthGroup.name = 'Plinth';
+  facadeGroup.add(plinthGroup);
+  addSpecBox(plinthGroup, 0, 0, 0, 7.2, 0.75, 2.5, mats.plinthStone, 'Plinth_North_Stair');
+  addSpecBox(plinthGroup, 17.6, 0, 0, 1.4, 0.75, 2.5, mats.plinthStone, 'Plinth_North_Pier');
+  addSpecBox(plinthGroup, 24.5, 0, 0, 0.5, 0.75, 2.5, mats.plinthStone, 'Plinth_North_NE');
+  addSpecBox(plinthGroup, 0, 0.75, 0, 0.75, 11.0, 2.5, mats.plinthStone, 'Plinth_West_N');
+  addSpecBox(plinthGroup, 0, 14.75, 0, 0.75, 25.25, 2.5, mats.plinthStone, 'Plinth_West_S');
+  addSpecBox(plinthGroup, 24.25, 0.75, 0, 0.75, 39.25, 2.5, mats.plinthStone, 'Plinth_East');
+  addSpecBox(plinthGroup, 0.75, 39.25, 0, 23.5, 0.75, 2.5, mats.plinthStone, 'Plinth_South');
+  // Entry steps for West Tenant Gate (y=11.75..14.75) & Owner West Entry (y=16.75..19.5)
+  for (let s = 0; s < 4; s++) {
+    addSpecBox(plinthGroup, -0.6 * (4 - s), 11.75, 0, 0.6, 3.0, 0.625 * (s + 1), mats.plinthStone, `West_Tenant_Step_${s + 1}`);
+    addSpecBox(plinthGroup, -0.6 * (4 - s), 16.75, 0, 0.6, 2.8, 0.625 * (s + 1), mats.plinthStone, `West_Owner_Step_${s + 1}`);
+  }
+  addSpecBox(plinthGroup, 7.2, -3.5, 0, 10.6, 3.5, 0.25, mats.floorCar, 'Car_Apron_Ramp');
+
+  // GF External Walls
+  buildWallWithOpenings(gfWalls, 'east_west_face', 25 - tExt / 2, 0, 40, zGF, 9.5, tExt, mats.extWall, [], 'GF_Wall_East_Blank');
+  buildWallWithOpenings(gfWalls, 'north_south_face', 40 - tExt / 2, 0, 25, zGF, 9.5, tExt, mats.extWall, [], 'GF_Wall_South_Blank');
+  buildWallWithOpenings(gfWalls, 'north_south_face', tExt / 2, 0, 25, zGF, 9.5, tExt, mats.extWall, [
+    { from: 1.8, to: 5.2, zMin: zGF + 1.5, zMax: zGF + 6.5 }, // Stair tower GF north window under 24" chajja
+    { from: 7.4, to: 17.6, zMin: zGF, zMax: zGF + 8.5 },
+    { from: 19.0, to: 24.5, zMin: zGF, zMax: zGF + 8.5 },
+  ], 'GF_Wall_North');
+  // West wall: West Tenant Stair Gate (y=11.75..14.75), Owner West Entry (y=16.75..19.75), Living W1 (y=20.5..25.5), Master W2 (y=28.5..32.5)
+  buildWallWithOpenings(gfWalls, 'east_west_face', tExt / 2, 0, 40, zGF, 9.5, tExt, mats.extWall, [
+    { from: 11.75, to: 14.75, zMin: zGF, zMax: zGF + 7.2 },
+    { from: 16.75, to: 19.75, zMin: zGF, zMax: zGF + 7.0 },
+    { from: 20.5, to: 25.5, zMin: zGF + 3.0, zMax: zGF + 7.5 },
+    { from: 28.5, to: 32.5, zMin: zGF + 6.5, zMax: zGF + 9.0 },
+  ], 'GF_Wall_West');
+
+  addPartitionWallsFromRooms(gfWalls, GEOMETRY_REV_G.floors[0].rooms, zGF);
+  buildWallWithOpenings(gfWalls, 'north_south_face', 14.75, 7.0, 18.25, zGF, 9.5, tInt, mats.intWall, [
+    { from: 7.25, to: 10.25, zMin: zGF, zMax: zGF + 7.0 },
+  ], 'GF_Wall_Entry_North');
+
+  addWindowAssembly(gfOpenings, 'north_south_face', tExt / 2, 1.8, 5.2, zGF + 1.5, zGF + 6.5, mats, 'GF_W_Stair_North', true);
+  addDoorPanel(gfOpenings, 'north_south_face', 14.75, 7.25, 10.25, zGF, 7.0, mats, 'GF_Door_Main_North', true);
+  addDoorPanel(gfOpenings, 'east_west_face', tExt / 2, 16.75, 19.75, zGF, 7.0, mats, 'GF_Door_Owner_West', true);
+  addWindowAssembly(gfOpenings, 'east_west_face', tExt / 2, 20.5, 25.5, zGF + 3.0, zGF + 7.5, mats, 'GF_W1_Living', true);
+  addWindowAssembly(gfOpenings, 'east_west_face', tExt / 2, 28.5, 32.5, zGF + 6.5, zGF + 9.0, mats, 'GF_W2_Master', true);
+
+  buildFloorRoomsGroup('gf', gfGroup, zGF);
+  buildStairFlightSet(gfGroup, zGF, mats, 'GF_Stair_Flights');
+
+  // GF Furniture
+  const brezza = buildBrezzaCar(mats);
+  brezza.position.set(12.6, zGF + 0.05, 7.4);
+  gfFurn.add(brezza);
+  const bullet = buildBulletMotorcycle(mats);
+  bullet.position.set(20.8, zGF + 0.05, 3.9);
+  gfFurn.add(bullet);
+  const activa = buildActivaScooter(mats);
+  activa.position.set(23.2, zGF + 0.05, 3.9);
+  gfFurn.add(activa);
+
+  const gfSofa = buildSofaGroup(mats, 'g_liv_sofa', true);
+  gfSofa.position.set(4.3, zGF + 0.05, 20.2);
+  gfFurn.add(gfSofa);
+  const gfTv = buildTvConsole(mats, 4.2, 'g_liv_tv');
+  gfTv.position.set(4.3, zGF + 0.05, 17.5);
+  gfFurn.add(gfTv);
+
+  const gfDining = buildDiningGroup(mats, 'g_liv_dining');
+  gfDining.position.set(10.8, zGF + 0.05, 21.8);
+  gfFurn.add(gfDining);
+
+  const gfMandir = buildMandirUnit(mats);
+  gfMandir.position.set(11.75, zGF + 0.05, 15.6);
+  gfFurn.add(gfMandir);
+
+  const gfBed1 = buildBedGroup(mats, false, 'g_bed1_queen');
+  gfBed1.position.set(21.2, zGF + 0.05, 18.8);
+  gfBed1.rotation.y = Math.PI / 2;
+  gfFurn.add(gfBed1);
+  const gfBed1Wardrobe = buildWardrobe(mats, 5.5, 'g_bed1_wardrobe');
+  gfBed1Wardrobe.position.set(20.5, zGF + 0.05, 22.3);
+  gfBed1Wardrobe.rotation.y = Math.PI;
+  gfFurn.add(gfBed1Wardrobe);
+
+  const gfMasterBed = buildBedGroup(mats, true, 'g_master_king');
+  gfMasterBed.position.set(5.6, zGF + 0.05, 33.4);
+  gfMasterBed.rotation.y = Math.PI;
+  gfFurn.add(gfMasterBed);
+  const gfMasterWardrobe = buildWardrobe(mats, 6.0, 'g_master_wardrobe');
+  gfMasterWardrobe.position.set(4.0, zGF + 0.05, 27.6);
+  gfFurn.add(gfMasterWardrobe);
+
+  const gfKitchen = buildKitchenCounter(mats, 7.25, 11.0, 'g_kit_counter', true);
+  gfKitchen.position.set(15.5 + 3.625, zGF + 0.05, 26.375 + 5.5);
+  gfFurn.add(gfKitchen);
+
+  const gfBath1 = buildBathFixtures(mats, 4.5, 6.75, 'g_bath1_fix');
+  gfBath1.position.set(20.5 + 2.25, zGF + 0.05, 7.625 + 3.375);
+  gfFurn.add(gfBath1);
+  const gfBath2 = buildBathFixtures(mats, 4.25, 7.625, 'g_bath2_fix');
+  gfBath2.position.set(11.25 + 2.125, zGF + 0.05, 26.375 + 3.8125);
+  gfFurn.add(gfBath2);
+  const gfWasher = buildWashingMachine(mats, 'g_ots_washer');
+  gfWasher.position.set(13.3, zGF + 0.05, 35.5);
+  gfFurn.add(gfWasher);
+
+  // =========================================================================
+  // 3. FIRST FLOOR
+  // =========================================================================
+  const zFF = GEOMETRY_REV_G.levels_ft.FFL_1;
+  const ffSlabs = new THREE.Group();
+  ffSlabs.name = 'Slabs';
+  const ffWalls = new THREE.Group();
+  ffWalls.name = 'Walls';
+  const ffOpenings = new THREE.Group();
+  ffOpenings.name = 'Openings';
+  const ffFurn = new THREE.Group();
+  ffFurn.name = 'Furniture';
+  ffGroup.add(ffSlabs, ffWalls, ffOpenings, ffFurn);
+
+  addSpecBox(ffSlabs, 7.0, 0, 12.0, 18.0, 34.0, 0.5, mats.intWall, 'FF_Slab_NorthMain');
+  addSpecBox(ffSlabs, 0, 14.75, 12.0, 7.0, 19.25, 0.5, mats.intWall, 'FF_Slab_WestMid');
+  addSpecBox(ffSlabs, 0, 34.0, 12.0, 11.25, 6.0, 0.5, mats.intWall, 'FF_Slab_SW');
+  addSpecBox(ffSlabs, 15.5, 34.0, 12.0, 9.5, 6.0, 0.5, mats.intWall, 'FF_Slab_SE');
+  addSpecBox(ffSlabs, 11.25, 37.0, 12.0, 4.25, 3.0, 0.5, mats.intWall, 'FF_Slab_OTS_South');
+
+  buildWallWithOpenings(ffWalls, 'east_west_face', 25 - tExt / 2, 0, 40, zFF, 9.5, tExt, mats.extWall, [], 'FF_Wall_East_Blank');
+  buildWallWithOpenings(ffWalls, 'north_south_face', 40 - tExt / 2, 0, 25, zFF, 9.5, tExt, mats.extWall, [], 'FF_Wall_South_Blank');
+  buildWallWithOpenings(ffWalls, 'north_south_face', tExt / 2, 0, 7.0, zFF, 9.5, tExt, mats.extWall, [], 'FF_Wall_North_Tower');
+  buildWallWithOpenings(ffWalls, 'north_south_face', 3.5, 7.0, 18.25, zFF, 9.5, tExt, mats.extWall, [
+    { from: 9.5, to: 15.5, zMin: zFF, zMax: zFF + 7.0 },
+  ], 'FF_Wall_Guest_North_SD1');
+  buildWallWithOpenings(ffWalls, 'north_south_face', tExt / 2, 18.25, 25.0, zFF, 9.5, tExt, mats.extWall, [
+    { from: 18.6, to: 22.4, zMin: zFF + 1.0, zMax: zFF + 9.0 },
+  ], 'FF_Wall_AC_North');
+
+  buildWallWithOpenings(ffWalls, 'east_west_face', tExt / 2, 0, 17.25, zFF, 9.5, tExt, mats.extWall, [], 'FF_Wall_West_North');
+  buildWallWithOpenings(ffWalls, 'east_west_face', tExt / 2, 26.25, 40.0, zFF, 9.5, tExt, mats.extWall, [
+    { from: 28.5, to: 32.5, zMin: zFF + 6.5, zMax: zFF + 9.0 },
+  ], 'FF_Wall_West_South');
+  buildWallWithOpenings(ffWalls, 'east_west_face', 3.25, 17.25, 26.25, zFF, 9.5, tExt, mats.extWall, [
+    { from: 18.75, to: 24.75, zMin: zFF, zMax: zFF + 7.0 },
+  ], 'FF_Wall_WestBal_Inner_SD1');
+
+  addSpecBox(
+    ffWalls,
+    GEOMETRY_REV_G.solid_wall_ff.x_from,
+    GEOMETRY_REV_G.solid_wall_ff.y - 0.375,
+    zFF,
+    GEOMETRY_REV_G.solid_wall_ff.x_to - GEOMETRY_REV_G.solid_wall_ff.x_from,
+    GEOMETRY_REV_G.wall_thickness_ft.guest_tenant_solid,
+    9.5,
+    mats.solidWall,
+    'solid_wall_ff',
+  );
+
+  addPartitionWallsFromRooms(ffWalls, GEOMETRY_REV_G.floors[1].rooms, zFF, (r) => r.id === 'f_tentry');
+
+  addWindowAssembly(ffOpenings, 'north_south_face', 3.5, 9.5, 15.5, zFF, zFF + 7.0, mats, 'FF_SD1_NorthBal', true, true);
+  addWindowAssembly(ffOpenings, 'east_west_face', 3.25, 18.75, 24.75, zFF, zFF + 7.0, mats, 'FF_SD1_WestBal', false, true);
+  addWindowAssembly(ffOpenings, 'east_west_face', tExt / 2, 28.5, 32.5, zFF + 6.5, zFF + 9.0, mats, 'FF_W2_1BHK_Bed', true);
+  addDoorPanel(ffOpenings, 'east_west_face', 7.0, 14.75, 15.5, zFF, 7.0, mats, 'FF_Door_Guest_Entry');
+  addDoorPanel(ffOpenings, 'east_west_face', 7.0, 15.5, 17.25, zFF, 7.0, mats, 'FF_Door_1BHK_Entry');
+
+  buildFloorRoomsGroup('ff', ffGroup, zFF);
+  buildStairFlightSet(ffGroup, zFF, mats, 'FF_Stair_Flights');
+
+  // FF Furniture
+  const ffGuestBed = buildBedGroup(mats, true, 'f_guest_king');
+  ffGuestBed.position.set(10.8, zFF + 0.05, 8.2);
+  ffGuestBed.rotation.y = -Math.PI / 2;
+  ffFurn.add(ffGuestBed);
+
+  const almGuest = buildWardrobe(mats, 6.2, 'f_guest_wardrobe');
+  almGuest.position.set(13.8, zFF + 0.05, 13.7);
+  ffFurn.add(almGuest);
+  const almTenant = buildWardrobe(mats, 6.2, 'f_tenant_wardrobe');
+  almTenant.position.set(14.5, zFF + 0.05, 16.7);
+  almTenant.rotation.y = Math.PI;
+  ffFurn.add(almTenant);
+
+  const ffTeaWardrobe = buildWardrobe(mats, 4.0, 'f_tea_wardrobe');
+  ffTeaWardrobe.position.set(22.3, zFF + 0.05, 12.6);
+  ffTeaWardrobe.rotation.y = Math.PI / 2;
+  ffFurn.add(ffTeaWardrobe);
+
+  const ffSofa = buildSofaGroup(mats, 'f_tliv_sofa', true);
+  ffSofa.position.set(7.5, zFF + 0.05, 22.0);
+  ffSofa.rotation.y = Math.PI;
+  ffFurn.add(ffSofa);
+  const ffTv = buildTvConsole(mats, 4.0, 'f_tliv_tv');
+  ffTv.position.set(8.2, zFF + 0.05, 16.5);
+  ffFurn.add(ffTv);
+
+  const ffDining = buildDiningGroup(mats, 'f_tliv_dining');
+  ffDining.position.set(13.75, zFF + 0.05, 21.0);
+  ffFurn.add(ffDining);
+
+  const ffBed = buildBedGroup(mats, true, 'f_bed_king');
+  ffBed.position.set(5.6, zFF + 0.05, 33.4);
+  ffBed.rotation.y = Math.PI;
+  ffFurn.add(ffBed);
+  const ffBedWardrobe = buildWardrobe(mats, 6.0, 'f_bed_wardrobe');
+  ffBedWardrobe.position.set(4.0, zFF + 0.05, 27.6);
+  ffFurn.add(ffBedWardrobe);
+
+  const ffKitchen = buildKitchenCounter(mats, 7.25, 11.0, 'f_kit_counter', true);
+  ffKitchen.position.set(15.5 + 3.625, zFF + 0.05, 26.375 + 5.5);
+  ffFurn.add(ffKitchen);
+
+  const ffGuestBath = buildBathFixtures(mats, 4.5, 7.0, 'f_gbath_fix');
+  ffGuestBath.position.set(20.5 + 2.25, zFF + 0.05, 3.5 + 3.5);
+  ffFurn.add(ffGuestBath);
+  const ffBath = buildBathFixtures(mats, 4.25, 7.625, 'f_bath_fix');
+  ffBath.position.set(11.25 + 2.125, zFF + 0.05, 26.375 + 3.8125);
+  ffFurn.add(ffBath);
+
+  const ffWasher = buildWashingMachine(mats, 'f_ots_washer');
+  ffWasher.position.set(13.3, zFF + 0.05, 35.5);
+  ffFurn.add(ffWasher);
+
+  const ffAc = buildAcUnit(mats);
+  ffAc.position.set(20.5, zFF + 0.25, 1.8);
+  ffFurn.add(ffAc);
+
+  // North Balcony Lounge Pair
+  const nBalLounge = buildLoungePair(mats, 'f_nbal_lounge');
+  nBalLounge.position.set(12.5, zFF + 0.05, 1.8);
+  nBalLounge.rotation.y = Math.PI / 2;
+  ffFurn.add(nBalLounge);
+
+  // =========================================================================
+  // 4. TERRACE FLOOR
+  // =========================================================================
+  const zTF = GEOMETRY_REV_G.levels_ft.terrace_FFL;
+  const tfSlabs = new THREE.Group();
+  tfSlabs.name = 'Slabs';
+  const tfWalls = new THREE.Group();
+  tfWalls.name = 'Walls';
+  const tfOpenings = new THREE.Group();
+  tfOpenings.name = 'Openings';
+  const tfFurn = new THREE.Group();
+  tfFurn.name = 'Furniture';
+  tfGroup.add(tfSlabs, tfWalls, tfOpenings, tfFurn);
+
+  const sk = GEOMETRY_REV_G.skylight_tf;
+  addSpecBox(tfSlabs, 7.0, 0, 22.0, 18.0, sk.y, 0.5, mats.coolRoofTile, 'TF_Slab_North');
+  addSpecBox(tfSlabs, 7.0, sk.y, 22.0, sk.x - 7.0, sk.h, 0.5, mats.coolRoofTile, 'TF_Slab_SkylightW');
+  addSpecBox(tfSlabs, sk.x + sk.w, sk.y, 22.0, 25 - (sk.x + sk.w), sk.h, 0.5, mats.coolRoofTile, 'TF_Slab_SkylightE');
+  addSpecBox(tfSlabs, 7.0, sk.y + sk.h, 22.0, 18.0, 34.0 - (sk.y + sk.h), 0.5, mats.coolRoofTile, 'TF_Slab_Central');
+  addSpecBox(tfSlabs, 0, 14.75, 22.0, 7.0, 19.25, 0.5, mats.coolRoofTile, 'TF_Slab_West');
+  addSpecBox(tfSlabs, 0, 34.0, 22.0, 11.25, 6.0, 0.5, mats.coolRoofTile, 'TF_Slab_SW');
+  addSpecBox(tfSlabs, 15.5, 34.0, 22.0, 9.5, 6.0, 0.5, mats.coolRoofTile, 'TF_Slab_SE');
+  addSpecBox(tfSlabs, 11.25, 37.0, 22.0, 4.25, 3.0, 0.5, mats.coolRoofTile, 'TF_Slab_OTS_South');
+
+  const skGroup = new THREE.Group();
+  skGroup.name = 'skylight_tf';
+  const curbH = 0.75;
+  const curbT = 0.35;
+  addSpecBox(skGroup, sk.x - curbT, sk.y - curbT, zTF, sk.w + 2 * curbT, curbT, curbH, mats.extWall, 'Skylight_Curb_N');
+  addSpecBox(skGroup, sk.x - curbT, sk.y + sk.h, zTF, sk.w + 2 * curbT, curbT, curbH, mats.extWall, 'Skylight_Curb_S');
+  addSpecBox(skGroup, sk.x - curbT, sk.y, zTF, curbT, sk.h, curbH, mats.extWall, 'Skylight_Curb_W');
+  addSpecBox(skGroup, sk.x + sk.w, sk.y, zTF, curbT, sk.h, curbH, mats.extWall, 'Skylight_Curb_E');
+  addSpecBox(skGroup, sk.x - 0.1, sk.y - 0.1, zTF + curbH, sk.w + 0.2, sk.h + 0.2, 0.12, mats.skylightGlass, 'Skylight_Glazing', false, false);
+  tfGroup.add(skGroup);
+
+  // NW Stair Mumty Walls
+  buildWallWithOpenings(tfWalls, 'north_south_face', tExt / 2, 0, 7.0, zTF, 8.5, tExt, mats.extWall, [], 'TF_Mumty_North');
+  buildWallWithOpenings(tfWalls, 'east_west_face', tExt / 2, 0, 14.75, zTF, 8.5, tExt, mats.extWall, [], 'TF_Mumty_West');
+  buildWallWithOpenings(tfWalls, 'east_west_face', 7.0 - tExt / 2, 0, 14.75, zTF, 8.5, tExt, mats.extWall, [], 'TF_Mumty_East');
+  buildWallWithOpenings(tfWalls, 'north_south_face', 14.75 - tExt / 2, 0, 7.0, zTF, 8.5, tExt, mats.extWall, [
+    { from: 2.0, to: 5.0, zMin: zTF, zMax: zTF + 7.0 },
+  ], 'TF_Mumty_South');
+  addDoorPanel(tfOpenings, 'north_south_face', 14.75 - tExt / 2, 2.0, 5.0, zTF, 7.0, mats, 'TF_Door_Terrace');
+
+  // Terrace Parapets
+  addSpecBox(tfWalls, 25 - tExt, 0, zTF, tExt, 26.375, 3.5, mats.extWall, 'TF_Parapet_East');
+  addSpecBox(tfWalls, 24.25, 0, 26.0, 0.75, 26.375, 0.15, mats.parapetCap, 'TF_Parapet_East_Cap');
+  addSpecBox(tfWalls, 7.0, 0, zTF, 18.0, 0.5, 1.2, mats.extWall, 'TF_Parapet_North_Knee');
+  addSpecBox(tfWalls, 0, 14.75, zTF, 0.5, 11.625, 1.2, mats.extWall, 'TF_Parapet_West_Knee');
+
+  // South Terrace Studio / Hall + Bath + Bar
+  buildWallWithOpenings(tfWalls, 'east_west_face', 25 - tExt / 2, 26.375, 40, zTF, 9.5, tExt, mats.extWall, [], 'TF_Studio_East_Blank');
+  buildWallWithOpenings(tfWalls, 'north_south_face', 40 - tExt / 2, 0, 25, zTF, 9.5, tExt, mats.extWall, [], 'TF_Studio_South_Blank');
+  buildWallWithOpenings(tfWalls, 'east_west_face', tExt / 2, 26.375, 40, zTF, 9.5, tExt, mats.extWall, [
+    { from: 28.5, to: 32.5, zMin: zTF + 6.5, zMax: zTF + 9.0 },
+  ], 'TF_Studio_West');
+  buildWallWithOpenings(tfWalls, 'north_south_face', 26.375, 0, 15.5, zTF, 9.5, tExt, mats.extWall, [
+    { from: 2.5, to: 8.5, zMin: zTF, zMax: zTF + 7.0 },
+  ], 'TF_Studio_North_SD1');
+  addWindowAssembly(tfOpenings, 'north_south_face', 26.375, 2.5, 8.5, zTF, zTF + 7.0, mats, 'TF_SD1_Studio', true, true);
+  addWindowAssembly(tfOpenings, 'east_west_face', tExt / 2, 28.5, 32.5, zTF + 6.5, zTF + 9.0, mats, 'TF_W2_Studio', true);
+
+  // SE Bar / Kitchenette Pergola (open timber rafters over t_bar x=15.5..24.25, y=26.375..38.0)
+  const pergolaGrp = new THREE.Group();
+  pergolaGrp.name = 'TF_Bar_Pergola';
+  addSpecBox(pergolaGrp, 15.5, 26.375, zTF + 8.8, 0.45, 0.45, 0.7, mats.woodDark, 'Pergola_Beam_Front');
+  addSpecBox(pergolaGrp, 15.5, 26.375, zTF, 0.45, 0.45, 9.2, mats.woodDark, 'Pergola_Post_NW');
+  for (let py = 26.8; py <= 37.6; py += 0.9) {
+    addSpecBox(pergolaGrp, 15.5, py, zTF + 9.0, 9.0, 0.22, 0.45, mats.woodTeak, 'Pergola_Rafter');
+  }
+  tfWalls.add(pergolaGrp);
+
+  // Studio Hall Roof Slab (+32'-6") — tagged for cutaway hide
+  const roofN = addSpecBox(tfSlabs, 0, 26.375, 32.0, 15.5, 7.625, 0.5, mats.coolRoofTile, 'TF_Hall_Roof_N');
+  const roofSW = addSpecBox(tfSlabs, 0, 34.0, 32.0, 11.25, 6.0, 0.5, mats.coolRoofTile, 'TF_Hall_Roof_SW');
+  const roofSE = addSpecBox(tfSlabs, 15.5, 34.0, 32.0, 9.5, 6.0, 0.5, mats.coolRoofTile, 'TF_Hall_Roof_SE');
+  const roofOTSs = addSpecBox(tfSlabs, 11.25, 37.0, 32.0, 4.25, 3.0, 0.5, mats.coolRoofTile, 'TF_Hall_Roof_OTS_S');
+  const hoodCurb = addSpecBox(tfSlabs, 11.0, 33.75, 32.5, 4.75, 3.5, 0.6, mats.ohtScreen, 'TF_OTS_Hood_Curb');
+  const hoodCap = addSpecBox(tfSlabs, 10.8, 33.55, 33.6, 5.15, 3.9, 0.15, mats.parapetCap, 'TF_OTS_Hood_Cap');
+  tfStudioRoofParts.push(roofN, roofSW, roofSE, roofOTSs, hoodCurb, hoodCap);
+
+  buildFloorRoomsGroup('tf', tfGroup, zTF);
+  const tfBed = buildBedGroup(mats, false, 't_studio_queen');
+  tfBed.position.set(5.6, zTF + 0.05, 33.4);
+  tfBed.rotation.y = Math.PI;
+  tfFurn.add(tfBed);
+  const tfWardrobe = buildWardrobe(mats, 5.5, 't_studio_wardrobe');
+  tfWardrobe.position.set(3.8, zTF + 0.05, 27.6);
+  tfFurn.add(tfWardrobe);
+  const tfBath = buildBathFixtures(mats, 4.25, 7.625, 't_bath_fix');
+  tfBath.position.set(11.25 + 2.125, zTF + 0.05, 26.375 + 3.8125);
+  tfFurn.add(tfBath);
+  const tfBar = buildKitchenCounter(mats, 7.25, 11.0, 't_bar_counter', false);
+  tfBar.position.set(15.5 + 3.625, zTF + 0.05, 26.375 + 5.5);
+  tfFurn.add(tfBar);
+
+  // NE Open Terrace Outdoor L-Sofa + West Terrace Lounge Chairs
+  const tfLoungeSofa = buildSofaGroup(mats, 't_open_outdoor_sofa', true);
+  tfLoungeSofa.position.set(18.5, zTF + 0.05, 4.2);
+  tfFurn.add(tfLoungeSofa);
+  const tfWestChairs = buildLoungePair(mats, 't_west_lounge');
+  tfWestChairs.position.set(3.2, zTF + 0.05, 21.5);
+  tfFurn.add(tfWestChairs);
+
+  // =========================================================================
+  // 5. ROOF_AND_TANKS
+  // =========================================================================
+  addSpecBox(roofGroup, 0, 0, 30.5, 7.0, 14.75, 0.5, mats.coolRoofTile, 'Mumty_Roof');
+
+  const buildOHT = (name: string, cx: number, cy: number) => {
+    const oht = new THREE.Group();
+    oht.name = name;
+    addSpecBox(oht, -2.0, -2.0, 31.0, 4.0, 4.0, 1.0, mats.parapetCap, `${name}_Pedestal`);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.25, 4.2, 24), mats.ohtTank);
+    body.position.set(0, 34.1, 0);
+    body.castShadow = true;
+    body.receiveShadow = true;
+    oht.add(body);
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, 0.3, 18), mats.gateMs);
+    lid.position.set(0, 36.35, 0);
+    oht.add(lid);
+    oht.position.set(cx, 0, cy);
+    return oht;
+  };
+  roofGroup.add(buildOHT('OHT_01', 3.5, 4.2));
+  roofGroup.add(buildOHT('OHT_02', 3.5, 10.2));
+
+  const ohtScreen = new THREE.Group();
+  ohtScreen.name = 'OHT_Screen';
+  for (const [px, py] of [[0.15, 0.15], [6.85, 0.15], [0.15, 14.6], [6.85, 14.6]]) {
+    addSpecBox(ohtScreen, px - 0.12, py - 0.12, 31.0, 0.24, 0.24, 5.5, mats.ohtScreen, 'OHT_Post');
+  }
+  for (let lz = 31.4; lz <= 36.2; lz += 0.65) {
+    addSpecBox(ohtScreen, 0.15, 0.12, lz, 6.7, 0.1, 0.2, mats.ohtScreen, 'OHT_Louver_N');
+    addSpecBox(ohtScreen, 0.15, 14.55, lz, 6.7, 0.1, 0.2, mats.ohtScreen, 'OHT_Louver_S');
+    addSpecBox(ohtScreen, 0.12, 0.15, lz, 0.1, 14.5, 0.2, mats.ohtScreen, 'OHT_Louver_W');
+    addSpecBox(ohtScreen, 6.78, 0.15, lz, 0.1, 14.5, 0.2, mats.ohtScreen, 'OHT_Louver_E');
+  }
+  roofGroup.add(ohtScreen);
+
+  // =========================================================================
+  // 6. FACADE DETAILS (North + West Jaali, Louvers, Chajjas, Glass, Gates)
+  // =========================================================================
+  facadeGroup.add(buildTerracottaJaaliPanels(mats));
+
+  const louversGroup = new THREE.Group();
+  louversGroup.name = 'Louvers';
+  for (let lx = 18.45; lx <= 22.55; lx += 0.34) {
+    addSpecBox(louversGroup, lx, 0.15, zFF + 1.0, 0.12, 0.28, 8.2, mats.wpcLouvers, 'WPC_AC_Slat');
+  }
+  for (let ly = 17.35; ly <= 19.3; ly += 0.35) {
+    addSpecBox(louversGroup, 0.15, ly, zFF, 0.28, 0.12, 9.5, mats.wpcLouvers, 'WPC_WBal_Slat_N');
+  }
+  for (let ly = 24.3; ly <= 26.15; ly += 0.35) {
+    addSpecBox(louversGroup, 0.15, ly, zFF, 0.28, 0.12, 9.5, mats.wpcLouvers, 'WPC_WBal_Slat_S');
+  }
+  facadeGroup.add(louversGroup);
+
+  const chajjasGroup = new THREE.Group();
+  chajjasGroup.name = 'Chajjas';
+  addSpecBox(chajjasGroup, 7.1, -2.0, 8.6, 17.7, 2.0, 0.5, mats.chajja, 'Chajja_North_CarGate');
+  addSpecBox(chajjasGroup, 7.0, -2.0, 21.5, 11.4, 2.0, 0.5, mats.chajja, 'Chajja_North_GuestBalcony');
+  facadeGroup.add(chajjasGroup);
+
+  const glassGroup = new THREE.Group();
+  glassGroup.name = 'Glass';
+  addSpecBox(glassGroup, 7.05, 0.15, zFF, 11.15, 0.08, 3.5, mats.glassRail, 'Glass_FF_NorthBal', false, false);
+  addSpecBox(glassGroup, 0.15, 19.3, zFF, 0.08, 5.0, 3.5, mats.glassRail, 'Glass_FF_WestBal', false, false);
+  addSpecBox(glassGroup, 7.0, 0.18, zTF + 1.2, 17.3, 0.08, 2.3, mats.glassRail, 'Glass_TF_North', false, false);
+  addSpecBox(glassGroup, 0.18, 14.75, zTF + 1.2, 0.08, 11.6, 2.3, mats.glassRail, 'Glass_TF_West', false, false);
+  facadeGroup.add(glassGroup);
+
+  const gatesGroup = new THREE.Group();
+  gatesGroup.name = 'Gates';
+  const buildSlattedGate = (
+    name: string,
+    orientation: 'north' | 'west',
+    fixed: number,
+    from: number,
+    to: number,
+    height: number,
+    zBottom = 0.15,
+  ) => {
+    const gg = new THREE.Group();
+    gg.name = name;
+    const span = to - from;
+    if (orientation === 'north') {
+      addSpecBox(gg, from, fixed, zBottom, span, 0.15, 0.2, mats.gateFrame, `${name}_BotRail`);
+      addSpecBox(gg, from, fixed, zBottom + height - 0.1, span, 0.15, 0.2, mats.gateFrame, `${name}_TopRail`);
+      for (let gx = from + 0.15; gx < to - 0.1; gx += 0.42) {
+        addSpecBox(gg, gx, fixed + 0.02, zBottom + 0.1, 0.12, 0.1, height - 0.2, mats.gateMs, `${name}_Slat`);
+      }
+    } else {
+      addSpecBox(gg, fixed, from, zBottom, 0.15, span, 0.2, mats.gateFrame, `${name}_BotRail`);
+      addSpecBox(gg, fixed, from, zBottom + height - 0.1, 0.15, span, 0.2, mats.gateFrame, `${name}_TopRail`);
+      for (let gy = from + 0.15; gy < to - 0.1; gy += 0.42) {
+        addSpecBox(gg, fixed + 0.02, gy, zBottom + 0.1, 0.1, 0.12, height - 0.2, mats.gateMs, `${name}_Slat`);
+      }
+    }
+    gatesGroup.add(gg);
+  };
+  buildSlattedGate('Gate_Car_North', 'north', 0.2, 7.4, 17.6, 5.5);
+  buildSlattedGate('Gate_2W_North', 'north', 0.2, 19.0, 24.5, 5.5);
+  buildSlattedGate('Gate_West_Tenant', 'west', 0.2, 11.75, 14.75, 7.0, zGF);
+  buildSlattedGate('Gate_West_Owner', 'west', -0.25, 16.75, 19.5, 5.5);
+  facadeGroup.add(gatesGroup);
+
+  // =========================================================================
+  // 7. LANDSCAPE
+  // =========================================================================
+  const plantersGroup = new THREE.Group();
+  plantersGroup.name = 'Planters';
+  const planterCoords: [number, number, number][] = [
+    [1.6, zTF + 0.04, 18.8],
+    [1.6, zTF + 0.04, 21.5],
+    [1.6, zTF + 0.04, 24.4],
+    [10.5, zTF + 0.04, 1.8],
+    [13.8, zTF + 0.04, 1.8],
+    [22.5, zTF + 0.04, 10.5],
+  ];
+  planterCoords.forEach(([px, py, pz], idx) => {
+    const p = buildPlanter(mats, `Terrace_Planter_${idx + 1}`);
+    p.position.set(px, py, pz);
+    plantersGroup.add(p);
+  });
+  landscapeGroup.add(plantersGroup);
+
+  const treesGroup = new THREE.Group();
+  treesGroup.name = 'Trees';
+  const treeCoords: [number, number, number][] = [
+    [-14.5, -18.5, 1.0],
+    [29.5, -18.0, 0.9],
+    [-14.0, 32.0, 1.1],
+  ];
+  treeCoords.forEach(([tx, tz, sc], idx) => {
+    const t = buildRoadsideTree(mats, sc, `Street_Tree_${idx + 1}`);
+    t.position.set(tx, 0, tz);
+    treesGroup.add(t);
+  });
+  landscapeGroup.add(treesGroup);
+
+  // =========================================================================
+  // 8. TODO_STRUCTURE Markers
+  // =========================================================================
+  const todoStructureGroup = new THREE.Group();
+  todoStructureGroup.name = 'TODO_STRUCTURE';
+  const colGridX = [0.375, 7.0, 18.25, 24.625];
+  const colGridY = [0.375, 14.75, 26.375, 39.625];
+  const colMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, wireframe: true });
+  for (const cx of colGridX) {
+    for (const cy of colGridY) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.75, 31.0, 0.75), colMat);
+      m.position.set(cx, 15.5, cy);
+      m.name = `TODO_STRUCTURE_Col_${cx.toFixed(1)}_${cy.toFixed(1)}`;
+      todoStructureGroup.add(m);
+    }
+  }
+  todoStructureGroup.visible = false;
+  root.add(todoStructureGroup);
+
+  const setExplodedFactor = (factor: number) => {
+    ffGroup.position.y = factor * 11.0;
+    tfGroup.position.y = factor * 22.0;
+    roofGroup.position.y = factor * 31.0;
+  };
+
+  const setCutawayMode = (mode: CutawayMode) => {
+    if (mode === 'none') {
+      gfGroup.visible = true;
+      ffGroup.visible = true;
+      tfGroup.visible = true;
+      roofGroup.visible = true;
+      facadeGroup.visible = true;
+      facadeGroup.children.forEach((c) => (c.visible = true));
+      siteGroup.visible = true;
+      landscapeGroup.visible = true;
+      tfStudioRoofParts.forEach((p) => (p.visible = true));
+    } else if (mode === 'gf') {
+      gfGroup.visible = true;
+      ffGroup.visible = false;
+      tfGroup.visible = false;
+      roofGroup.visible = false;
+      facadeGroup.visible = true;
+      // Hide upper-level facade parts for crisp GF isometric cutaway
+      facadeGroup.children.forEach((c) => {
+        c.visible = c.name === 'Plinth' || c.name === 'Gates';
+      });
+      siteGroup.visible = false;
+      landscapeGroup.visible = false;
+    } else if (mode === 'ff') {
+      gfGroup.visible = true;
+      ffGroup.visible = true;
+      tfGroup.visible = false;
+      roofGroup.visible = false;
+      facadeGroup.visible = true;
+      facadeGroup.children.forEach((c) => {
+        c.visible = c.name !== 'Jaali';
+      });
+      siteGroup.visible = false;
+      landscapeGroup.visible = false;
+    } else if (mode === 'tf') {
+      gfGroup.visible = true;
+      ffGroup.visible = true;
+      tfGroup.visible = true;
+      roofGroup.visible = true;
+      facadeGroup.visible = true;
+      facadeGroup.children.forEach((c) => (c.visible = true));
+      siteGroup.visible = false;
+      landscapeGroup.visible = true;
+      tfStudioRoofParts.forEach((p) => (p.visible = false));
+    }
+  };
+
+  // Walkthrough filter material pool (cached & cleanly disposed)
+  const ghostWallMat = new THREE.MeshStandardMaterial({
+    color: '#E2E8F0',
+    roughness: 0.72,
+    metalness: 0.02,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false,
+  });
+  const ghostSolidSepMat = new THREE.MeshStandardMaterial({
+    color: '#F43F5E',
+    roughness: 0.65,
+    metalness: 0.05,
+    transparent: true,
+    opacity: 0.42,
+    depthWrite: false,
+  });
+  const dimFloorMat = new THREE.MeshStandardMaterial({
+    color: '#CBD5E1',
+    roughness: 0.92,
+    metalness: 0.0,
+  });
+  const tintMatCache = new Map<string, THREE.MeshStandardMaterial>();
+  const getTintMaterial = (hex: string, highlighted: boolean): THREE.MeshStandardMaterial => {
+    const key = `${hex}_${highlighted ? 'hi' : 'norm'}`;
+    let m = tintMatCache.get(key);
+    if (!m) {
+      m = new THREE.MeshStandardMaterial({
+        color: hex,
+        roughness: 0.68,
+        metalness: 0.02,
+        emissive: highlighted ? new THREE.Color(hex) : new THREE.Color('#000000'),
+        emissiveIntensity: highlighted ? 0.16 : 0,
+      });
+      tintMatCache.set(key, m);
+    }
+    return m;
+  };
+
+  const wallGroupsByFloor: Record<FloorKey, THREE.Group[]> = {
+    gf: [gfWalls],
+    ff: [ffWalls],
+    tf: [tfWalls],
+  };
+  const furnByFloor: Record<FloorKey, THREE.Group> = {
+    gf: gfFurn,
+    ff: ffFurn,
+    tf: tfFurn,
+  };
+
+  // Snapshot original materials on wall meshes once
+  (['gf', 'ff', 'tf'] as FloorKey[]).forEach((fk) => {
+    wallGroupsByFloor[fk].forEach((grp) => {
+      grp.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) {
+          const mesh = obj as THREE.Mesh;
+          if (!mesh.userData.defaultMat) {
+            mesh.userData.defaultMat = mesh.material;
+          }
+        }
+      });
+    });
+  });
+
+  const setWalkthroughFilters = (floor: FloorKey | null, filters: WalkthroughFilterState | null) => {
+    const restoreAllMaterials = () => {
+      (['gf', 'ff', 'tf'] as FloorKey[]).forEach((fk) => {
+        furnByFloor[fk].visible = true;
+        floorTileMeshes[fk].forEach((m) => {
+          if (m.userData.defaultMat) m.material = m.userData.defaultMat;
+        });
+        wallGroupsByFloor[fk].forEach((grp) => {
+          grp.traverse((obj) => {
+            if ((obj as THREE.Mesh).isMesh) {
+              const mesh = obj as THREE.Mesh;
+              if (mesh.userData.defaultMat) mesh.material = mesh.userData.defaultMat;
+            }
+          });
+        });
+      });
+    };
+
+    if (!floor || !filters) {
+      restoreAllMaterials();
+      setCutawayMode('none');
+      return;
+    }
+
+    const active = filters.enabled;
+    const openTop = active && filters.openCeiling;
+    const ghost = active && filters.ghostWalls;
+    const showFurn = active ? filters.showFurniture : true;
+    const zoneTint = active && filters.vastuZoneTint;
+    const focus = active ? filters.zoneFocus : 'all';
+
+    // 1. Ceiling / upper-floor visibility
+    if (openTop) {
+      setCutawayMode(floor);
+      siteGroup.visible = true;
+      landscapeGroup.visible = true;
+    } else {
+      setCutawayMode('none');
+      facadeGroup.children.forEach((c) => (c.visible = true));
+    }
+
+    // 2. Per-floor furniture & material filters
+    (['gf', 'ff', 'tf'] as FloorKey[]).forEach((fk) => {
+      furnByFloor[fk].visible = showFurn;
+
+      // Walls: ghost X-ray only on active floor when enabled
+      const applyGhost = ghost && fk === floor;
+      wallGroupsByFloor[fk].forEach((grp) => {
+        grp.traverse((obj) => {
+          if ((obj as THREE.Mesh).isMesh) {
+            const mesh = obj as THREE.Mesh;
+            if (applyGhost) {
+              mesh.material = mesh.name === 'solid_wall_ff' ? ghostSolidSepMat : ghostWallMat;
+            } else if (mesh.userData.defaultMat) {
+              mesh.material = mesh.userData.defaultMat;
+            }
+          }
+        });
+      });
+
+      // Floor tiles: zone color tint and/or focus mask on active floor
+      floorTileMeshes[fk].forEach((mesh) => {
+        const room = mesh.userData.roomSpec as RoomSpec | undefined;
+        if (!room || fk !== floor) {
+          if (mesh.userData.defaultMat) mesh.material = mesh.userData.defaultMat;
+          return;
+        }
+        const matches = roomMatchesZoneFocus(room, focus);
+        if (focus !== 'all' && !matches) {
+          mesh.material = dimFloorMat;
+        } else if (zoneTint || focus !== 'all') {
+          const hex = ROOM_TINTS[room.kind] ?? '#F5F0E6';
+          mesh.material = getTintMaterial(hex, focus !== 'all' && matches);
+        } else if (mesh.userData.defaultMat) {
+          mesh.material = mesh.userData.defaultMat;
+        }
+      });
+    });
+  };
+
+  return {
+    root,
+    floors: {
+      gf: gfGroup,
+      ff: ffGroup,
+      tf: tfGroup,
+      roof: roofGroup,
+    },
+    roomProxies,
+    todoStructureGroup,
+    contextNeighboursGroup,
+    setExplodedFactor,
+    setCutawayMode,
+    setWalkthroughFilters,
+    dispose: () => {
+      root.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh || (obj as THREE.Line).isLine) {
+          const m = obj as THREE.Mesh;
+          m.geometry?.dispose();
+          if (Array.isArray(m.material)) {
+            m.material.forEach((mm) => mm.dispose());
+          }
+        }
+      });
+      colMat.dispose();
+      ghostWallMat.dispose();
+      ghostSolidSepMat.dispose();
+      dimFloorMat.dispose();
+      tintMatCache.forEach((m) => m.dispose());
+      tintMatCache.clear();
+    },
+  };
+}
