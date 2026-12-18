@@ -10,14 +10,15 @@ export function generateModelReportMarkdown(): string {
   const validations = runValidationChecks(GEOMETRY_REV_G, 6, true, false);
 
   const floorBreakdown = GEOMETRY_REV_G.floors.map((f) => {
-    const net = computeNetClearAreaBreakdown(f.key, f.rooms);
-    const reconciled = net.netClearLabelledSqft + net.wallAreaSqft + net.netResidualSqft;
+    const net = computeNetClearAreaBreakdown(f.key, f.rooms, f.walls);
     return {
       label: f.label,
+      grossLabelled: net.grossLabelledSqft,
       netLabelled: net.netClearLabelledSqft,
       wallArea: net.wallAreaSqft,
       netResidual: net.netResidualSqft,
-      reconciled,
+      exactSum: net.exactSumSqft,
+      roundedSum: net.roundedSumSqft,
     };
   });
 
@@ -25,7 +26,7 @@ export function generateModelReportMarkdown(): string {
     .map((t) => `${t.id} at (${t.cx_ft.toFixed(2)}, ${t.cy_ft.toFixed(2)})`)
     .join(', ');
 
-  return `# Model Report — Bhagalpur 25′×40′ NW Corner Residence (Rev G.6)
+  return `# Model Report — Bhagalpur 25′×40′ NW Corner Residence (Rev G.7)
 
 **Project:** ${GEOMETRY_REV_G.project}  
 **Source of Truth:** \`geometry_rev_g.json\` (${GEOMETRY_REV_G.version})  
@@ -34,16 +35,16 @@ export function generateModelReportMarkdown(): string {
 
 ---
 
-## 1. Reconciled Net Clear Area Breakdown (Walls Counted Once — 1,000.0 sq ft Plot)
+## 1. Computed Net Clear Area Breakdown (Derived from JSON \`walls[]\` + \`rooms[]\`, Zero Plug)
 
 ${floorBreakdown
   .map(
     (b) =>
-      `- **${b.label}:** Net clear rooms = **${b.netLabelled.toFixed(1)} sq ft** + Masonry walls (counted once) = **${b.wallArea.toFixed(1)} sq ft** + Net unassigned residual = **${b.netResidual.toFixed(1)} sq ft** = **${b.reconciled.toFixed(1)} sq ft**`,
+      `- **${b.label}:** Net clear rooms = **${b.netLabelled.toFixed(1)} sq ft** + Masonry walls (counted once) = **${b.wallArea.toFixed(1)} sq ft** + Net unassigned residual = **${b.netResidual.toFixed(1)} sq ft** = **${b.exactSum.toFixed(2)} sq ft exact** (${b.roundedSum.toFixed(1)} from 1-decimal parts; gross room boxes = ${b.grossLabelled.toFixed(1)} sq ft)`,
   )
   .join('\n')}
 
-> **Note on V4:** Every level reconciles identically to **1,000.0 sq ft** with masonry wall thickness counted once via 2D union. **V4 remains FAIL** honestly solely because net unassigned setback pockets (**73.7 / 77.9 / 55.9 sq ft**) remain > 0 awaiting architect designation.
+> **Note on V4:** Every level partitions the 25′×40′ plot to **1,000.00 sq ft** directly from \`floors[].walls\` and \`floors[].rooms\` without any \`1000 − a − b\` plug. **V4 remains FAIL** honestly solely because net unassigned setback pockets (**73.8 / 77.9 / 55.9 sq ft**) remain > 0 awaiting architect designation.
 
 ---
 
@@ -64,14 +65,14 @@ ${floorBreakdown
 
 ---
 
-## 3. Vehicle Door Clearances, Guest 2′-9″ Door & Plan Clean-Up (Batch B.2)
+## 3. Vehicle Door Clearances, Guest 2′-9″ Door & Plan Clean-Up (Batch B.2 / B.3)
 
-- **Parked Vehicle Footprint & East Passenger Door Clearance (OPEN D17):** Parked Brezza footprint stored in JSON \`vehicles.parked_car\` at \`x = 10.83..16.75 ft, y = 0.25..13.33 ft\`, providing **1′-6″ (18.0″)** East passenger-side door clearance, **2′-0″ (24.0″)** West driver/side aisle, and **1′-11″ (23.0″)** rear bumper clearance to twin-leaf inward \`gf_d_main\` (\`0.00 ft\` porch intrusion). Client trade-off between West aisle width and East door clearance is logged OPEN in \`D17\`.
+- **Parked Vehicle Footprint & East Passenger Door Clearance (OPEN D17):** Parked Brezza footprint stored in JSON \`vehicles.parked_car\` at \`x = 10.83..16.75 ft, y = 0.25..13.33 ft\`, providing **1′-6″ (18.0″)** East passenger-side door clearance, **2′-0″ (24.0″)** West driver/side aisle, **1′-5″ (17.0″)** rear gap to the \`g_car\` bay south line (\`y = 14.75\`), and **1′-11″ (23.0″)** to the twin-leaf \`gf_d_main\` centerline (\`y = 15.25\`) with \`0.00 ft\` porch intrusion. Client trade-off between West aisle width and East door clearance is logged OPEN in \`D17\`.
 - **Guest Bedroom Door (\`ff_d_guest\`, OPEN D18):** Scheduled as **D1a (2′-9″ × 7′-0″)** and logged OPEN against the \`3′-0″\` internal door spec.
 - **Owner West Entry (\`gf_d_wowner\`):** Restored to **3′-0″** (\`y = 16′-6″..19′-6″\`, labeled \`OWNER WEST ENTRY 3′-0″\`, D11).
 - **FF Shared Landing (\`f_land\`):** **5′-6″** deep separation buffer across \`x = 0..8′-10″\` (D12); 1BHK apartment entry \`D1\` at \`y = 17′-3″\` swings outward onto landing (zero tread or foyer clash).
 - **Living Extension Merged (F5 — FIXED):** Eliminated \`g_ext\` strip cleanly into \`g_liv\` (**15′-1½″ × 8′-1½″ = 122.9 sq ft gross**), retaining the partition wall to Bedroom 1.
-- **Plan Clean-Up (F7 — FIXED):** \`g_sland\` corrected to \`"Stair bottom landing"\`; all \`"Niche"\` wording removed; complete opening schedules (\`D1/D1a/D2/GT\`, \`G1/G2\`, \`SD1\`, \`W1/W2/W3/WPC\`) rendered per floor matching every drawn opening with zero label collisions.
+- **Plan Clean-Up (F7 — FIXED):** \`g_sland\` corrected to \`"Stair bottom landing"\`; all \`"Niche"\` wording removed; floor plans print calculated net clear room areas alongside exact \`floors[].walls\` totals with zero label collisions.
 
 ---
 

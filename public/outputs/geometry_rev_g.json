@@ -1,5 +1,5 @@
 {
-  "project": "25 x 40 ft NW corner residence, Bhagalpur, Bihar (Rev G.6, Batch B.2)",
+  "project": "25 x 40 ft NW corner residence, Bhagalpur, Bihar (Rev G.7, Batch B.3)",
   "units": "feet, origin at NW plot corner; x = east, y = south, z = up from NGL (0 ft)",
   "plot": {
     "width_ft": 25,
@@ -31,13 +31,284 @@
       "key": "gf",
       "label": "Ground floor",
       "level": "Plinth +2′-6″, FFL ±0′-0″ NGL",
-      "total_sqft": 998.3,
-      "labelled_sqft": 880.5,
-      "residual_sqft": 117.8,
-      "wall_line_sqft": 120.5,
+      "gross_room_boxes_sqft": 880.5,
       "net_clear_labelled_sqft": 793.5,
       "wall_area_sqft": 132.8,
-      "net_residual_sqft": 73.7,
+      "net_residual_sqft": 73.8,
+      "computed_exact_sum_sqft": 1000,
+      "computed_rounded_sum_sqft": 1000.1,
+      "walls": [
+        {
+          "id": "gf_w_east",
+          "kind": "external",
+          "x0": 24.25,
+          "y0": 0,
+          "x1": 25,
+          "y1": 40,
+          "note": "9\" East blank neighbour boundary wall"
+        },
+        {
+          "id": "gf_w_south",
+          "kind": "external",
+          "x0": 0,
+          "y0": 39.25,
+          "x1": 25,
+          "y1": 40,
+          "note": "9\" South blank neighbour boundary wall"
+        },
+        {
+          "id": "gf_w_n_stair",
+          "kind": "external",
+          "x0": 0,
+          "y0": 0,
+          "x1": 8.833333333333334,
+          "y1": 0.75,
+          "note": "9\" NW stair north exterior wall"
+        },
+        {
+          "id": "gf_w_n_pier1",
+          "kind": "external",
+          "x0": 18,
+          "y0": 0,
+          "x1": 19,
+          "y1": 0.75,
+          "note": "9\" pier between Car Gate G1 & 2W Gate G2"
+        },
+        {
+          "id": "gf_w_n_pier2",
+          "kind": "external",
+          "x0": 24.5,
+          "y0": 0,
+          "x1": 25,
+          "y1": 0.75,
+          "note": "9\" NE corner pier east of 2W Gate G2"
+        },
+        {
+          "id": "gf_w_w_stair",
+          "kind": "external",
+          "x0": 0,
+          "y0": 0,
+          "x1": 0.75,
+          "y1": 11.75,
+          "note": "9\" West stair enclosure wall (north of Tenant Gate GT)"
+        },
+        {
+          "id": "gf_w_w_mid",
+          "kind": "external",
+          "x0": 0,
+          "y0": 14.75,
+          "x1": 0.75,
+          "y1": 16.5,
+          "note": "9\" West pier between Tenant Gate GT & Owner Entry"
+        },
+        {
+          "id": "gf_w_w_south",
+          "kind": "external",
+          "x0": 0,
+          "y0": 19.5,
+          "x1": 0.75,
+          "y1": 40,
+          "note": "9\" West living & master bedroom exterior wall"
+        },
+        {
+          "id": "gf_w_stair_east",
+          "kind": "external",
+          "x0": 8.083333333333334,
+          "y0": 0.75,
+          "x1": 8.833333333333334,
+          "y1": 15.25,
+          "note": "9\" East stair enclosure wall (x=8'-10\" edge)"
+        },
+        {
+          "id": "gf_w_sland_south1",
+          "kind": "internal",
+          "x0": 0.75,
+          "y0": 15.0625,
+          "x1": 8.833333333333334,
+          "y1": 15.4375,
+          "note": "4.5\" wall south of stair bottom landing"
+        },
+        {
+          "id": "gf_w_entry_n1",
+          "kind": "internal",
+          "x0": 8.833333333333334,
+          "y0": 15.0625,
+          "x1": 9.05,
+          "y1": 15.4375,
+          "note": "4.5\" North main entry hall jamb west of gf_d_main"
+        },
+        {
+          "id": "gf_w_entry_n2",
+          "kind": "internal",
+          "x0": 12.05,
+          "y0": 15.0625,
+          "x1": 15.125,
+          "y1": 15.4375,
+          "note": "4.5\" North main entry hall & Mandir north wall east of gf_d_main"
+        },
+        {
+          "id": "gf_w_car_bike",
+          "kind": "external",
+          "x0": 18.25,
+          "y0": 0.75,
+          "x1": 19,
+          "y1": 7.625,
+          "note": "9\" masonry divider between Car bay and 2W bay"
+        },
+        {
+          "id": "gf_w_bath1_w",
+          "kind": "internal",
+          "x0": 20.125,
+          "y0": 7.625,
+          "x1": 20.5,
+          "y1": 14.375,
+          "note": "4.5\" Attached Bath 1 west wall"
+        },
+        {
+          "id": "gf_w_bath1_s1",
+          "kind": "internal",
+          "x0": 20.5,
+          "y0": 14.375,
+          "x1": 21,
+          "y1": 14.75,
+          "note": "4.5\" Attached Bath 1 south jamb west of gf_d_bath1"
+        },
+        {
+          "id": "gf_w_bath1_s2",
+          "kind": "internal",
+          "x0": 23.5,
+          "y0": 14.375,
+          "x1": 24.25,
+          "y1": 14.75,
+          "note": "4.5\" Attached Bath 1 south jamb east of gf_d_bath1"
+        },
+        {
+          "id": "gf_w_bed1_w",
+          "kind": "internal",
+          "x0": 14.9375,
+          "y0": 14.75,
+          "x1": 15.3125,
+          "y1": 23.375,
+          "note": "4.5\" Bed 1 west / Living & Mandir backing partition"
+        },
+        {
+          "id": "gf_w_bed1_s1",
+          "kind": "internal",
+          "x0": 15.125,
+          "y0": 23.1875,
+          "x1": 15.5,
+          "y1": 23.5625,
+          "note": "4.5\" Bed 1 south jamb west of gf_d_bed1"
+        },
+        {
+          "id": "gf_w_bed1_s2",
+          "kind": "internal",
+          "x0": 18.5,
+          "y0": 23.1875,
+          "x1": 24.25,
+          "y1": 23.5625,
+          "note": "4.5\" Bed 1 south wall east of gf_d_bed1"
+        },
+        {
+          "id": "gf_w_south_z1",
+          "kind": "internal",
+          "x0": 0.75,
+          "y0": 26.1875,
+          "x1": 7.5,
+          "y1": 26.5625,
+          "note": "4.5\" Master north wall west of gf_d_master"
+        },
+        {
+          "id": "gf_w_south_z2",
+          "kind": "internal",
+          "x0": 10.5,
+          "y0": 26.1875,
+          "x1": 12,
+          "y1": 26.5625,
+          "note": "4.5\" Master / Bath 2 pier between gf_d_master & gf_d_bath2"
+        },
+        {
+          "id": "gf_w_south_z3",
+          "kind": "internal",
+          "x0": 14.5,
+          "y0": 26.1875,
+          "x1": 15.5,
+          "y1": 26.5625,
+          "note": "4.5\" Bath 2 north jamb east of gf_d_bath2"
+        },
+        {
+          "id": "gf_w_master_e",
+          "kind": "internal",
+          "x0": 11.0625,
+          "y0": 26.375,
+          "x1": 11.4375,
+          "y1": 37.375,
+          "note": "4.5\" Master east / Bath 2 & OTS west partition"
+        },
+        {
+          "id": "gf_w_ots_n",
+          "kind": "internal",
+          "x0": 11.25,
+          "y0": 33.8125,
+          "x1": 15.5,
+          "y1": 34.1875,
+          "note": "4.5\" Bath 2 / OTS separation wall"
+        },
+        {
+          "id": "gf_w_kit_w1",
+          "kind": "internal",
+          "x0": 15.3125,
+          "y0": 26.375,
+          "x1": 15.6875,
+          "y1": 34.2,
+          "note": "4.5\" Kitchen west wall north of gf_d_ots"
+        },
+        {
+          "id": "gf_w_kit_w2",
+          "kind": "internal",
+          "x0": 15.3125,
+          "y0": 36.7,
+          "x1": 15.6875,
+          "y1": 37.375,
+          "note": "4.5\" Kitchen west jamb south of gf_d_ots"
+        },
+        {
+          "id": "gf_w_kit_e",
+          "kind": "internal",
+          "x0": 22.5625,
+          "y0": 26.375,
+          "x1": 22.9375,
+          "y1": 37.375,
+          "note": "4.5\" Kitchen east partition"
+        },
+        {
+          "id": "gf_w_master_s",
+          "kind": "internal",
+          "x0": 0.75,
+          "y0": 37.1875,
+          "x1": 11.25,
+          "y1": 37.5625,
+          "note": "4.5\" Master south wall"
+        },
+        {
+          "id": "gf_w_ots_s",
+          "kind": "internal",
+          "x0": 11.25,
+          "y0": 36.8125,
+          "x1": 15.5,
+          "y1": 37.1875,
+          "note": "4.5\" OTS south wall"
+        },
+        {
+          "id": "gf_w_kit_s",
+          "kind": "internal",
+          "x0": 15.5,
+          "y0": 37.1875,
+          "x1": 22.75,
+          "y1": 37.5625,
+          "note": "4.5\" Kitchen south wall"
+        }
+      ],
       "rooms": [
         {
           "id": "g_stair",
@@ -48,7 +319,9 @@
           "h_ft": 11.75,
           "kind": "stair",
           "source": "8′-10″ × 11′-9″ flights + 3′-6″ mid-landing (matches FF & TF shaft opening; F1/Batch A)",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 103.8,
+          "net_clear_sqft": 80.7
         },
         {
           "id": "g_sland",
@@ -59,7 +332,9 @@
           "h_ft": 3.5,
           "kind": "circ",
           "source": "8′-10″ × 3′-6″ bottom stair landing (accessed via West Tenant Stair Gate GT at y=11′-9″..14′-9″; Batch B Part 0.1, D13)",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 30.9,
+          "net_clear_sqft": 26.5
         },
         {
           "id": "g_car",
@@ -70,7 +345,9 @@
           "h_ft": 14.75,
           "kind": "car",
           "source": "9′-5″ × 14′-9″ (adjusted from 11′-3″ to accommodate 8′-10″ stair well; OPEN)",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 138.9,
+          "net_clear_sqft": 138.7
         },
         {
           "id": "g_bike",
@@ -81,7 +358,9 @@
           "h_ft": 7.625,
           "kind": "car",
           "source": "5′-10.5″ × 7′-7.5″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 44.8,
+          "net_clear_sqft": 39.1
         },
         {
           "id": "g_bath1",
@@ -92,7 +371,9 @@
           "h_ft": 6.75,
           "kind": "wet",
           "source": "4′-6″ × 6′-9″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 30.4,
+          "net_clear_sqft": 25.3
         },
         {
           "id": "g_entry",
@@ -103,7 +384,9 @@
           "h_ft": 3,
           "kind": "circ",
           "source": "12′-1.5″ × 3′-0″ deep (shifted south to y=15′-3″ for 3′-6″ stair landing; twin-leaf 2×1′-6″ main door swings inward 1′-6″, leaving 0.00 ft car-bay intrusion; OPEN D17)",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 36.4,
+          "net_clear_sqft": 33.9
         },
         {
           "id": "g_mandir",
@@ -114,7 +397,9 @@
           "h_ft": 3,
           "kind": "pooja",
           "source": "3′-0″ × 3′-0″ pooja alcove (shifted south to y=15′-3″; backs internal g_bed1 partition at x=15′-1½″ and opens West; D8/D13)",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 9,
+          "net_clear_sqft": 7.9
         },
         {
           "id": "g_liv",
@@ -125,7 +410,9 @@
           "h_ft": 8.125,
           "kind": "living",
           "source": "15′-1.5″ × 8′-1.5″ (122.9 sq ft; g_ext merged cleanly; wall between living & bedroom 1 retained; F5)",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 122.9,
+          "net_clear_sqft": 115.1
         },
         {
           "id": "g_bed1",
@@ -136,7 +423,9 @@
           "h_ft": 8.625,
           "kind": "bed",
           "source": "9′-10.5″ × 8′-7.5″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 85.2,
+          "net_clear_sqft": 76
         },
         {
           "id": "g_pass",
@@ -147,7 +436,9 @@
           "h_ft": 3,
           "kind": "circ",
           "source": "9′-10.5″ × 3′-0″ clear passage (west open approach included in g_liv)",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 29.6,
+          "net_clear_sqft": 26.2
         },
         {
           "id": "g_master",
@@ -158,7 +449,9 @@
           "h_ft": 11,
           "kind": "bed",
           "source": "11′-3″ × 11′-0″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 123.8,
+          "net_clear_sqft": 110.1
         },
         {
           "id": "g_bath2",
@@ -169,7 +462,9 @@
           "h_ft": 7.625,
           "kind": "wet",
           "source": "4′-3″ × 7′-7.5″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 32.4,
+          "net_clear_sqft": 28.6
         },
         {
           "id": "g_ots",
@@ -180,7 +475,9 @@
           "h_ft": 3,
           "kind": "vent",
           "source": "4′-3″ × 3′-0″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 12.8,
+          "net_clear_sqft": 10.6
         },
         {
           "id": "g_kit",
@@ -191,7 +488,9 @@
           "h_ft": 11,
           "kind": "wet",
           "source": "7′-3″ × 11′-0″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 79.8,
+          "net_clear_sqft": 74.8
         },
         {
           "id": "g_res_s",
@@ -202,7 +501,9 @@
           "h_ft": 2.625,
           "kind": "residual",
           "source": "not labelled",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 29.5,
+          "net_clear_sqft": 17.7
         },
         {
           "id": "g_res_k",
@@ -213,7 +514,9 @@
           "h_ft": 2.625,
           "kind": "residual",
           "source": "not labelled",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 19,
+          "net_clear_sqft": 12.2
         },
         {
           "id": "g_res_e",
@@ -224,7 +527,9 @@
           "h_ft": 13.625,
           "kind": "residual",
           "source": "not labelled",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 30.7,
+          "net_clear_sqft": 17.3
         },
         {
           "id": "g_res_o",
@@ -235,7 +540,9 @@
           "h_ft": 3,
           "kind": "residual",
           "source": "not labelled",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 12.8,
+          "net_clear_sqft": 8.7
         },
         {
           "id": "g_res_w",
@@ -246,7 +553,9 @@
           "h_ft": 7.625,
           "kind": "residual",
           "source": "not labelled",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 6.7,
+          "net_clear_sqft": 1
         },
         {
           "id": "g_res_b",
@@ -257,7 +566,9 @@
           "h_ft": 7.125,
           "kind": "residual",
           "source": "not labelled",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 16,
+          "net_clear_sqft": 13.5
         },
         {
           "id": "g_res_n",
@@ -268,7 +579,9 @@
           "h_ft": 0.5,
           "kind": "residual",
           "source": "not labelled (car bay 14.75 to shifted g_entry/g_mandir 15.25)",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 3.1,
+          "net_clear_sqft": 2.5
         }
       ]
     },
@@ -276,13 +589,347 @@
       "key": "ff",
       "label": "First floor",
       "level": "FFL +12′-6″",
-      "total_sqft": 994.4,
-      "labelled_sqft": 868.1,
-      "residual_sqft": 126.3,
-      "wall_line_sqft": 125.3,
+      "gross_room_boxes_sqft": 868.1,
       "net_clear_labelled_sqft": 778.9,
       "wall_area_sqft": 143.2,
       "net_residual_sqft": 77.9,
+      "computed_exact_sum_sqft": 1000,
+      "computed_rounded_sum_sqft": 1000,
+      "walls": [
+        {
+          "id": "ff_w_east",
+          "kind": "external",
+          "x0": 24.25,
+          "y0": 0,
+          "x1": 25,
+          "y1": 40,
+          "note": "9\" East blank neighbour boundary wall"
+        },
+        {
+          "id": "ff_w_south",
+          "kind": "external",
+          "x0": 0,
+          "y0": 39.25,
+          "x1": 25,
+          "y1": 40,
+          "note": "9\" South blank neighbour boundary wall"
+        },
+        {
+          "id": "ff_w_n_stair",
+          "kind": "external",
+          "x0": 0,
+          "y0": 0,
+          "x1": 8.833333333333334,
+          "y1": 0.75,
+          "note": "9\" NW stair north exterior wall"
+        },
+        {
+          "id": "ff_w_n_east",
+          "kind": "external",
+          "x0": 18.25,
+          "y0": 0,
+          "x1": 25,
+          "y1": 0.75,
+          "note": "9\" FF North exterior wall east of North Balcony"
+        },
+        {
+          "id": "ff_w_w_north",
+          "kind": "external",
+          "x0": 0,
+          "y0": 0,
+          "x1": 0.75,
+          "y1": 17.25,
+          "note": "9\" West exterior stair & shared landing wall"
+        },
+        {
+          "id": "ff_w_w_south",
+          "kind": "external",
+          "x0": 0,
+          "y0": 26.25,
+          "x1": 0.75,
+          "y1": 40,
+          "note": "9\" West 1BHK bedroom exterior wall"
+        },
+        {
+          "id": "ff_w_stair_east",
+          "kind": "external",
+          "x0": 8.083333333333334,
+          "y0": 0.75,
+          "x1": 8.833333333333334,
+          "y1": 11.75,
+          "note": "9\" East stair shaft enclosure wall"
+        },
+        {
+          "id": "ff_w_guest_n1",
+          "kind": "internal",
+          "x0": 8.833333333333334,
+          "y0": 3.3125,
+          "x1": 10.5,
+          "y1": 3.6875,
+          "note": "4.5\" Guest north wall west of SD1"
+        },
+        {
+          "id": "ff_w_guest_n2",
+          "kind": "internal",
+          "x0": 16.5,
+          "y0": 3.3125,
+          "x1": 18.25,
+          "y1": 3.6875,
+          "note": "4.5\" Guest north wall east of SD1"
+        },
+        {
+          "id": "ff_w_wbal_e1",
+          "kind": "internal",
+          "x0": 3.0625,
+          "y0": 17.25,
+          "x1": 3.4375,
+          "y1": 18.75,
+          "note": "4.5\" Recessed West balcony jamb north of SD1"
+        },
+        {
+          "id": "ff_w_wbal_e2",
+          "kind": "internal",
+          "x0": 3.0625,
+          "y0": 24.75,
+          "x1": 3.4375,
+          "y1": 26.375,
+          "note": "4.5\" Recessed West balcony jamb south of SD1"
+        },
+        {
+          "id": "ff_w_solid_sep",
+          "kind": "guest_tenant_solid",
+          "x0": 8.833333333333334,
+          "y0": 14.875,
+          "x1": 24.25,
+          "y1": 15.625,
+          "note": "9\" SOLID Guest/Tenant separation wall at y=15.25 (0 doors)"
+        },
+        {
+          "id": "ff_w_land_e1",
+          "kind": "internal",
+          "x0": 8.645833333333334,
+          "y0": 11.75,
+          "x1": 9.020833333333334,
+          "y1": 12,
+          "note": "4.5\" Shared landing / Guest jamb north of ff_d_guest"
+        },
+        {
+          "id": "ff_w_land_e2",
+          "kind": "internal",
+          "x0": 8.645833333333334,
+          "y0": 14.75,
+          "x1": 9.020833333333334,
+          "y1": 15.25,
+          "note": "4.5\" Shared landing / Guest jamb south of ff_d_guest"
+        },
+        {
+          "id": "ff_w_1bhk_n1",
+          "kind": "internal",
+          "x0": 3.25,
+          "y0": 17.0625,
+          "x1": 5.2,
+          "y1": 17.4375,
+          "note": "4.5\" 1BHK entry wall west of ff_d_1bhk"
+        },
+        {
+          "id": "ff_w_1bhk_n2",
+          "kind": "internal",
+          "x0": 8.2,
+          "y0": 17.0625,
+          "x1": 8.833333333333334,
+          "y1": 17.4375,
+          "note": "4.5\" 1BHK entry wall east of ff_d_1bhk"
+        },
+        {
+          "id": "ff_w_guest_e1",
+          "kind": "internal",
+          "x0": 18.0625,
+          "y0": 0.75,
+          "x1": 18.4375,
+          "y1": 10.8,
+          "note": "4.5\" Guest / AC & Tea partition"
+        },
+        {
+          "id": "ff_w_guest_e2",
+          "kind": "internal",
+          "x0": 18.0625,
+          "y0": 14.5,
+          "x1": 18.4375,
+          "y1": 15,
+          "note": "4.5\" Guest / Tea partition south stub"
+        },
+        {
+          "id": "ff_w_gbath_w",
+          "kind": "internal",
+          "x0": 20.3125,
+          "y0": 3.5,
+          "x1": 20.6875,
+          "y1": 10.5,
+          "note": "4.5\" Guest Bath west partition"
+        },
+        {
+          "id": "ff_w_gbath_s1",
+          "kind": "internal",
+          "x0": 18.25,
+          "y0": 10.3125,
+          "x1": 21,
+          "y1": 10.6875,
+          "note": "4.5\" Guest Bath south wall west of ff_d_gbath"
+        },
+        {
+          "id": "ff_w_gbath_s2",
+          "kind": "internal",
+          "x0": 23.5,
+          "y0": 10.3125,
+          "x1": 24.25,
+          "y1": 10.6875,
+          "note": "4.5\" Guest Bath south wall east of ff_d_gbath"
+        },
+        {
+          "id": "ff_w_ac_e",
+          "kind": "internal",
+          "x0": 22.5625,
+          "y0": 0.75,
+          "x1": 22.9375,
+          "y1": 3.5,
+          "note": "4.5\" AC nook east partition"
+        },
+        {
+          "id": "ff_w_tea_e",
+          "kind": "internal",
+          "x0": 22.5625,
+          "y0": 10.5,
+          "x1": 22.9375,
+          "y1": 15,
+          "note": "4.5\" Tea alcove east partition"
+        },
+        {
+          "id": "ff_w_store_w1",
+          "kind": "internal",
+          "x0": 18.0625,
+          "y0": 15.5,
+          "x1": 18.4375,
+          "y1": 18.2,
+          "note": "4.5\" Store room west wall north of ff_d_store"
+        },
+        {
+          "id": "ff_w_store_w2",
+          "kind": "internal",
+          "x0": 18.0625,
+          "y0": 21.2,
+          "x1": 18.4375,
+          "y1": 23.125,
+          "note": "4.5\" Store room west wall south of ff_d_store"
+        },
+        {
+          "id": "ff_w_store_s",
+          "kind": "internal",
+          "x0": 18.25,
+          "y0": 22.9375,
+          "x1": 24.25,
+          "y1": 23.3125,
+          "note": "4.5\" Store room south wall"
+        },
+        {
+          "id": "ff_w_south_z1",
+          "kind": "internal",
+          "x0": 0.75,
+          "y0": 26.1875,
+          "x1": 7.5,
+          "y1": 26.5625,
+          "note": "4.5\" 1BHK Bed north wall west of ff_d_bed"
+        },
+        {
+          "id": "ff_w_south_z2",
+          "kind": "internal",
+          "x0": 10.5,
+          "y0": 26.1875,
+          "x1": 12,
+          "y1": 26.5625,
+          "note": "4.5\" 1BHK Bed / Bath pier"
+        },
+        {
+          "id": "ff_w_south_z3",
+          "kind": "internal",
+          "x0": 14.5,
+          "y0": 26.1875,
+          "x1": 15.5,
+          "y1": 26.5625,
+          "note": "4.5\" 1BHK Bath jamb east of ff_d_bath"
+        },
+        {
+          "id": "ff_w_bed_e",
+          "kind": "internal",
+          "x0": 11.0625,
+          "y0": 26.375,
+          "x1": 11.4375,
+          "y1": 37.375,
+          "note": "4.5\" 1BHK Bed east partition"
+        },
+        {
+          "id": "ff_w_ots_n",
+          "kind": "internal",
+          "x0": 11.25,
+          "y0": 33.8125,
+          "x1": 15.5,
+          "y1": 34.1875,
+          "note": "4.5\" 1BHK Bath / OTS partition"
+        },
+        {
+          "id": "ff_w_kit_w1",
+          "kind": "internal",
+          "x0": 15.3125,
+          "y0": 26.375,
+          "x1": 15.6875,
+          "y1": 34.2,
+          "note": "4.5\" 1BHK Kitchen west wall north of ff_d_ots"
+        },
+        {
+          "id": "ff_w_kit_w2",
+          "kind": "internal",
+          "x0": 15.3125,
+          "y0": 36.7,
+          "x1": 15.6875,
+          "y1": 37.375,
+          "note": "4.5\" 1BHK Kitchen west jamb south of ff_d_ots"
+        },
+        {
+          "id": "ff_w_kit_e",
+          "kind": "internal",
+          "x0": 22.5625,
+          "y0": 26.375,
+          "x1": 22.9375,
+          "y1": 37.375,
+          "note": "4.5\" 1BHK Kitchen east partition"
+        },
+        {
+          "id": "ff_w_bed_s",
+          "kind": "internal",
+          "x0": 0.75,
+          "y0": 37.1875,
+          "x1": 11.25,
+          "y1": 37.5625,
+          "note": "4.5\" 1BHK Bed south wall"
+        },
+        {
+          "id": "ff_w_ots_s",
+          "kind": "internal",
+          "x0": 11.25,
+          "y0": 36.8125,
+          "x1": 15.5,
+          "y1": 37.1875,
+          "note": "4.5\" OTS south wall"
+        },
+        {
+          "id": "ff_w_kit_s",
+          "kind": "internal",
+          "x0": 15.5,
+          "y0": 37.1875,
+          "x1": 22.75,
+          "y1": 37.5625,
+          "note": "4.5\" 1BHK Kitchen south wall"
+        }
+      ],
       "rooms": [
         {
           "id": "f_stair",
@@ -293,7 +940,9 @@
           "h_ft": 11.75,
           "kind": "stair",
           "source": "8′-10″ × 11′-9″ opening aligned identically over GF & below TF stair shafts",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 103.8,
+          "net_clear_sqft": 80.7
         },
         {
           "id": "f_land",
@@ -304,7 +953,9 @@
           "h_ft": 5.5,
           "kind": "circ",
           "source": "8′-10″ × 5′-6″ landing (≥3′-6″ clear; absorbs f_res_l gap)",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 48.6,
+          "net_clear_sqft": 43.8
         },
         {
           "id": "f_nbal",
@@ -315,7 +966,9 @@
           "h_ft": 3.5,
           "kind": "bal",
           "source": "9′-5″ × 3′-6″ (adjusted for 8′-10″ stair well)",
-          "wall_height_ft": 3.5
+          "wall_height_ft": 3.5,
+          "gross_box_sqft": 33,
+          "net_clear_sqft": 31.8
         },
         {
           "id": "f_ac",
@@ -326,7 +979,9 @@
           "h_ft": 3.5,
           "kind": "util",
           "source": "4′-6″ × 3′-6″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 15.8,
+          "net_clear_sqft": 11.3
         },
         {
           "id": "f_guest",
@@ -337,7 +992,9 @@
           "h_ft": 11.75,
           "kind": "bed",
           "source": "11′-9″ × 9′-5″ (adjusted from 11′-3″ width for 8′-10″ stair well)",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 110.6,
+          "net_clear_sqft": 105
         },
         {
           "id": "f_gbath",
@@ -348,7 +1005,9 @@
           "h_ft": 7,
           "kind": "wet",
           "source": "4′-6″ × 7′-0″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 31.5,
+          "net_clear_sqft": 24.7
         },
         {
           "id": "f_tea",
@@ -359,7 +1018,9 @@
           "h_ft": 4.5,
           "kind": "store",
           "source": "4′-6″ × 4′-6″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 20.3,
+          "net_clear_sqft": 18.3
         },
         {
           "id": "f_tentry",
@@ -370,7 +1031,9 @@
           "h_ft": 1.75,
           "kind": "circ",
           "source": "9′-5″ × 1′-9″ open foyer north of living (1BHK entry door relocated to shared landing y=17′-3″)",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 16.5,
+          "net_clear_sqft": 15
         },
         {
           "id": "f_store",
@@ -381,7 +1044,9 @@
           "h_ft": 7.625,
           "kind": "store",
           "source": "Image says 8′-0″ × 7′-7.5″; only 6′-9″ fits",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 51.5,
+          "net_clear_sqft": 43.1
         },
         {
           "id": "f_wbal",
@@ -392,7 +1057,9 @@
           "h_ft": 9,
           "kind": "bal",
           "source": "Image says 3′-3″ × 12′-0″; only 9′-0″ fits",
-          "wall_height_ft": 3.5
+          "wall_height_ft": 3.5,
+          "gross_box_sqft": 29.3,
+          "net_clear_sqft": 28.5
         },
         {
           "id": "f_tliv",
@@ -403,7 +1070,9 @@
           "h_ft": 9.125,
           "kind": "living",
           "source": "Image says 11′-6″ × 11′-0″ (154 sq ft incl. throat); dimensions as fitted",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 136.9,
+          "net_clear_sqft": 134.1
         },
         {
           "id": "f_throat",
@@ -414,7 +1083,9 @@
           "h_ft": 3.25,
           "kind": "circ",
           "source": "3′-0″ throat on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 21.9,
+          "net_clear_sqft": 18.4
         },
         {
           "id": "f_bed",
@@ -425,7 +1096,9 @@
           "h_ft": 11,
           "kind": "bed",
           "source": "11′-3″ × 11′-0″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 123.8,
+          "net_clear_sqft": 110.1
         },
         {
           "id": "f_bath",
@@ -436,7 +1109,9 @@
           "h_ft": 7.625,
           "kind": "wet",
           "source": "4′-3″ × 7′-7.5″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 32.4,
+          "net_clear_sqft": 28.6
         },
         {
           "id": "f_ots",
@@ -447,7 +1122,9 @@
           "h_ft": 3,
           "kind": "vent",
           "source": "4′-3″ × 3′-0″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 12.8,
+          "net_clear_sqft": 10.6
         },
         {
           "id": "f_kit",
@@ -458,7 +1135,9 @@
           "h_ft": 11,
           "kind": "wet",
           "source": "7′-3″ × 11′-0″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 79.8,
+          "net_clear_sqft": 74.8
         },
         {
           "id": "f_res_s",
@@ -469,7 +1148,9 @@
           "h_ft": 2.625,
           "kind": "residual",
           "source": "not labelled",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 29.5,
+          "net_clear_sqft": 17.7
         },
         {
           "id": "f_res_k",
@@ -480,7 +1161,9 @@
           "h_ft": 2.625,
           "kind": "residual",
           "source": "not labelled",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 19,
+          "net_clear_sqft": 12.2
         },
         {
           "id": "f_res_e",
@@ -491,7 +1174,9 @@
           "h_ft": 13.625,
           "kind": "residual",
           "source": "not labelled",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 30.7,
+          "net_clear_sqft": 17.3
         },
         {
           "id": "f_res_o",
@@ -502,7 +1187,9 @@
           "h_ft": 3,
           "kind": "residual",
           "source": "not labelled",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 12.8,
+          "net_clear_sqft": 8.7
         },
         {
           "id": "f_res_a",
@@ -513,7 +1200,9 @@
           "h_ft": 3.5,
           "kind": "residual",
           "source": "not labelled",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 7.9,
+          "net_clear_sqft": 3.6
         },
         {
           "id": "f_res_g",
@@ -524,7 +1213,9 @@
           "h_ft": 7,
           "kind": "residual",
           "source": "not labelled",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 15.8,
+          "net_clear_sqft": 12.8
         },
         {
           "id": "f_res_t",
@@ -535,7 +1226,9 @@
           "h_ft": 4.75,
           "kind": "residual",
           "source": "not labelled",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 10.7,
+          "net_clear_sqft": 5.6
         }
       ]
     },
@@ -543,13 +1236,194 @@
       "key": "tf",
       "label": "Terrace floor",
       "level": "FFL +22′-6″",
-      "total_sqft": 1000,
-      "labelled_sqft": 908,
-      "residual_sqft": 92,
-      "wall_line_sqft": 101.6,
+      "gross_room_boxes_sqft": 908,
       "net_clear_labelled_sqft": 814.8,
       "wall_area_sqft": 129.3,
       "net_residual_sqft": 55.9,
+      "computed_exact_sum_sqft": 1000,
+      "computed_rounded_sum_sqft": 1000,
+      "walls": [
+        {
+          "id": "tf_w_mumty_n",
+          "kind": "external",
+          "x0": 0,
+          "y0": 0,
+          "x1": 8.833333333333334,
+          "y1": 0.75,
+          "note": "9\" Mumty north exterior wall"
+        },
+        {
+          "id": "tf_w_mumty_w",
+          "kind": "external",
+          "x0": 0,
+          "y0": 0.75,
+          "x1": 0.75,
+          "y1": 15.25,
+          "note": "9\" Mumty west exterior wall"
+        },
+        {
+          "id": "tf_w_mumty_e",
+          "kind": "external",
+          "x0": 8.083333333333334,
+          "y0": 0.75,
+          "x1": 8.833333333333334,
+          "y1": 15.25,
+          "note": "9\" Mumty east wall"
+        },
+        {
+          "id": "tf_w_mumty_s1",
+          "kind": "external",
+          "x0": 0.75,
+          "y0": 14.5,
+          "x1": 2.9,
+          "y1": 15.25,
+          "note": "9\" Mumty south wall west of tf_d_mumty"
+        },
+        {
+          "id": "tf_w_mumty_s2",
+          "kind": "external",
+          "x0": 5.9,
+          "y0": 14.5,
+          "x1": 8.083333333333334,
+          "y1": 15.25,
+          "note": "9\" Mumty south wall east of tf_d_mumty"
+        },
+        {
+          "id": "tf_w_east",
+          "kind": "external",
+          "x0": 24.25,
+          "y0": 0,
+          "x1": 25,
+          "y1": 40,
+          "note": "9\" East blank neighbour boundary wall"
+        },
+        {
+          "id": "tf_p_north",
+          "kind": "parapet",
+          "x0": 8.833333333333334,
+          "y0": 0,
+          "x1": 24.25,
+          "y1": 0.5,
+          "note": "6\" North terrace parapet curb"
+        },
+        {
+          "id": "tf_p_west",
+          "kind": "parapet",
+          "x0": 0,
+          "y0": 15.25,
+          "x1": 0.5,
+          "y1": 26.375,
+          "note": "6\" West terrace parapet curb"
+        },
+        {
+          "id": "tf_w_w_studio",
+          "kind": "external",
+          "x0": 0,
+          "y0": 26.375,
+          "x1": 0.75,
+          "y1": 40,
+          "note": "9\" Terrace Studio west exterior wall"
+        },
+        {
+          "id": "tf_w_south",
+          "kind": "external",
+          "x0": 0,
+          "y0": 39.25,
+          "x1": 25,
+          "y1": 40,
+          "note": "9\" South blank neighbour boundary wall"
+        },
+        {
+          "id": "tf_w_studio_n1",
+          "kind": "external",
+          "x0": 0.75,
+          "y0": 26,
+          "x1": 5,
+          "y1": 26.75,
+          "note": "9\" Studio north exterior wall west of SD1"
+        },
+        {
+          "id": "tf_w_studio_n2",
+          "kind": "external",
+          "x0": 10.6,
+          "y0": 26,
+          "x1": 12,
+          "y1": 26.75,
+          "note": "9\" Studio / Bath north pier between SD1 & tf_d_bath"
+        },
+        {
+          "id": "tf_w_studio_n3",
+          "kind": "external",
+          "x0": 14.5,
+          "y0": 26,
+          "x1": 15.5,
+          "y1": 26.75,
+          "note": "9\" Terrace Bath north jamb east of tf_d_bath"
+        },
+        {
+          "id": "tf_w_studio_e",
+          "kind": "internal",
+          "x0": 11.0625,
+          "y0": 26.375,
+          "x1": 11.4375,
+          "y1": 37.375,
+          "note": "4.5\" Studio east partition"
+        },
+        {
+          "id": "tf_w_ots_n",
+          "kind": "internal",
+          "x0": 11.25,
+          "y0": 33.8125,
+          "x1": 15.5,
+          "y1": 34.1875,
+          "note": "4.5\" Terrace Bath / OTS wall"
+        },
+        {
+          "id": "tf_w_bar_w",
+          "kind": "internal",
+          "x0": 15.3125,
+          "y0": 26.375,
+          "x1": 15.6875,
+          "y1": 37.375,
+          "note": "4.5\" Covered Roof Bar west wall"
+        },
+        {
+          "id": "tf_w_bar_e",
+          "kind": "internal",
+          "x0": 22.5625,
+          "y0": 26.375,
+          "x1": 22.9375,
+          "y1": 37.375,
+          "note": "4.5\" Covered Roof Bar east wall"
+        },
+        {
+          "id": "tf_w_studio_s",
+          "kind": "internal",
+          "x0": 0.75,
+          "y0": 37.1875,
+          "x1": 11.25,
+          "y1": 37.5625,
+          "note": "4.5\" Studio south wall"
+        },
+        {
+          "id": "tf_w_ots_s",
+          "kind": "internal",
+          "x0": 11.25,
+          "y0": 36.8125,
+          "x1": 15.5,
+          "y1": 37.1875,
+          "note": "4.5\" OTS south wall"
+        },
+        {
+          "id": "tf_w_bar_s",
+          "kind": "internal",
+          "x0": 15.5,
+          "y0": 37.1875,
+          "x1": 22.75,
+          "y1": 37.5625,
+          "note": "4.5\" Covered Roof Bar south wall"
+        }
+      ],
       "rooms": [
         {
           "id": "t_mumty",
@@ -560,7 +1434,9 @@
           "h_ft": 11.75,
           "kind": "stair",
           "source": "8′-10″ × 11′-9″ shaft opening aligned with GF/FF; two 1,000 L tanks on mumty roof slab at (4.42, 3.0) & (4.42, 7.5)",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 103.8,
+          "net_clear_sqft": 80.7
         },
         {
           "id": "t_mland",
@@ -571,7 +1447,9 @@
           "h_ft": 3.5,
           "kind": "circ",
           "source": "8′-10″ × 3′-6″ enclosed top landing inside mumty before terrace door (y=15′-3″; Batch B Part 0.1)",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 30.9,
+          "net_clear_sqft": 22.4
         },
         {
           "id": "t_entry",
@@ -582,7 +1460,9 @@
           "h_ft": 2,
           "kind": "open",
           "source": "8′-10″ × 2′-0″ open landing (moved to y=15.25; continuous with t_west southwards)",
-          "wall_height_ft": 3.5
+          "wall_height_ft": 3.5,
+          "gross_box_sqft": 17.7,
+          "net_clear_sqft": 16.7
         },
         {
           "id": "t_open",
@@ -593,7 +1473,9 @@
           "h_ft": 26.375,
           "kind": "open",
           "source": "26′-4.5″ × 16′-2″ (426 sq ft open north + central terrace)",
-          "wall_height_ft": 3.5
+          "wall_height_ft": 3.5,
+          "gross_box_sqft": 426.4,
+          "net_clear_sqft": 398
         },
         {
           "id": "t_west",
@@ -604,7 +1486,9 @@
           "h_ft": 9.125,
           "kind": "open",
           "source": "Planters, open to sky (9′-1.5″ × 8′-10″)",
-          "wall_height_ft": 3.5
+          "wall_height_ft": 3.5,
+          "gross_box_sqft": 80.6,
+          "net_clear_sqft": 74.4
         },
         {
           "id": "t_studio",
@@ -615,7 +1499,9 @@
           "h_ft": 11,
           "kind": "bed",
           "source": "11′-3″ × 11′-0″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 123.8,
+          "net_clear_sqft": 109.7
         },
         {
           "id": "t_bath",
@@ -626,7 +1512,9 @@
           "h_ft": 7.625,
           "kind": "wet",
           "source": "4′-3″ × 7′-7.5″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 32.4,
+          "net_clear_sqft": 28.3
         },
         {
           "id": "t_ots",
@@ -637,7 +1525,9 @@
           "h_ft": 3,
           "kind": "vent",
           "source": "4′-3″ × 3′-0″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 12.8,
+          "net_clear_sqft": 10.2
         },
         {
           "id": "t_bar",
@@ -648,7 +1538,9 @@
           "h_ft": 11,
           "kind": "wet",
           "source": "7′-3″ × 11′-0″ on image",
-          "wall_height_ft": 9.5
+          "wall_height_ft": 9.5,
+          "gross_box_sqft": 79.8,
+          "net_clear_sqft": 74.3
         },
         {
           "id": "t_res_s",
@@ -659,7 +1551,9 @@
           "h_ft": 2.625,
           "kind": "residual",
           "source": "not labelled",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 29.5,
+          "net_clear_sqft": 17.7
         },
         {
           "id": "t_res_k",
@@ -670,7 +1564,9 @@
           "h_ft": 2.625,
           "kind": "residual",
           "source": "not labelled",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 19,
+          "net_clear_sqft": 12.2
         },
         {
           "id": "t_res_e",
@@ -681,7 +1577,9 @@
           "h_ft": 13.625,
           "kind": "residual",
           "source": "not labelled",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 30.7,
+          "net_clear_sqft": 17.3
         },
         {
           "id": "t_res_o",
@@ -692,7 +1590,9 @@
           "h_ft": 3,
           "kind": "residual",
           "source": "not labelled",
-          "wall_height_ft": 0
+          "wall_height_ft": 0,
+          "gross_box_sqft": 12.8,
+          "net_clear_sqft": 8.7
         }
       ]
     }
@@ -807,6 +1707,8 @@
       "y_max": 13.3333,
       "cx_ft": 13.7917,
       "cy_ft": 6.7917,
+      "rear_to_car_bay_line_ft": 1.4167,
+      "rear_to_entry_wall_face_ft": 1.7292,
       "rear_to_entry_wall_ft": 1.9167,
       "west_walkway_ft": 2,
       "east_passenger_clearance_ft": 1.5
@@ -823,6 +1725,8 @@
         "y_max": 13.3333,
         "cx_ft": 13.75,
         "cy_ft": 6.7917,
+        "rear_to_car_bay_line_ft": 1.4167,
+        "rear_to_entry_wall_face_ft": 1.7292,
         "rear_to_entry_wall_ft": 1.9167,
         "west_walkway_ft": 1.9167,
         "east_passenger_clearance_ft": 1.5
@@ -838,6 +1742,8 @@
         "y_max": 12.9167,
         "cx_ft": 13.75,
         "cy_ft": 6.5833,
+        "rear_to_car_bay_line_ft": 1.8333,
+        "rear_to_entry_wall_face_ft": 2.1458,
         "rear_to_entry_wall_ft": 2.3333,
         "west_walkway_ft": 2.0833,
         "east_passenger_clearance_ft": 1.6667
@@ -862,12 +1768,12 @@
       }
     ]
   },
-  "version": "Rev G.6 — Batch B.2 (Net Clear Area Reconciliation to 1,000.0 sq ft, East Car Passenger Clearance 1′-6″, D18 Guest Door 2′-9″, Overlap-Free Plan Labels)",
+  "version": "Rev G.7 — Batch B.3 (JSON Wall Geometry & Unplugged Net Clear Area Reconciliation)",
   "image_conflicts": [
     "Stair well widened 7′-0″ → 8′-10″ (flights/openings aligned at y=0..11′-9″ across GF, FF, TF with 3′-6″ GF/TF stair landings y=11′-9″..15′-3″ and 5′-6″ FF shared landing y=11′-9″..17′-3″); car bay narrowed 11′-3″ → 9′-5″ (OPEN, D1, D13, D16).",
     "Guest bedroom (f_guest) narrowed 11′-3″ → 9′-5″ (132.2 → 110.6 sq ft gross) and North balcony (f_nbal) narrowed 11′-3″ → 9′-5″ (39.4 → 33.0 sq ft gross) due to 8′-10″ stair well widening (OPEN, D10).",
     "Guest bedroom door ff_d_guest modeled at 2′-9″ × 7′-0″ (D1a) vs 3′-0″ internal door spec due to 3′-1½″ pier length between stair flight and solid wall + 6″ Guest Almirah swing margin (OPEN, D18).",
-    "GF North main door gf_d_main uses twin-leaf 3′-0″ (2×1′-6″) inward-swinging double door (0.00 ft porch projection); parked Brezza placed at x=10.83..16.75, y=0.25..13.33 providing 1′-6″ (18.0″) East passenger door clearance, 2′-0″ (24.0″) West driver/side aisle, and 1′-11″ (23.0″) rear clearance inside 9′-5″ bay (OPEN, D17 pending client confirmation).",
+    "GF North main door gf_d_main uses twin-leaf 3′-0″ (2×1′-6″) inward-swinging double door (0.00 ft porch projection); parked Brezza placed at x=10.83..16.75, y=0.25..13.33 providing 1′-6″ (18.0″) East passenger door clearance, 2′-0″ (24.0″) West driver/side aisle, 1′-5″ (17.0″) rear gap to car bay line (y=14.75), and 1′-11″ (23.0″) to door centerline (y=15.25) inside 9′-5″ bay (OPEN, D17 pending client confirmation).",
     "FF shared landing 5′-6″ serves as sole separation between Guest & 1BHK across x=0..8′-10″ (OPEN, D4 & D12).",
     "Owner west entry restored to 3′-0″ (y=16′-6″..19′-6″) resolving source y=16.75..19.5 (2′-9″) vs \"3′-0″ door\" text conflict (DECIDED, D11).",
     "Owner store room printed 8′-0″ × 7′-7.5″; only 6′-9″ fits east of the 1BHK. Used 6′-9″ × 7′-7.5″ (OPEN, D6).",
@@ -876,6 +1782,6 @@
     "1BHK living printed 11′-6″ × 11′-0″ (154 sq ft incl. throat and foyer); fits as 15′-0″ × 9′-1.5″ including dining (OPEN, D6).",
     "North elevation printed with NW stair tower on the LEFT (east side). Plan has the stair NW, which appears on the RIGHT when viewed from the road. Plan order kept; decision needed (OPEN, D7).",
     "Twin 1,000 L OHT tanks modeled at 4.5 ft dia × 4.5 ft ht centered at (4.42, 3.0) and (4.42, 7.5) inside NW mumty roof (ASSUMED, D14).",
-    "Per-floor areas restated as Net Clear Rooms (793.5 / 778.9 / 814.8 sq ft) + Masonry Walls counted once (132.8 / 143.2 / 129.3 sq ft) + Net Residual (73.7 / 77.9 / 55.9 sq ft) = 1,000.0 sq ft exact per level (D3)."
+    "All floor wall rectangles (floors[].walls) stored directly in geometry_rev_g.json; net clear room areas, 2D wall union areas, and net unassigned residuals are computed independently from those rectangles without any 1000-minus-sum plug (D3)."
   ]
 }

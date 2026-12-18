@@ -158,7 +158,7 @@ export function PresentationAndExport({
 </head>
 <body>
   <header>
-    <h1>Bhagalpur 25′-0″ × 40′-0″ Corner Residence (Rev G.6) — Complete Home Portfolio</h1>
+    <h1>Bhagalpur 25′-0″ × 40′-0″ Corner Residence (Rev G.7) — Complete Home Portfolio</h1>
     <p>Bhagalpur, Bihar · 6 Exterior Views · 3 Floor Cutouts · To-Scale Plans &amp; Elevations · Vastu · Honest Validation (V1–V17) · Decision Log (D1–D18)</p>
   </header>
   <main>
@@ -420,7 +420,7 @@ export function PresentationAndExport({
         <div className="flex items-baseline justify-between border-b border-slate-200 pb-2.5">
           <div>
             <h2 className="font-display text-lg font-semibold text-slate-900">
-              1. 3D Exterior &amp; Terrace Perspectives — Bhagalpur 25′-0″ × 40′-0″ (Rev G.6)
+              1. 3D Exterior &amp; Terrace Perspectives — Bhagalpur 25′-0″ × 40′-0″ (Rev G.7)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               NW Corner Plot · Seismic Zone IV · All 6 Mandatory Cameras (10:30 AM, Bhagalpur)

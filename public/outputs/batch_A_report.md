@@ -1,7 +1,7 @@
 # Batch A Report — Stair Well (F1) & Pillar Grid Removal (F2)
 
 **Project:** Bhagalpur 25′×40′ NW Corner Residence  
-**Geometry Version:** `Rev G.6 — Batch B.2 (Net Clear Area Reconciliation to 1,000.0 sq ft, East Car Passenger Clearance 1′-6″, D18 Guest Door 2′-9″, Overlap-Free Plan Labels)`
+**Geometry Version:** `Rev G.7 — Batch B.3 (JSON Wall Geometry & Unplugged Net Clear Area Reconciliation)`
 
 ## 1. Fix Status
 
@@ -16,3 +16,4 @@
 - **V14 (Column Count):** **PASS** — `columns_count = 0` across GF, FF, TF, elevations, cutouts, and 3D scene.
 - **V2 (Room Bounds):** **PASS** — 39 labelled rooms + 18 unassigned residuals (57 total) + solid_wall_ff all within [0, 25] × [0, 40]
 - **V3 (No Room Overlap):** **PASS** — 0 overlaps across GF, FF, Terrace
+

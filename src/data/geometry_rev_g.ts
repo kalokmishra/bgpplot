@@ -20,23 +20,34 @@ export interface RoomSpec {
   y_ft: number;
   w_ft: number;
   h_ft: number;
+  gross_box_sqft?: number;
   net_clear_sqft?: number;
   kind: RoomKind;
   source: string;
   wall_height_ft: number;
 }
 
+export interface WallRectSpec {
+  id: string;
+  kind: 'external' | 'internal' | 'guest_tenant_solid' | 'parapet';
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  note?: string;
+}
+
 export interface FloorSpec {
   key: 'gf' | 'ff' | 'tf';
   label: string;
   level: string;
-  total_sqft: number;
-  labelled_sqft: number;
-  residual_sqft: number;
-  wall_line_sqft: number;
-  net_clear_labelled_sqft?: number;
-  wall_area_sqft?: number;
-  net_residual_sqft?: number;
+  gross_room_boxes_sqft: number;
+  net_clear_labelled_sqft: number;
+  wall_area_sqft: number;
+  net_residual_sqft: number;
+  computed_exact_sum_sqft: number;
+  computed_rounded_sum_sqft: number;
+  walls: WallRectSpec[];
   rooms: RoomSpec[];
 }
 
@@ -70,6 +81,8 @@ export interface VehicleFootprintSpec {
   y_max: number;
   cx_ft: number;
   cy_ft: number;
+  rear_to_car_bay_line_ft: number;
+  rear_to_entry_wall_face_ft: number;
   rear_to_entry_wall_ft: number;
   west_walkway_ft: number;
   east_passenger_clearance_ft: number;
@@ -183,8 +196,104 @@ export const STAIR_WELL_FT = 8 + 10 / 12; // 8'-10" = 8.833333... ft
 export const CAR_BAY_W_FT = 18.25 - STAIR_WELL_FT; // 9'-5" = 9.416667... ft
 export const TERRACE_OPEN_W_FT = 25 - STAIR_WELL_FT; // 16'-2" = 16.166667... ft
 
-export const GEOMETRY_REV_G: GeometryRevG = {
-  project: '25 x 40 ft NW corner residence, Bhagalpur, Bihar (Rev G.6, Batch B.2)',
+export const GF_WALLS_REV_G: WallRectSpec[] = [
+  { id: 'gf_w_east', kind: 'external', x0: 24.25, y0: 0, x1: 25, y1: 40, note: '9" East blank neighbour boundary wall' },
+  { id: 'gf_w_south', kind: 'external', x0: 0, y0: 39.25, x1: 25, y1: 40, note: '9" South blank neighbour boundary wall' },
+  { id: 'gf_w_n_stair', kind: 'external', x0: 0, y0: 0, x1: STAIR_WELL_FT, y1: 0.75, note: '9" NW stair north exterior wall' },
+  { id: 'gf_w_n_pier1', kind: 'external', x0: 18.0, y0: 0, x1: 19.0, y1: 0.75, note: '9" pier between Car Gate G1 & 2W Gate G2' },
+  { id: 'gf_w_n_pier2', kind: 'external', x0: 24.5, y0: 0, x1: 25.0, y1: 0.75, note: '9" NE corner pier east of 2W Gate G2' },
+  { id: 'gf_w_w_stair', kind: 'external', x0: 0, y0: 0, x1: 0.75, y1: 11.75, note: '9" West stair enclosure wall (north of Tenant Gate GT)' },
+  { id: 'gf_w_w_mid', kind: 'external', x0: 0, y0: 14.75, x1: 0.75, y1: 16.5, note: '9" West pier between Tenant Gate GT & Owner Entry' },
+  { id: 'gf_w_w_south', kind: 'external', x0: 0, y0: 19.5, x1: 0.75, y1: 40, note: '9" West living & master bedroom exterior wall' },
+  { id: 'gf_w_stair_east', kind: 'external', x0: STAIR_WELL_FT - 0.75, y0: 0.75, x1: STAIR_WELL_FT, y1: 15.25, note: '9" East stair enclosure wall (x=8\'-10" edge)' },
+  { id: 'gf_w_sland_south1', kind: 'internal', x0: 0.75, y0: 15.0625, x1: STAIR_WELL_FT, y1: 15.4375, note: '4.5" wall south of stair bottom landing' },
+  { id: 'gf_w_entry_n1', kind: 'internal', x0: STAIR_WELL_FT, y0: 15.0625, x1: 9.05, y1: 15.4375, note: '4.5" North main entry hall jamb west of gf_d_main' },
+  { id: 'gf_w_entry_n2', kind: 'internal', x0: 12.05, y0: 15.0625, x1: 15.125, y1: 15.4375, note: '4.5" North main entry hall & Mandir north wall east of gf_d_main' },
+  { id: 'gf_w_car_bike', kind: 'external', x0: 18.25, y0: 0.75, x1: 19.0, y1: 7.625, note: '9" masonry divider between Car bay and 2W bay' },
+  { id: 'gf_w_bath1_w', kind: 'internal', x0: 20.125, y0: 7.625, x1: 20.5, y1: 14.375, note: '4.5" Attached Bath 1 west wall' },
+  { id: 'gf_w_bath1_s1', kind: 'internal', x0: 20.5, y0: 14.375, x1: 21.0, y1: 14.75, note: '4.5" Attached Bath 1 south jamb west of gf_d_bath1' },
+  { id: 'gf_w_bath1_s2', kind: 'internal', x0: 23.5, y0: 14.375, x1: 24.25, y1: 14.75, note: '4.5" Attached Bath 1 south jamb east of gf_d_bath1' },
+  { id: 'gf_w_bed1_w', kind: 'internal', x0: 14.9375, y0: 14.75, x1: 15.3125, y1: 23.375, note: '4.5" Bed 1 west / Living & Mandir backing partition' },
+  { id: 'gf_w_bed1_s1', kind: 'internal', x0: 15.125, y0: 23.1875, x1: 15.5, y1: 23.5625, note: '4.5" Bed 1 south jamb west of gf_d_bed1' },
+  { id: 'gf_w_bed1_s2', kind: 'internal', x0: 18.5, y0: 23.1875, x1: 24.25, y1: 23.5625, note: '4.5" Bed 1 south wall east of gf_d_bed1' },
+  { id: 'gf_w_south_z1', kind: 'internal', x0: 0.75, y0: 26.1875, x1: 7.5, y1: 26.5625, note: '4.5" Master north wall west of gf_d_master' },
+  { id: 'gf_w_south_z2', kind: 'internal', x0: 10.5, y0: 26.1875, x1: 12.0, y1: 26.5625, note: '4.5" Master / Bath 2 pier between gf_d_master & gf_d_bath2' },
+  { id: 'gf_w_south_z3', kind: 'internal', x0: 14.5, y0: 26.1875, x1: 15.5, y1: 26.5625, note: '4.5" Bath 2 north jamb east of gf_d_bath2' },
+  { id: 'gf_w_master_e', kind: 'internal', x0: 11.0625, y0: 26.375, x1: 11.4375, y1: 37.375, note: '4.5" Master east / Bath 2 & OTS west partition' },
+  { id: 'gf_w_ots_n', kind: 'internal', x0: 11.25, y0: 33.8125, x1: 15.5, y1: 34.1875, note: '4.5" Bath 2 / OTS separation wall' },
+  { id: 'gf_w_kit_w1', kind: 'internal', x0: 15.3125, y0: 26.375, x1: 15.6875, y1: 34.2, note: '4.5" Kitchen west wall north of gf_d_ots' },
+  { id: 'gf_w_kit_w2', kind: 'internal', x0: 15.3125, y0: 36.7, x1: 15.6875, y1: 37.375, note: '4.5" Kitchen west jamb south of gf_d_ots' },
+  { id: 'gf_w_kit_e', kind: 'internal', x0: 22.5625, y0: 26.375, x1: 22.9375, y1: 37.375, note: '4.5" Kitchen east partition' },
+  { id: 'gf_w_master_s', kind: 'internal', x0: 0.75, y0: 37.1875, x1: 11.25, y1: 37.5625, note: '4.5" Master south wall' },
+  { id: 'gf_w_ots_s', kind: 'internal', x0: 11.25, y0: 36.8125, x1: 15.5, y1: 37.1875, note: '4.5" OTS south wall' },
+  { id: 'gf_w_kit_s', kind: 'internal', x0: 15.5, y0: 37.1875, x1: 22.75, y1: 37.5625, note: '4.5" Kitchen south wall' },
+];
+
+export const FF_WALLS_REV_G: WallRectSpec[] = [
+  { id: 'ff_w_east', kind: 'external', x0: 24.25, y0: 0, x1: 25, y1: 40, note: '9" East blank neighbour boundary wall' },
+  { id: 'ff_w_south', kind: 'external', x0: 0, y0: 39.25, x1: 25, y1: 40, note: '9" South blank neighbour boundary wall' },
+  { id: 'ff_w_n_stair', kind: 'external', x0: 0, y0: 0, x1: STAIR_WELL_FT, y1: 0.75, note: '9" NW stair north exterior wall' },
+  { id: 'ff_w_n_east', kind: 'external', x0: 18.25, y0: 0, x1: 25, y1: 0.75, note: '9" FF North exterior wall east of North Balcony' },
+  { id: 'ff_w_w_north', kind: 'external', x0: 0, y0: 0, x1: 0.75, y1: 17.25, note: '9" West exterior stair & shared landing wall' },
+  { id: 'ff_w_w_south', kind: 'external', x0: 0, y0: 26.25, x1: 0.75, y1: 40, note: '9" West 1BHK bedroom exterior wall' },
+  { id: 'ff_w_stair_east', kind: 'external', x0: STAIR_WELL_FT - 0.75, y0: 0.75, x1: STAIR_WELL_FT, y1: 11.75, note: '9" East stair shaft enclosure wall' },
+  { id: 'ff_w_guest_n1', kind: 'internal', x0: STAIR_WELL_FT, y0: 3.3125, x1: 10.5, y1: 3.6875, note: '4.5" Guest north wall west of SD1' },
+  { id: 'ff_w_guest_n2', kind: 'internal', x0: 16.5, y0: 3.3125, x1: 18.25, y1: 3.6875, note: '4.5" Guest north wall east of SD1' },
+  { id: 'ff_w_wbal_e1', kind: 'internal', x0: 3.0625, y0: 17.25, x1: 3.4375, y1: 18.75, note: '4.5" Recessed West balcony jamb north of SD1' },
+  { id: 'ff_w_wbal_e2', kind: 'internal', x0: 3.0625, y0: 24.75, x1: 3.4375, y1: 26.375, note: '4.5" Recessed West balcony jamb south of SD1' },
+  { id: 'ff_w_solid_sep', kind: 'guest_tenant_solid', x0: STAIR_WELL_FT, y0: 14.875, x1: 24.25, y1: 15.625, note: '9" SOLID Guest/Tenant separation wall at y=15.25 (0 doors)' },
+  { id: 'ff_w_land_e1', kind: 'internal', x0: STAIR_WELL_FT - 0.1875, y0: 11.75, x1: STAIR_WELL_FT + 0.1875, y1: 12.0, note: '4.5" Shared landing / Guest jamb north of ff_d_guest' },
+  { id: 'ff_w_land_e2', kind: 'internal', x0: STAIR_WELL_FT - 0.1875, y0: 14.75, x1: STAIR_WELL_FT + 0.1875, y1: 15.25, note: '4.5" Shared landing / Guest jamb south of ff_d_guest' },
+  { id: 'ff_w_1bhk_n1', kind: 'internal', x0: 3.25, y0: 17.0625, x1: 5.2, y1: 17.4375, note: '4.5" 1BHK entry wall west of ff_d_1bhk' },
+  { id: 'ff_w_1bhk_n2', kind: 'internal', x0: 8.2, y0: 17.0625, x1: STAIR_WELL_FT, y1: 17.4375, note: '4.5" 1BHK entry wall east of ff_d_1bhk' },
+  { id: 'ff_w_guest_e1', kind: 'internal', x0: 18.0625, y0: 0.75, x1: 18.4375, y1: 10.8, note: '4.5" Guest / AC & Tea partition' },
+  { id: 'ff_w_guest_e2', kind: 'internal', x0: 18.0625, y0: 14.5, x1: 18.4375, y1: 15.0, note: '4.5" Guest / Tea partition south stub' },
+  { id: 'ff_w_gbath_w', kind: 'internal', x0: 20.3125, y0: 3.5, x1: 20.6875, y1: 10.5, note: '4.5" Guest Bath west partition' },
+  { id: 'ff_w_gbath_s1', kind: 'internal', x0: 18.25, y0: 10.3125, x1: 21.0, y1: 10.6875, note: '4.5" Guest Bath south wall west of ff_d_gbath' },
+  { id: 'ff_w_gbath_s2', kind: 'internal', x0: 23.5, y0: 10.3125, x1: 24.25, y1: 10.6875, note: '4.5" Guest Bath south wall east of ff_d_gbath' },
+  { id: 'ff_w_ac_e', kind: 'internal', x0: 22.5625, y0: 0.75, x1: 22.9375, y1: 3.5, note: '4.5" AC nook east partition' },
+  { id: 'ff_w_tea_e', kind: 'internal', x0: 22.5625, y0: 10.5, x1: 22.9375, y1: 15.0, note: '4.5" Tea alcove east partition' },
+  { id: 'ff_w_store_w1', kind: 'internal', x0: 18.0625, y0: 15.5, x1: 18.4375, y1: 18.2, note: '4.5" Store room west wall north of ff_d_store' },
+  { id: 'ff_w_store_w2', kind: 'internal', x0: 18.0625, y0: 21.2, x1: 18.4375, y1: 23.125, note: '4.5" Store room west wall south of ff_d_store' },
+  { id: 'ff_w_store_s', kind: 'internal', x0: 18.25, y0: 22.9375, x1: 24.25, y1: 23.3125, note: '4.5" Store room south wall' },
+  { id: 'ff_w_south_z1', kind: 'internal', x0: 0.75, y0: 26.1875, x1: 7.5, y1: 26.5625, note: '4.5" 1BHK Bed north wall west of ff_d_bed' },
+  { id: 'ff_w_south_z2', kind: 'internal', x0: 10.5, y0: 26.1875, x1: 12.0, y1: 26.5625, note: '4.5" 1BHK Bed / Bath pier' },
+  { id: 'ff_w_south_z3', kind: 'internal', x0: 14.5, y0: 26.1875, x1: 15.5, y1: 26.5625, note: '4.5" 1BHK Bath jamb east of ff_d_bath' },
+  { id: 'ff_w_bed_e', kind: 'internal', x0: 11.0625, y0: 26.375, x1: 11.4375, y1: 37.375, note: '4.5" 1BHK Bed east partition' },
+  { id: 'ff_w_ots_n', kind: 'internal', x0: 11.25, y0: 33.8125, x1: 15.5, y1: 34.1875, note: '4.5" 1BHK Bath / OTS partition' },
+  { id: 'ff_w_kit_w1', kind: 'internal', x0: 15.3125, y0: 26.375, x1: 15.6875, y1: 34.2, note: '4.5" 1BHK Kitchen west wall north of ff_d_ots' },
+  { id: 'ff_w_kit_w2', kind: 'internal', x0: 15.3125, y0: 36.7, x1: 15.6875, y1: 37.375, note: '4.5" 1BHK Kitchen west jamb south of ff_d_ots' },
+  { id: 'ff_w_kit_e', kind: 'internal', x0: 22.5625, y0: 26.375, x1: 22.9375, y1: 37.375, note: '4.5" 1BHK Kitchen east partition' },
+  { id: 'ff_w_bed_s', kind: 'internal', x0: 0.75, y0: 37.1875, x1: 11.25, y1: 37.5625, note: '4.5" 1BHK Bed south wall' },
+  { id: 'ff_w_ots_s', kind: 'internal', x0: 11.25, y0: 36.8125, x1: 15.5, y1: 37.1875, note: '4.5" OTS south wall' },
+  { id: 'ff_w_kit_s', kind: 'internal', x0: 15.5, y0: 37.1875, x1: 22.75, y1: 37.5625, note: '4.5" 1BHK Kitchen south wall' },
+];
+
+export const TF_WALLS_REV_G: WallRectSpec[] = [
+  { id: 'tf_w_mumty_n', kind: 'external', x0: 0, y0: 0, x1: STAIR_WELL_FT, y1: 0.75, note: '9" Mumty north exterior wall' },
+  { id: 'tf_w_mumty_w', kind: 'external', x0: 0, y0: 0.75, x1: 0.75, y1: 15.25, note: '9" Mumty west exterior wall' },
+  { id: 'tf_w_mumty_e', kind: 'external', x0: STAIR_WELL_FT - 0.75, y0: 0.75, x1: STAIR_WELL_FT, y1: 15.25, note: '9" Mumty east wall' },
+  { id: 'tf_w_mumty_s1', kind: 'external', x0: 0.75, y0: 14.5, x1: 2.9, y1: 15.25, note: '9" Mumty south wall west of tf_d_mumty' },
+  { id: 'tf_w_mumty_s2', kind: 'external', x0: 5.9, y0: 14.5, x1: STAIR_WELL_FT - 0.75, y1: 15.25, note: '9" Mumty south wall east of tf_d_mumty' },
+  { id: 'tf_w_east', kind: 'external', x0: 24.25, y0: 0, x1: 25, y1: 40, note: '9" East blank neighbour boundary wall' },
+  { id: 'tf_p_north', kind: 'parapet', x0: STAIR_WELL_FT, y0: 0, x1: 24.25, y1: 0.5, note: '6" North terrace parapet curb' },
+  { id: 'tf_p_west', kind: 'parapet', x0: 0, y0: 15.25, x1: 0.5, y1: 26.375, note: '6" West terrace parapet curb' },
+  { id: 'tf_w_w_studio', kind: 'external', x0: 0, y0: 26.375, x1: 0.75, y1: 40, note: '9" Terrace Studio west exterior wall' },
+  { id: 'tf_w_south', kind: 'external', x0: 0, y0: 39.25, x1: 25, y1: 40, note: '9" South blank neighbour boundary wall' },
+  { id: 'tf_w_studio_n1', kind: 'external', x0: 0.75, y0: 26.0, x1: 5.0, y1: 26.75, note: '9" Studio north exterior wall west of SD1' },
+  { id: 'tf_w_studio_n2', kind: 'external', x0: 10.6, y0: 26.0, x1: 12.0, y1: 26.75, note: '9" Studio / Bath north pier between SD1 & tf_d_bath' },
+  { id: 'tf_w_studio_n3', kind: 'external', x0: 14.5, y0: 26.0, x1: 15.5, y1: 26.75, note: '9" Terrace Bath north jamb east of tf_d_bath' },
+  { id: 'tf_w_studio_e', kind: 'internal', x0: 11.0625, y0: 26.375, x1: 11.4375, y1: 37.375, note: '4.5" Studio east partition' },
+  { id: 'tf_w_ots_n', kind: 'internal', x0: 11.25, y0: 33.8125, x1: 15.5, y1: 34.1875, note: '4.5" Terrace Bath / OTS wall' },
+  { id: 'tf_w_bar_w', kind: 'internal', x0: 15.3125, y0: 26.375, x1: 15.6875, y1: 37.375, note: '4.5" Covered Roof Bar west wall' },
+  { id: 'tf_w_bar_e', kind: 'internal', x0: 22.5625, y0: 26.375, x1: 22.9375, y1: 37.375, note: '4.5" Covered Roof Bar east wall' },
+  { id: 'tf_w_studio_s', kind: 'internal', x0: 0.75, y0: 37.1875, x1: 11.25, y1: 37.5625, note: '4.5" Studio south wall' },
+  { id: 'tf_w_ots_s', kind: 'internal', x0: 11.25, y0: 36.8125, x1: 15.5, y1: 37.1875, note: '4.5" OTS south wall' },
+  { id: 'tf_w_bar_s', kind: 'internal', x0: 15.5, y0: 37.1875, x1: 22.75, y1: 37.5625, note: '4.5" Covered Roof Bar south wall' },
+];
+
+const RAW_GEOMETRY_REV_G = {
+  project: '25 x 40 ft NW corner residence, Bhagalpur, Bihar (Rev G.7, Batch B.3)',
   units: 'feet, origin at NW plot corner; x = east, y = south, z = up from NGL (0 ft)',
   plot: {
     width_ft: 25,
@@ -213,16 +322,10 @@ export const GEOMETRY_REV_G: GeometryRevG = {
   columns_count: 0,
   floors: [
     {
-      key: 'gf',
+      key: 'gf' as const,
       label: 'Ground floor',
       level: 'Plinth +2′-6″, FFL ±0′-0″ NGL',
-      total_sqft: 998.3,
-      labelled_sqft: 880.5,
-      residual_sqft: 117.8,
-      wall_line_sqft: 120.5,
-      net_clear_labelled_sqft: 793.5,
-      wall_area_sqft: 132.8,
-      net_residual_sqft: 73.7,
+      walls: GF_WALLS_REV_G,
       rooms: [
         {
           id: 'g_stair',
@@ -388,16 +491,10 @@ export const GEOMETRY_REV_G: GeometryRevG = {
       ],
     },
     {
-      key: 'ff',
+      key: 'ff' as const,
       label: 'First floor',
       level: 'FFL +12′-6″',
-      total_sqft: 994.4,
-      labelled_sqft: 868.1,
-      residual_sqft: 126.3,
-      wall_line_sqft: 125.3,
-      net_clear_labelled_sqft: 778.9,
-      wall_area_sqft: 143.2,
-      net_residual_sqft: 77.9,
+      walls: FF_WALLS_REV_G,
       rooms: [
         {
           id: 'f_stair',
@@ -475,16 +572,10 @@ export const GEOMETRY_REV_G: GeometryRevG = {
       ],
     },
     {
-      key: 'tf',
+      key: 'tf' as const,
       label: 'Terrace floor',
       level: 'FFL +22′-6″',
-      total_sqft: 1000.0,
-      labelled_sqft: 908.0,
-      residual_sqft: 92.0,
-      wall_line_sqft: 101.6,
-      net_clear_labelled_sqft: 814.8,
-      wall_area_sqft: 129.3,
-      net_residual_sqft: 55.9,
+      walls: TF_WALLS_REV_G,
       rooms: [
         {
           id: 't_mumty',
@@ -553,9 +644,9 @@ export const GEOMETRY_REV_G: GeometryRevG = {
     },
   ],
   gates: [
-    { name: 'Car gate', edge: 'north', x_from: 9.0, x_to: 18.0, note: "9'-0\" sliding MS, 5.5 ft high (narrowed for 9'-5\" car bay)" },
-    { name: '2W gate', edge: 'north', x_from: 19.0, x_to: 24.5, note: "5'-0\" swing/sliding MS, 5.5 ft high" },
-    { name: 'Owner west entry', edge: 'west', y_from: 16.5, y_to: 19.5, note: "3'-0\" gate/door (shifted north jamb 16.75->16.50 to match 3'-0\" spec)" },
+    { name: 'Car gate', edge: 'north' as const, x_from: 9.0, x_to: 18.0, note: "9'-0\" sliding MS, 5.5 ft high (narrowed for 9'-5\" car bay)" },
+    { name: '2W gate', edge: 'north' as const, x_from: 19.0, x_to: 24.5, note: "5'-0\" swing/sliding MS, 5.5 ft high" },
+    { name: 'Owner west entry', edge: 'west' as const, y_from: 16.5, y_to: 19.5, note: "3'-0\" gate/door (shifted north jamb 16.75->16.50 to match 3'-0\" spec)" },
   ],
   solid_wall_ff: {
     y: 15.25,
@@ -606,7 +697,7 @@ export const GEOMETRY_REV_G: GeometryRevG = {
       'NW stair mumty roof slab (+31′-0″ over 0..8′-10″ × 0..11′-9″ shaft, OHT top +35′-6″, screen +36′-6″; diameter 4.5 ft & height 4.5 ft ASSUMED; Vastu deviation)',
   },
   vehicles: {
-    default_vehicle_id: 'brezza',
+    default_vehicle_id: 'brezza' as const,
     car_bay_bounds_ft: {
       x_min: STAIR_WELL_FT,
       x_max: 18.25,
@@ -622,7 +713,7 @@ export const GEOMETRY_REV_G: GeometryRevG = {
       note: '2′-0″ (2.00 ft) West side aisle along parked Brezza widening behind rear bumper (1′-11″ clear to gf_d_main); balances 1′-6″ (18.0″) East passenger door clearance inside 9′-5″ bay (OPEN D17)',
     },
     parked_car: {
-      id: 'brezza',
+      id: 'brezza' as const,
       label: 'Maruti Brezza (5′-11″ × 13′-1″)',
       width_ft: 5.9167,
       length_ft: 13.0833,
@@ -632,13 +723,15 @@ export const GEOMETRY_REV_G: GeometryRevG = {
       y_max: 13.3333,
       cx_ft: 13.7917,
       cy_ft: 6.7917,
+      rear_to_car_bay_line_ft: 1.4167,
+      rear_to_entry_wall_face_ft: 1.7292,
       rear_to_entry_wall_ft: 1.9167,
       west_walkway_ft: 2.0,
       east_passenger_clearance_ft: 1.5,
     },
     alternate_cars: [
       {
-        id: 'thar',
+        id: 'thar' as const,
         label: 'Mahindra Thar (6′-0″ × 13′-1″)',
         width_ft: 6.0,
         length_ft: 13.0833,
@@ -648,12 +741,14 @@ export const GEOMETRY_REV_G: GeometryRevG = {
         y_max: 13.3333,
         cx_ft: 13.75,
         cy_ft: 6.7917,
+        rear_to_car_bay_line_ft: 1.4167,
+        rear_to_entry_wall_face_ft: 1.7292,
         rear_to_entry_wall_ft: 1.9167,
         west_walkway_ft: 1.9167,
         east_passenger_clearance_ft: 1.5,
       },
       {
-        id: 'swift',
+        id: 'swift' as const,
         label: 'Maruti Swift (5′-8″ × 12′-8″)',
         width_ft: 5.6667,
         length_ft: 12.6667,
@@ -663,6 +758,8 @@ export const GEOMETRY_REV_G: GeometryRevG = {
         y_max: 12.9167,
         cx_ft: 13.75,
         cy_ft: 6.5833,
+        rear_to_car_bay_line_ft: 1.8333,
+        rear_to_entry_wall_face_ft: 2.1458,
         rear_to_entry_wall_ft: 2.3333,
         west_walkway_ft: 2.0833,
         east_passenger_clearance_ft: 1.6667,
@@ -674,12 +771,12 @@ export const GEOMETRY_REV_G: GeometryRevG = {
     ],
   },
   version:
-    'Rev G.6 — Batch B.2 (Net Clear Area Reconciliation to 1,000.0 sq ft, East Car Passenger Clearance 1′-6″, D18 Guest Door 2′-9″, Overlap-Free Plan Labels)',
+    'Rev G.7 — Batch B.3 (JSON Wall Geometry & Unplugged Net Clear Area Reconciliation)',
   image_conflicts: [
     'Stair well widened 7′-0″ → 8′-10″ (flights/openings aligned at y=0..11′-9″ across GF, FF, TF with 3′-6″ GF/TF stair landings y=11′-9″..15′-3″ and 5′-6″ FF shared landing y=11′-9″..17′-3″); car bay narrowed 11′-3″ → 9′-5″ (OPEN, D1, D13, D16).',
     'Guest bedroom (f_guest) narrowed 11′-3″ → 9′-5″ (132.2 → 110.6 sq ft gross) and North balcony (f_nbal) narrowed 11′-3″ → 9′-5″ (39.4 → 33.0 sq ft gross) due to 8′-10″ stair well widening (OPEN, D10).',
     'Guest bedroom door ff_d_guest modeled at 2′-9″ × 7′-0″ (D1a) vs 3′-0″ internal door spec due to 3′-1½″ pier length between stair flight and solid wall + 6″ Guest Almirah swing margin (OPEN, D18).',
-    'GF North main door gf_d_main uses twin-leaf 3′-0″ (2×1′-6″) inward-swinging double door (0.00 ft porch projection); parked Brezza placed at x=10.83..16.75, y=0.25..13.33 providing 1′-6″ (18.0″) East passenger door clearance, 2′-0″ (24.0″) West driver/side aisle, and 1′-11″ (23.0″) rear clearance inside 9′-5″ bay (OPEN, D17 pending client confirmation).',
+    'GF North main door gf_d_main uses twin-leaf 3′-0″ (2×1′-6″) inward-swinging double door (0.00 ft porch projection); parked Brezza placed at x=10.83..16.75, y=0.25..13.33 providing 1′-6″ (18.0″) East passenger door clearance, 2′-0″ (24.0″) West driver/side aisle, 1′-5″ (17.0″) rear gap to car bay line (y=14.75), and 1′-11″ (23.0″) to door centerline (y=15.25) inside 9′-5″ bay (OPEN, D17 pending client confirmation).',
     'FF shared landing 5′-6″ serves as sole separation between Guest & 1BHK across x=0..8′-10″ (OPEN, D4 & D12).',
     'Owner west entry restored to 3′-0″ (y=16′-6″..19′-6″) resolving source y=16.75..19.5 (2′-9″) vs "3′-0″ door" text conflict (DECIDED, D11).',
     'Owner store room printed 8′-0″ × 7′-7.5″; only 6′-9″ fits east of the 1BHK. Used 6′-9″ × 7′-7.5″ (OPEN, D6).',
@@ -688,7 +785,7 @@ export const GEOMETRY_REV_G: GeometryRevG = {
     '1BHK living printed 11′-6″ × 11′-0″ (154 sq ft incl. throat and foyer); fits as 15′-0″ × 9′-1.5″ including dining (OPEN, D6).',
     'North elevation printed with NW stair tower on the LEFT (east side). Plan has the stair NW, which appears on the RIGHT when viewed from the road. Plan order kept; decision needed (OPEN, D7).',
     'Twin 1,000 L OHT tanks modeled at 4.5 ft dia × 4.5 ft ht centered at (4.42, 3.0) and (4.42, 7.5) inside NW mumty roof (ASSUMED, D14).',
-    'Per-floor areas restated as Net Clear Rooms (793.5 / 778.9 / 814.8 sq ft) + Masonry Walls counted once (132.8 / 143.2 / 129.3 sq ft) + Net Residual (73.7 / 77.9 / 55.9 sq ft) = 1,000.0 sq ft exact per level (D3).',
+    'All floor wall rectangles (floors[].walls) stored directly in geometry_rev_g.json; net clear room areas, 2D wall union areas, and net unassigned residuals are computed independently from those rectangles without any 1000-minus-sum plug (D3).',
   ],
 };
 
@@ -1325,135 +1422,28 @@ export interface WallRect {
   y1: number;
 }
 
-/** Exact physical masonry wall footprints per floor inside [0, 25] x [0, 40] (used for union wall area & net clear rooms). */
-export function getFloorWallRects(floorKey: 'gf' | 'ff' | 'tf'): WallRect[] {
-  const tExt = GEOMETRY_REV_G.wall_thickness_ft.external;
-  const tInt = GEOMETRY_REV_G.wall_thickness_ft.internal;
-  const tSol = GEOMETRY_REV_G.wall_thickness_ft.guest_tenant_solid;
-  const W = STAIR_WELL_FT;
-  const walls: WallRect[] = [];
-  const add = (x0: number, y0: number, x1: number, y1: number) => {
-    walls.push({
-      x0: Math.max(0, Math.min(25, x0)),
-      y0: Math.max(0, Math.min(40, y0)),
-      x1: Math.max(0, Math.min(25, x1)),
-      y1: Math.max(0, Math.min(40, y1)),
-    });
-  };
-
-  if (floorKey === 'gf') {
-    add(25 - tExt, 0, 25, 40);
-    add(0, 40 - tExt, 25, 40);
-    add(0, 0, W, tExt);
-    add(18.0, 0, 19.0, tExt);
-    add(24.5, 0, 25.0, tExt);
-    add(0, 0, tExt, 11.75);
-    add(0, 14.75, tExt, 16.5);
-    add(0, 19.5, tExt, 40);
-    add(W - tExt, tExt, W, 15.25);
-    add(tExt, 15.25 - tInt / 2, W, 15.25 + tInt / 2);
-    add(W, 15.25 - tInt / 2, 9.05, 15.25 + tInt / 2);
-    add(12.05, 15.25 - tInt / 2, 15.125, 15.25 + tInt / 2);
-    add(18.25, tExt, 18.25 + tExt, 7.625);
-    add(20.5 - tInt, 7.625, 20.5, 14.375);
-    add(20.5, 14.375, 21.0, 14.75);
-    add(23.5, 14.375, 25 - tExt, 14.75);
-    add(15.125 - tInt / 2, 14.75, 15.125 + tInt / 2, 23.375);
-    add(15.125, 23.375 - tInt / 2, 15.5, 23.375 + tInt / 2);
-    add(18.5, 23.375 - tInt / 2, 25 - tExt, 23.375 + tInt / 2);
-    add(tExt, 26.375 - tInt / 2, 7.5, 26.375 + tInt / 2);
-    add(10.5, 26.375 - tInt / 2, 12.0, 26.375 + tInt / 2);
-    add(14.5, 26.375 - tInt / 2, 15.5, 26.375 + tInt / 2);
-    add(11.25 - tInt / 2, 26.375, 11.25 + tInt / 2, 37.375);
-    add(11.25, 34.0 - tInt / 2, 15.5, 34.0 + tInt / 2);
-    add(15.5 - tInt / 2, 26.375, 15.5 + tInt / 2, 34.2);
-    add(15.5 - tInt / 2, 36.7, 15.5 + tInt / 2, 37.375);
-    add(22.75 - tInt / 2, 26.375, 22.75 + tInt / 2, 37.375);
-    add(tExt, 37.375 - tInt / 2, 11.25, 37.375 + tInt / 2);
-    add(11.25, 37.0 - tInt / 2, 15.5, 37.0 + tInt / 2);
-    add(15.5, 37.375 - tInt / 2, 22.75, 37.375 + tInt / 2);
-    return walls;
-  }
-
-  if (floorKey === 'ff') {
-    add(25 - tExt, 0, 25, 40);
-    add(0, 40 - tExt, 25, 40);
-    add(0, 0, W, tExt);
-    add(18.25, 0, 25, tExt);
-    add(0, 0, tExt, 17.25);
-    add(0, 26.25, tExt, 40);
-    add(W - tExt, tExt, W, 11.75);
-    add(W, 3.5 - tInt / 2, 10.5, 3.5 + tInt / 2);
-    add(16.5, 3.5 - tInt / 2, 18.25, 3.5 + tInt / 2);
-    add(3.25 - tInt / 2, 17.25, 3.25 + tInt / 2, 18.75);
-    add(3.25 - tInt / 2, 24.75, 3.25 + tInt / 2, 26.375);
-    add(W, 15.25 - tSol / 2, 25 - tExt, 15.25 + tSol / 2);
-    add(W - tInt / 2, 11.75, W + tInt / 2, 12.0);
-    add(W - tInt / 2, 14.75, W + tInt / 2, 15.25);
-    add(3.25, 17.25 - tInt / 2, 5.2, 17.25 + tInt / 2);
-    add(8.2, 17.25 - tInt / 2, W, 17.25 + tInt / 2);
-    add(18.25 - tInt / 2, 0.75, 18.25 + tInt / 2, 10.8);
-    add(18.25 - tInt / 2, 14.5, 18.25 + tInt / 2, 15.0);
-    add(20.5 - tInt / 2, 3.5, 20.5 + tInt / 2, 10.5);
-    add(18.25, 10.5 - tInt / 2, 21.0, 10.5 + tInt / 2);
-    add(23.5, 10.5 - tInt / 2, 25 - tExt, 10.5 + tInt / 2);
-    add(22.75 - tInt / 2, 0.75, 22.75 + tInt / 2, 3.5);
-    add(22.75 - tInt / 2, 10.5, 22.75 + tInt / 2, 15.0);
-    add(18.25 - tInt / 2, 15.5, 18.25 + tInt / 2, 18.2);
-    add(18.25 - tInt / 2, 21.2, 18.25 + tInt / 2, 23.125);
-    add(18.25, 23.125 - tInt / 2, 25 - tExt, 23.125 + tInt / 2);
-    add(tExt, 26.375 - tInt / 2, 7.5, 26.375 + tInt / 2);
-    add(10.5, 26.375 - tInt / 2, 12.0, 26.375 + tInt / 2);
-    add(14.5, 26.375 - tInt / 2, 15.5, 26.375 + tInt / 2);
-    add(11.25 - tInt / 2, 26.375, 11.25 + tInt / 2, 37.375);
-    add(11.25, 34.0 - tInt / 2, 15.5, 34.0 + tInt / 2);
-    add(15.5 - tInt / 2, 26.375, 15.5 + tInt / 2, 34.2);
-    add(15.5 - tInt / 2, 36.7, 15.5 + tInt / 2, 37.375);
-    add(22.75 - tInt / 2, 26.375, 22.75 + tInt / 2, 37.375);
-    add(tExt, 37.375 - tInt / 2, 11.25, 37.375 + tInt / 2);
-    add(11.25, 37.0 - tInt / 2, 15.5, 37.0 + tInt / 2);
-    add(15.5, 37.375 - tInt / 2, 22.75, 37.375 + tInt / 2);
-    return walls;
-  }
-
-  // Terrace: mumty 9" walls + open terrace parapets + studio/bath/bar walls
-  add(0, 0, W, tExt);
-  add(0, tExt, tExt, 15.25);
-  add(W - tExt, tExt, W, 15.25);
-  add(tExt, 15.25 - tExt, 2.9, 15.25);
-  add(5.9, 15.25 - tExt, W - tExt, 15.25);
-  add(25 - tExt, 0, 25, 40);
-  add(W, 0, 25 - tExt, 0.5);
-  add(0, 15.25, 0.5, 26.375);
-  add(0, 26.375, tExt, 40);
-  add(0, 40 - tExt, 25, 40);
-  add(tExt, 26.375 - tExt / 2, 5.0, 26.375 + tExt / 2);
-  add(10.6, 26.375 - tExt / 2, 12.0, 26.375 + tExt / 2);
-  add(14.5, 26.375 - tExt / 2, 15.5, 26.375 + tExt / 2);
-  add(11.25 - tInt / 2, 26.375, 11.25 + tInt / 2, 37.375);
-  add(11.25, 34.0 - tInt / 2, 15.5, 34.0 + tInt / 2);
-  add(15.5 - tInt / 2, 26.375, 15.5 + tInt / 2, 37.375);
-  add(22.75 - tInt / 2, 26.375, 22.75 + tInt / 2, 37.375);
-  add(tExt, 37.375 - tInt / 2, 11.25, 37.375 + tInt / 2);
-  add(11.25, 37.0 - tInt / 2, 15.5, 37.0 + tInt / 2);
-  add(15.5, 37.375 - tInt / 2, 22.75, 37.375 + tInt / 2);
-  return walls;
-}
-
 export interface NetAreaReconciliation {
   plotSqft: number;
+  grossLabelledSqft: number;
   netClearLabelledSqft: number;
   wallAreaSqft: number;
   netResidualSqft: number;
+  exactSumSqft: number;
+  roundedSumSqft: number;
+  unlabelledGapSqft: number;
   roomNetById: Record<string, number>;
 }
 
-/** Exact disjoint sweep-line decomposition of 25' x 40' (1,000.0 sq ft) into Net Clear Rooms + Walls (once) + Net Residual. */
-export function computeNetClearAreaBreakdown(
-  floorKey: 'gf' | 'ff' | 'tf',
+/**
+ * Pure disjoint sweep-line decomposition of [0, 25] x [0, 40] (1,000.0 sq ft)
+ * directly from the floor's rooms[] and walls[] rectangles.
+ * Every bucket (netClearLabelledSqft, wallAreaSqft, netResidualSqft) is summed
+ * independently from disjoint cells — zero subtraction plug.
+ */
+export function computeDisjointAreaBreakdown(
   rooms: RoomSpec[],
+  walls: WallRect[],
 ): NetAreaReconciliation {
-  const walls = getFloorWallRects(floorKey);
   const xs = new Set<number>([0, 25]);
   const ys = new Set<number>([0, 40]);
   for (const r of rooms) {
@@ -1463,10 +1453,10 @@ export function computeNetClearAreaBreakdown(
     ys.add(r.y_ft + r.h_ft);
   }
   for (const w of walls) {
-    xs.add(w.x0);
-    xs.add(w.x1);
-    ys.add(w.y0);
-    ys.add(w.y1);
+    xs.add(Math.max(0, Math.min(25, w.x0)));
+    xs.add(Math.max(0, Math.min(25, w.x1)));
+    ys.add(Math.max(0, Math.min(40, w.y0)));
+    ys.add(Math.max(0, Math.min(40, w.y1)));
   }
   const sx = [...xs].sort((a, b) => a - b);
   const sy = [...ys].sort((a, b) => a - b);
@@ -1474,6 +1464,7 @@ export function computeNetClearAreaBreakdown(
   let rawWall = 0;
   let rawLabelled = 0;
   let rawResidual = 0;
+  let rawGap = 0;
   const rawRoomById: Record<string, number> = {};
   for (const r of rooms) rawRoomById[r.id] = 0;
 
@@ -1498,77 +1489,83 @@ export function computeNetClearAreaBreakdown(
           else rawLabelled += cell;
         } else {
           rawResidual += cell;
+          rawGap += cell;
         }
       }
     }
   }
 
+  let grossLabelledRaw = 0;
+  for (const r of rooms) {
+    if (r.kind !== 'residual') grossLabelledRaw += r.w_ft * r.h_ft;
+  }
+
+  const grossLabelledSqft = Number(grossLabelledRaw.toFixed(1));
   const netClearLabelledSqft = Number(rawLabelled.toFixed(1));
   const wallAreaSqft = Number(rawWall.toFixed(1));
-  const netResidualSqft = Number((1000.0 - netClearLabelledSqft - wallAreaSqft).toFixed(1));
+  const netResidualSqft = Number(rawResidual.toFixed(1));
+  const exactSumSqft = Number((rawLabelled + rawWall + rawResidual).toFixed(2));
+  const roundedSumSqft = Number((netClearLabelledSqft + wallAreaSqft + netResidualSqft).toFixed(1));
+  const unlabelledGapSqft = Number(rawGap.toFixed(2));
   const roomNetById: Record<string, number> = {};
   for (const r of rooms) {
     roomNetById[r.id] = Number(rawRoomById[r.id].toFixed(1));
   }
+
   return {
     plotSqft: 1000.0,
+    grossLabelledSqft,
     netClearLabelledSqft,
     wallAreaSqft,
     netResidualSqft,
+    exactSumSqft,
+    roundedSumSqft,
+    unlabelledGapSqft,
     roomNetById,
   };
 }
 
-/** Computes enclosed physical masonry wall footprint area (sq ft) from drawn wall lines per floor (Batch B Part 1). */
-export function computeFloorWallLineAreaSqft(floorKey: 'gf' | 'ff' | 'tf'): number {
-  const tExt = GEOMETRY_REV_G.wall_thickness_ft.external;
-  const tInt = GEOMETRY_REV_G.wall_thickness_ft.internal;
-  const tSol = GEOMETRY_REV_G.wall_thickness_ft.guest_tenant_solid;
+export const GEOMETRY_REV_G: GeometryRevG = {
+  ...RAW_GEOMETRY_REV_G,
+  floors: RAW_GEOMETRY_REV_G.floors.map((fl) => {
+    const typedRooms = fl.rooms as RoomSpec[];
+    const calc = computeDisjointAreaBreakdown(typedRooms, fl.walls);
+    return {
+      key: fl.key,
+      label: fl.label,
+      level: fl.level,
+      gross_room_boxes_sqft: calc.grossLabelledSqft,
+      net_clear_labelled_sqft: calc.netClearLabelledSqft,
+      wall_area_sqft: calc.wallAreaSqft,
+      net_residual_sqft: calc.netResidualSqft,
+      computed_exact_sum_sqft: calc.exactSumSqft,
+      computed_rounded_sum_sqft: calc.roundedSumSqft,
+      walls: fl.walls,
+      rooms: typedRooms.map((rm) => ({
+        ...rm,
+        gross_box_sqft: Number((rm.w_ft * rm.h_ft).toFixed(1)),
+        net_clear_sqft: calc.roomNetById[rm.id] ?? 0,
+      })),
+    };
+  }),
+};
 
-  if (floorKey === 'gf') {
-    const extNetFt = 40 + 25 + 10.333 + 25 - 4 * tExt;
-    const stairSepFt = 14.5 + (STAIR_WELL_FT - tExt);
-    const intPartFt =
-      (6.29 - 3.0) +
-      3.0 +
-      8.625 +
-      (9.875 - 3.0) +
-      (9.875 - 2.5) +
-      4.5 +
-      7.625 +
-      (15.5 - 5.5) +
-      7.25 +
-      10.625 +
-      (10.625 - 2.5) +
-      4.25;
-    return Number((extNetFt * tExt + stairSepFt * tExt + intPartFt * tInt).toFixed(1));
-  }
+/** Returns physical masonry wall footprints stored in GEOMETRY_REV_G.floors[].walls. */
+export function getFloorWallRects(floorKey: 'gf' | 'ff' | 'tf'): WallRectSpec[] {
+  const fl = GEOMETRY_REV_G.floors.find((f) => f.key === floorKey);
+  return fl ? fl.walls : [];
+}
 
-  if (floorKey === 'ff') {
-    const extNetFt = 40 + 25 + 8.833 + 2.25 + 17.25 + 9.75 - 4 * tExt;
-    const solidSepFt = 25 - STAIR_WELL_FT;
-    const stairEastFt = 11.0;
-    const intPartFt =
-      (9.417 - 6.0) +
-      (9.0 - 6.0) +
-      (8.833 - 3.0) +
-      (11.75 - 2.75) +
-      11.75 +
-      (4.5 - 2.5) +
-      7.0 +
-      (7.625 - 3.0) +
-      (15.5 - 5.5) +
-      10.625 +
-      (10.625 - 2.5) +
-      4.25;
-    return Number((extNetFt * tExt + solidSepFt * tSol + stairEastFt * tExt + intPartFt * tInt).toFixed(1));
-  }
-
-  const mumtyWallsFt = 2 * 15.25 + 2 * STAIR_WELL_FT - 3.0 - 4 * tExt;
-  const studioExtFt = 13.625 + 25 + 9.625 + (15.5 - 5.6 - 2.5) - 2 * tExt;
-  const parapetFt = 26.375;
-  const intPartFt = 10.625 + 10.625 + 4.25;
-  return Number(((mumtyWallsFt + studioExtFt + parapetFt) * tExt + intPartFt * tInt).toFixed(1));
+/** Disjoint decomposition reading directly from JSON floor rooms[] and walls[]. */
+export function computeNetClearAreaBreakdown(
+  floorKey: 'gf' | 'ff' | 'tf',
+  roomsOverride?: RoomSpec[],
+  wallsOverride?: WallRect[],
+): NetAreaReconciliation {
+  const fl = GEOMETRY_REV_G.floors.find((f) => f.key === floorKey);
+  const rooms = roomsOverride ?? fl?.rooms ?? [];
+  const walls = wallsOverride ?? fl?.walls ?? [];
+  return computeDisjointAreaBreakdown(rooms, walls);
 }
 
 export function formatFeetInches(feet: number): string {

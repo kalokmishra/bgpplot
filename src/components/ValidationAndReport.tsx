@@ -314,10 +314,10 @@ export function ValidationView() {
         </div>
       </div>
 
-      {/* Floor Area Rollup (Rev G.6: Disjoint Net Clear Rooms + Masonry Walls Once + Net Residual = 1,000.0 sq ft) */}
+      {/* Floor Area Rollup (Rev G.7: Computed from JSON walls[] + rooms[], zero plug) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {GEOMETRY_REV_G.floors.map((floor) => {
-          const breakdown = computeNetClearAreaBreakdown(floor.key, floor.rooms);
+          const breakdown = computeNetClearAreaBreakdown(floor.key, floor.rooms, floor.walls);
           return (
             <div key={floor.key} className="bg-white border border-slate-200 rounded-xl p-5">
               <div className="text-xs text-slate-500">{floor.level}</div>
@@ -344,11 +344,14 @@ export function ValidationView() {
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-400">Reconciled Plot</div>
+                  <div className="text-slate-400">Computed Exact Sum</div>
                   <div className="font-mono-tabular font-semibold text-emerald-700 mt-0.5">
-                    {breakdown.plotSqft.toFixed(1)} sq ft
+                    {breakdown.exactSumSqft.toFixed(2)} sq ft
                   </div>
                 </div>
+              </div>
+              <div className="mt-2.5 text-[11px] text-slate-500 font-mono-tabular">
+                Gross room boxes (centerline): {breakdown.grossLabelledSqft.toFixed(1)} sq ft · 1-dec sum: {breakdown.roundedSumSqft.toFixed(1)}
               </div>
             </div>
           );
@@ -437,7 +440,7 @@ export function ValidationView() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {GEOMETRY_REV_G.floors.flatMap((fl) => {
-                const breakdown = computeNetClearAreaBreakdown(fl.key, fl.rooms);
+                const breakdown = computeNetClearAreaBreakdown(fl.key, fl.rooms, fl.walls);
                 return fl.rooms.map((rm) => {
                   const netSqft = breakdown.roomNetById[rm.id] ?? rm.net_clear_sqft ?? 0;
                   return (
@@ -664,8 +667,8 @@ export function ReportView() {
               Removed the 16-column/floor grid and P1–P4 / R1–R4 / C1–C4 labels everywhere. Replaced with <span className="font-mono-tabular">TODO_STRUCTURE</span> notes pending structural engineer sign-off.
             </li>
             <li>
-              <span className="font-medium text-slate-900">Net Clear Plot Reconciliation (F3, V4 stays FAIL):</span>{' '}
-              Removed double counting: Net Clear Rooms (793.5 / 778.9 / 814.8 sq ft) + Masonry Walls counted once (132.8 / 143.2 / 129.3 sq ft) + Net Unassigned Residual (73.7 / 77.9 / 55.9 sq ft) = exact 1,000.0 sq ft per floor.
+              <span className="font-medium text-slate-900">Unplugged Net Clear Plot Accounting (F3, V4 stays FAIL):</span>{' '}
+              Wall rectangles stored in JSON (<span className="font-mono-tabular">floors[].walls</span>): Net Clear Rooms (793.5 / 778.9 / 814.8 sq ft) + Masonry Walls counted once (132.8 / 143.2 / 129.3 sq ft) + Net Residual (73.8 / 77.9 / 55.9 sq ft) = 1,000.00 sq ft exact per floor (no subtraction plug).
             </li>
           </ul>
         </div>
@@ -677,7 +680,7 @@ export function ReportView() {
           <ul className="space-y-2.5 text-sm text-slate-600 leading-relaxed">
             <li>
               <span className="font-medium text-slate-900">Twin-Leaf Entry &amp; Car Passenger Clearance (F4–F5, OPEN D17):</span>{' '}
-              GF North entry (3′-0″) uses twin-leaf <span className="font-mono-tabular">gf_d_main</span> (2×1′-6″ inward, 0.00 ft porch intrusion) while the Brezza centers at x = 10.83..16.75 leaving 1′-6″ (18.0″) East passenger door clearance, 2′-0″ (24.0″) West driver aisle &amp; 1′-11″ (23.0″) rear bumper clearance inside the 9′-5″ bay.
+              GF North entry (3′-0″) uses twin-leaf <span className="font-mono-tabular">gf_d_main</span> (2×1′-6″ inward, 0.00 ft porch intrusion) while the Brezza centers at x = 10.83..16.75 leaving 1′-6″ (18.0″) East passenger door clearance, 2′-0″ (24.0″) West driver aisle, 1′-5″ (17.0″) rear gap to the <span className="font-mono-tabular">g_car</span> line (y=14.75) &amp; 1′-11″ (23.0″) to door centerline (y=15.25).
             </li>
             <li>
               <span className="font-medium text-slate-900">Plan Clean-Up &amp; D1a Guest Door (F7, FIXED / OPEN D18):</span>{' '}

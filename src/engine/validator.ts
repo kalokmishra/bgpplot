@@ -290,43 +290,42 @@ export function runValidationChecks(
     measured: overlaps.length === 0 ? '0 overlaps across GF, FF, Terrace' : overlaps.join('; '),
   });
 
-  // V4: Net clear floor area reconciliation (walls counted once via 2D union; Net Clear + Walls + Net Residual = 1,000.0 sq ft)
+  // V4: Unplugged disjoint floor area reconciliation computed directly from JSON walls[] and rooms[]
   const floorAreas = data.floors.map((f) => {
-    const net = computeNetClearAreaBreakdown(f.key, f.rooms);
-    const reconciledTotal = Number(
-      (net.netClearLabelledSqft + net.wallAreaSqft + net.netResidualSqft).toFixed(1),
-    );
+    const net = computeNetClearAreaBreakdown(f.key, f.rooms, f.walls);
     const jsonMatches =
-      Math.abs((f.net_clear_labelled_sqft ?? net.netClearLabelledSqft) - net.netClearLabelledSqft) < 0.15 &&
-      Math.abs((f.wall_area_sqft ?? net.wallAreaSqft) - net.wallAreaSqft) < 0.15 &&
-      Math.abs((f.net_residual_sqft ?? net.netResidualSqft) - net.netResidualSqft) < 0.15;
+      (f.walls?.length ?? 0) > 0 &&
+      Math.abs(f.net_clear_labelled_sqft - net.netClearLabelledSqft) < 0.05 &&
+      Math.abs(f.wall_area_sqft - net.wallAreaSqft) < 0.05 &&
+      Math.abs(f.net_residual_sqft - net.netResidualSqft) < 0.05;
     return {
       key: f.key.toUpperCase(),
       netLabelled: net.netClearLabelledSqft,
       wallArea: net.wallAreaSqft,
       netResidual: net.netResidualSqft,
-      reconciledTotal,
+      exactSum: net.exactSumSqft,
+      roundedSum: net.roundedSumSqft,
       jsonMatches,
     };
   });
   const allReconciledTo1000 = floorAreas.every(
-    (f) => Math.abs(f.reconciledTotal - 1000.0) < 0.05 && f.jsonMatches,
+    (f) => Math.abs(f.exactSum - 1000.0) < 0.05 && f.jsonMatches,
   );
   const zeroNetResiduals = floorAreas.every((f) => f.netResidual < 1.0);
   results.push({
     id: 'V4',
     check: 'Floor area (net clear reconciliation)',
     passCondition:
-      'Net clear rooms + masonry walls (counted once) + net residual = 1,000.0 sq ft with 0 unassigned net residual',
+      'Net clear rooms + masonry walls (from JSON walls[], no plug) + net residual = 1,000.00 sq ft with 0 unassigned net residual',
     status: allReconciledTo1000 && zeroNetResiduals ? 'PASS' : 'FAIL',
     measured:
       floorAreas
         .map(
           (f) =>
-            `${f.key}: ${f.netLabelled.toFixed(1)} net clear + ${f.wallArea.toFixed(1)} walls + ${f.netResidual.toFixed(1)} net res = ${f.reconciledTotal.toFixed(1)} sq ft`,
+            `${f.key}: ${f.netLabelled.toFixed(1)} net + ${f.wallArea.toFixed(1)} walls + ${f.netResidual.toFixed(1)} res = ${f.exactSum.toFixed(2)} exact`,
         )
         .join(' · ') +
-      ' — Plot reconciliation = 1,000.0 exact (walls counted once); FAIL solely because unassigned net residual pockets (73.7 / 77.9 / 55.9 sq ft) remain > 0',
+      ' — Derived from JSON walls[]+rooms[] without subtraction plug; FAIL solely because unassigned net residual pockets (73.8 / 77.9 / 55.9 sq ft) remain > 0',
   });
 
   // V5: Floor heights
@@ -580,6 +579,7 @@ export function runValidationChecks(
   const dxCarDoor = Math.max(0, Math.max(car.x_min - doorZoneX1, doorZoneX0 - car.x_max));
   const dyCarDoor = Math.max(0, Math.max(car.y_min - doorZoneY1, doorZoneY0 - car.y_max));
   const carDoorDistFt = Math.hypot(dxCarDoor, dyCarDoor);
+  const rearToBayLineFt = bay.y_max - car.y_max;
   const rearBumperClearFt = 15.25 - car.y_max;
   const v17Pass =
     carInsideBay &&
@@ -592,7 +592,7 @@ export function runValidationChecks(
     check: 'Vehicle door clearances & north entry access (D17)',
     passCondition: 'Car inside g_car; East passenger clear ≥ 1′-6″ (18″); West aisle ≥ 1′-9″ (21″); Rear-to-door ≥ 1′-6″; 0.00 ft door porch projection',
     status: v17Pass ? 'PASS' : 'FAIL',
-    measured: `Brezza [${car.x_min.toFixed(2)}..${car.x_max.toFixed(2)}] × [${car.y_min.toFixed(2)}..${car.y_max.toFixed(2)}] inside g_car · East passenger door clear = ${(eastPassengerClearFt * 12).toFixed(1)}″ (1′-6″) · West aisle = ${(westDriverClearFt * 12).toFixed(1)}″ (2′-0″) · Rear bumper to y=15.25 door = ${(rearBumperClearFt * 12).toFixed(1)}″ · Porch door projection = ${gfMainPorchProj.toFixed(2)} ft (OPEN D17)`,
+    measured: `Brezza [${car.x_min.toFixed(2)}..${car.x_max.toFixed(2)}] × [${car.y_min.toFixed(2)}..${car.y_max.toFixed(2)}] inside g_car · East passenger clear = ${(eastPassengerClearFt * 12).toFixed(1)}″ (1′-6″) · West aisle = ${(westDriverClearFt * 12).toFixed(1)}″ (2′-0″) · Rear gap: ${(rearToBayLineFt * 12).toFixed(1)}″ (1′-5″) to g_car line (y=14.75) / ${(rearBumperClearFt * 12).toFixed(1)}″ (1′-11″) to door centerline (y=15.25) · Porch projection = ${gfMainPorchProj.toFixed(2)} ft (OPEN D17)`,
   });
 
   return results;

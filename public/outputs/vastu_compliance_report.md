@@ -1,4 +1,4 @@
-# Vastu Shastra Compliance Report — Bhagalpur 25′×40′ NW Corner Residence (Rev G.6)
+# Vastu Shastra Compliance Report — Bhagalpur 25′×40′ NW Corner Residence (Rev G.7)
 
 **Plot:** 25′-0″ × 40′-0″ (1,000 sq ft) · North-West Corner Plot (North Road, 10 ft West Lane)  
 **Coordinate Convention:** North = −Y (top of plan), East = +X (right), South = +Y (bottom), West = −X (left)  
@@ -34,3 +34,4 @@ The **South-West Master Bedrooms (`g_master`, `f_bed`, `t_studio`)**, **South-Ea
 | **VS-09** | Attached Bath 1 & Guest Bath (g_bath1, f_gbath) | GF / First Floor | East / Near North-East Edge (x = 20′-6″ to 25′-0″, y = 3′-6″ to 14′-4½″) | North-West or West-Center (strictly avoid NE) | **NON-COMPLIANT** | Do NOT place septic/inspection chambers in NE; route soil pipes immediately South/West and use mechanical exhaust. |
 | **VS-10** | NW Dog-Leg Staircase & Mumty (+31′-0″) | All Floors | North-West Corner (x = 0 to 8′-10″, y = 0 to 15′-3″) | South, West, or South-West (clockwise ascent) | **NON-COMPLIANT** | Verify clockwise ascent direction; terracotta jaali perforation visually lightens the NW tower mass. |
 | **VS-11** | Overhead Water Tanks (2 × 1,000 L OHT, +36′-6″) | Roof / Mumty | North-West Mumty Roof (+31′-0″ slab, tanks at (4.42, 3.0) & (4.42, 7.5), top +35′-6″, screen +36′-6″) | South-West or West Roof Slab | **NON-COMPLIANT** | Architectural Option (OPEN): relocate twin 1,000 L OHT onto the South Studio Roof (+32′-6″ SW corner) once structural engineer designs slab load. |
+

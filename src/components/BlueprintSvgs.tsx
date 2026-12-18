@@ -109,7 +109,7 @@ export function FloorPlanSvg({
   const oy = 136;
   const plotW = 25 * S;
   const plotH = 40 * S;
-  const areaBreakdown = computeNetClearAreaBreakdown(floor.key, floor.rooms);
+  const areaBreakdown = computeNetClearAreaBreakdown(floor.key, floor.rooms, floor.walls);
 
   return (
     <svg
@@ -144,8 +144,8 @@ export function FloorPlanSvg({
       <text x={32} y={30} fontSize="18" fontWeight="700" fill="#0F172A">
         {floor.label.toUpperCase()} PLAN — {floor.level}
       </text>
-      <text x={32} y={49} fontSize="10.2" fill="#475569">
-        Plot: 1,000.0 sq ft (25′×40′) · Net Clear Rooms: {areaBreakdown.netClearLabelledSqft.toFixed(1)} · Masonry Walls (once): {areaBreakdown.wallAreaSqft.toFixed(1)} · Net Residual: {areaBreakdown.netResidualSqft.toFixed(1)} = 1,000.0 sq ft
+      <text x={32} y={49} fontSize="9.6" fill="#475569">
+        Plot: 1,000.0 sq ft · Computed (walls+rooms): Net Clear {areaBreakdown.netClearLabelledSqft.toFixed(1)} + Walls {areaBreakdown.wallAreaSqft.toFixed(1)} + Net Res {areaBreakdown.netResidualSqft.toFixed(1)} = {areaBreakdown.exactSumSqft.toFixed(2)} exact (gross boxes: {areaBreakdown.grossLabelledSqft.toFixed(1)})
       </text>
 
       {/* North Arrow (-Y = UP) */}
@@ -747,11 +747,11 @@ export function FloorPlanSvg({
                     <text
                       x={labelCx}
                       y={topNameY + nameLines.length * lineStep + 14}
-                      fontSize="7.8"
+                      fontSize="7.4"
                       fill="#475569"
                       fontFamily="IBM Plex Mono, monospace"
                     >
-                      {(r.w_ft * r.h_ft).toFixed(0)} sq ft
+                      {(areaBreakdown.roomNetById[r.id] ?? r.net_clear_sqft ?? 0).toFixed(1)} sf net
                     </text>
                   )}
                 </g>

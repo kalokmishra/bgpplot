@@ -34,10 +34,10 @@ export const DECISION_LOG_ITEMS: DecisionLogItem[] = [
   },
   {
     id: 'D3',
-    item: 'Net Clear Area Reconciliation (Walls Counted Once) & Wall Plug Removal (F3 / Batch B.2)',
-    originalValue: 'Plan headers mixed gross room envelopes (880.5/868.1/908.0) + gross residuals (117.8/126.3/92.0) + wall_line_sqft (120.5/125.3/101.6), appearing to total 1,119.7 sq ft on FF',
-    newValue: 'Restated each floor in JSON via disjoint 2D wall-subtraction: Net Clear Rooms (793.5 / 778.9 / 814.8 sq ft) + Masonry Walls counted once (132.8 / 143.2 / 129.3 sq ft) + Net Residual (73.7 / 77.9 / 55.9 sq ft) = 1,000.0 sq ft exact per floor; V4 stays FAIL solely on remaining unassigned net residual',
-    reason: 'Eliminates double-counting wall thickness inside room & residual numbers while showing true unassigned floor space outside masonry walls.',
+    item: 'JSON Wall Geometry, Net Clear Areas & Unplugged Plot Reconciliation (F3 / Batch B.3)',
+    originalValue: 'G.5 used approximate centerline wall_line_sqft (120.5/125.3/101.6) and gross room boxes (880.5/868.1/908.0) alongside +6.0 plug; G.6 still lacked walls[] in JSON and computed net_residual = 1000 - a - b',
+    newValue: 'Stored all masonry wall rectangles directly in geometry_rev_g.json (floors[].walls) and computed Net Clear Rooms (793.5 / 778.9 / 814.8 sq ft), 2D Wall Union (132.8 / 143.2 / 129.3 sq ft), and Net Residual (73.8 / 77.9 / 55.9 sq ft) independently (= 1,000.00 sq ft exact sum; GF 1-decimal parts 793.5+132.8+73.8 = 1000.1 from independent rounding); gross room boxes (880.5/868.1/908.0) shown alongside net room sizes on plans',
+    reason: 'G.5 wall_line_sqft omitted several drawn wall segments (e.g. TF studio 9" north wall & open stair side walls). Storing floors[].walls in JSON and summing each bucket independently from disjoint cells eliminates both wall-line undercounts and any 1,000-minus-sum plug.',
     status: 'DECIDED',
   },
   {
@@ -146,9 +146,9 @@ export const DECISION_LOG_ITEMS: DecisionLogItem[] = [
   },
   {
     id: 'D17',
-    item: 'Twin-Leaf Inward Main Door, East Passenger Car Clearance & West Aisle Trade-Off (Batch B.2)',
+    item: 'Twin-Leaf Inward Main Door, East Passenger Car Clearance & West Aisle Trade-Off (Batch B.2 / B.3)',
     originalValue: 'Car shifted to x=12.30..18.22 leaving only 0.4″ from East wall (passenger door blocked)',
-    newValue: 'gf_d_main uses twin-leaf 3′-0″ (2×1′-6″) inward leaves (0.00 ft porch projection); Brezza placed at x=10.83..16.75, y=0.25..13.33 providing 1′-6″ (18.0″) East passenger door clearance, 2′-0″ (24.0″) West driver/pedestrian side aisle, and 1′-11″ (23.0″) rear bumper clearance inside 9′-5″ bay',
+    newValue: 'gf_d_main uses twin-leaf 3′-0″ (2×1′-6″) inward leaves (0.00 ft porch projection); Brezza placed at x=10.83..16.75, y=0.25..13.33 providing 1′-6″ (18.0″) East passenger door clearance, 2′-0″ (24.0″) West driver aisle, 1′-5″ (17.0″) rear bumper gap to g_car bay south line (y=14.75), 1′-8¾″ (20.8″) to entry wall north face (y=15.0625), and 1′-11″ (23.0″) to door centerline (y=15.25)',
     reason: 'A 9′-5″ (113″) bay around a 5′-11″ (71″) Brezza cannot simultaneously fit a 3′-0″ West walkway and 1′-6″ East passenger door swing (125″ > 113″). Balancing 24″ West aisle + 18″ East passenger door clearance allows both sides to open; client may opt to omit the car/bike/res_b east partition or widen bay via Batch A straight-stair alternative.',
     status: 'OPEN',
   },
@@ -200,14 +200,14 @@ export function getFixAuditRows(): FixAuditRow[] {
       severity: 'Critical',
       title: 'Overstated areas & +6.0 wall plug',
       status: 'FIXED',
-      evidence: `Removed "+6.0 wall" plug and restated floors as Net Clear Rooms + Masonry Walls (counted once) + Net Residual = 1,000.0 sq ft (${v4?.measured ?? 'verified'}).`,
+      evidence: `Removed "+6.0 wall" & subtraction plugs; walls[] stored in JSON floors and summed independently (${v4?.measured ?? 'verified'}).`,
     },
     {
       id: 'F4',
       severity: 'High',
       title: 'Under-sized 1′-9″ / 2′-0″ entry lobbies & car-door clearances',
       status: 'OPEN',
-      evidence: `g_entry (3′-0″) uses twin-leaf 2×1′-6″ inward gf_d_main (0.00 ft porch projection); Brezza centered/balanced for 18.0″ East passenger door + 24.0″ West aisle + 23.0″ rear clear (${v17?.measured ?? 'OPEN D17'}); f_land (5′-6″) uses outward ff_d_1bhk; ${v13?.measured ?? '0 clashes'}.`,
+      evidence: `g_entry (3′-0″) uses twin-leaf 2×1′-6″ inward gf_d_main (0.00 ft porch projection); Brezza centered/balanced for 18.0″ East passenger door + 24.0″ West aisle (${v17?.measured ?? 'OPEN D17'}); f_land (5′-6″) uses outward ff_d_1bhk; ${v13?.measured ?? '0 clashes'}.`,
     },
     {
       id: 'F5',
@@ -290,7 +290,7 @@ export function getFixAuditRows(): FixAuditRow[] {
 }
 
 export function generateDecisionLogMarkdown(): string {
-  return `# Decision Log — Bhagalpur 25′×40′ Residence (Rev G.6)
+  return `# Decision Log — Bhagalpur 25′×40′ Residence (Rev G.7)
 
 **Project:** ${GEOMETRY_REV_G.project}  
 **Geometry Version:** ${GEOMETRY_REV_G.version}  
@@ -362,12 +362,11 @@ export function generateBatchBReportMarkdown(): string {
   const tEntry = GEOMETRY_REV_G.floors[2].rooms.find((r) => r.id === 't_entry');
 
   const floorLines = GEOMETRY_REV_G.floors.map((f) => {
-    const net = computeNetClearAreaBreakdown(f.key, f.rooms);
-    const reconciled = net.netClearLabelledSqft + net.wallAreaSqft + net.netResidualSqft;
-    return `| **${f.label}** | ${net.netClearLabelledSqft.toFixed(1)} sq ft | ${net.wallAreaSqft.toFixed(1)} sq ft | ${net.netResidualSqft.toFixed(1)} sq ft | ${reconciled.toFixed(1)} sq ft |`;
+    const net = computeNetClearAreaBreakdown(f.key, f.rooms, f.walls);
+    return `| **${f.label}** | ${net.netClearLabelledSqft.toFixed(1)} sq ft | ${net.wallAreaSqft.toFixed(1)} sq ft | ${net.netResidualSqft.toFixed(1)} sq ft | ${net.exactSumSqft.toFixed(2)} sq ft (${net.roundedSumSqft.toFixed(1)} rounded) | ${net.grossLabelledSqft.toFixed(1)} sq ft |`;
   });
 
-  return `# Batch B & B.2 Report — Net Clear Area Reconciliation, Car Clearances, D18 & Label Clean-Up
+  return `# Batch B & B.3 Report — JSON Wall Geometry, Unplugged Net Areas, Car Clearances, D18 & Label Clean-Up
 
 **Project:** Bhagalpur 25′×40′ NW Corner Residence  
 **Geometry Version:** \`${GEOMETRY_REV_G.version}\`  
@@ -382,11 +381,11 @@ export function generateBatchBReportMarkdown(): string {
 |---|---|---|
 | **Part 0.1 — Stair Landing Depth 3′-6″** | **FIXED** (\`DECIDED\` D13, D16) | \`g_sland\` ("Stair bottom landing") & \`t_mland\` set to \`y = 11.75..15.25\` (\`3.50 ft\`); \`g_entry\` & \`g_mandir\` shifted to \`y = 15.25..18.25\` (\`3.00 ft\`); \`t_entry\` shifted to \`y = 15.25..17.25\` (\`2.00 ft\`); \`f_land\` retained at \`5.50 ft\` dual-unit foyer exception. |
 | **Part 0.2 — OHT Tank Positions in JSON** | **FIXED** (\`ASSUMED\` D14) | Stored under \`oht\` in JSON (\`4.5 ft\` dia × \`4.5 ft\` ht) at \`(4.42, 3.0)\` & \`(4.42, 7.5)\`; all plans, sections, elevations, and 3D scene read from JSON. |
-| **Part 1 — Net Clear Area Reconciliation (F3 / B.2)** | **FIXED** (\`DECIDED\` D3, \`V4 = FAIL\`) | Floors restated as Net Clear Rooms (\`793.5 / 778.9 / 814.8 sq ft\`) + Masonry Walls counted once (\`132.8 / 143.2 / 129.3 sq ft\`) + Net Residual (\`73.7 / 77.9 / 55.9 sq ft\`) = **1,000.0 sq ft** exact per level. |
-| **Part 2 + B.2 — Twin-Leaf Entry & Car Passenger Clearance** | **OPEN** (\`D17\`) | \`vehicles.parked_car\` placed at \`x=10.83..16.75, y=0.25..13.33\` providing \`1′-6″ (18.0″)\` East passenger door clearance, \`2′-0″ (24.0″)\` West aisle, \`1′-11″ (23.0″)\` rear clearance to twin-leaf \`gf_d_main\` (\`0.00 ft\` porch projection). |
+| **Part 1 — JSON Walls & Unplugged Net Areas (F3 / B.3)** | **FIXED** (\`DECIDED\` D3, \`V4 = FAIL\`) | Stored \`floors[].walls\` directly in \`geometry_rev_g.json\`; independently computed Net Clear Rooms (\`793.5 / 778.9 / 814.8 sq ft\`), 2D Wall Union (\`132.8 / 143.2 / 129.3 sq ft\`), and Net Residual (\`73.8 / 77.9 / 55.9 sq ft\`) = \`1,000.00 sq ft\` exact (zero plug); plans print net room sqft. |
+| **Part 2 + B.2/B.3 — Twin-Leaf Entry & Car Passenger Clearance** | **OPEN** (\`D17\`) | \`vehicles.parked_car\` placed at \`x=10.83..16.75, y=0.25..13.33\` providing \`1′-6″ (18.0″)\` East passenger door clearance, \`2′-0″ (24.0″)\` West aisle, \`1′-5″ (17.0″)\` rear gap to \`g_car\` line (\`y=14.75\`), and \`1′-11″ (23.0″)\` to twin-leaf \`gf_d_main\` centerline (\`y=15.25\`). |
 | **Guest Bedroom 2′-9″ Door Deviation (\`D1a\`)** | **OPEN** (\`D18\`) | Guest Bedroom entry door \`ff_d_guest\` tagged \`D1a\` (\`2′-9″ × 7′-0″\`) and logged \`OPEN\` against \`3′-0″\` internal door spec. |
 | **Part 3 — Living Extension Merge (F5)** | **FIXED** (\`DECIDED\` D5) | \`g_ext\` deleted & merged into \`g_liv\` (\`15′-1½″ × 8′-1½″\`, \`122.9 sq ft\` gross); wall between living and Bedroom 1 kept intact. |
-| **Part 4 — Decision Log D1–D18 (F6)** | **FIXED** (\`D1–D18\`) | Logged \`D1–D18\` including \`D3\` net area reconciliation, \`D17\` passenger/driver clearance trade-off, and \`D18\` guest \`2′-9″\` door. |
+| **Part 4 — Decision Log D1–D18 (F6)** | **FIXED** (\`D1–D18\`) | Logged \`D1–D18\` including \`D3\` JSON \`walls[]\` & unplugged net areas, \`D17\` passenger/driver clearance trade-off & rear datum clarify, and \`D18\` guest \`2′-9″\` door. |
 | **Part 5 — Plan Clean-Up & Zero Label Overlaps (F7)** | **FIXED** | Repositioned \`25′-0″\`, \`STAIR GATE\`, \`OWNER WEST ENTRY\`, \`Mandir\`, \`WPC\`, \`FRIDGE\`, \`SD1\`, and \`t_entry\` labels with 0 bounding-box collisions. |
 | **Deliverables Saved to \`/outputs/\` & \`/public/outputs/\`** | **PARTIAL** (\`NOT VERIFIED\` WebGL) | \`geometry_rev_g.json\`, MD reports & 5 A4 vector PDFs (\`plan_gf.pdf\`, \`plan_ff.pdf\`, \`plan_tf.pdf\`, \`section_aa.pdf\`, \`section_bb.pdf\`) saved to disk & downloadable as same-origin Blobs in UI. |
 
@@ -412,17 +411,17 @@ ${oht.tankReports
   )
   .join('\n')}
   - Tank-to-tank horizontal overlap = **${oht.tankToTankOverlapFt.toFixed(2)} ft**; vertical relation = ${oht.verticalSlabClearance}
-- **Part 1 (Reconciled Net Clear Area Rollup — Walls Counted Once, V4 = ${v4?.status}):**
+- **Part 1 (Computed Net Clear Area Rollup from JSON \`walls[]\` + \`rooms[]\`, V4 = ${v4?.status}):**
 
-| Floor | Net Clear Rooms | Masonry Walls (Once) | Net Unassigned Residual | Reconciled Total |
-|---|---|---|---|---|
+| Floor | Net Clear Rooms | Masonry Walls (Once) | Net Unassigned Residual | Exact Computed Sum | Gross Room Boxes (incl. wall overlap) |
+|---|---|---|---|---|---|
 ${floorLines.join('\n')}
 
 - **Part 2 & V12/V13/V17 (Lobbies, Twin-Leaf Entry & Car Passenger/Driver Clearances):**
   - **V12:** **${v12?.status}** — ${v12?.measured}
   - **V13:** **${v13?.status}** — ${v13?.measured}
   - **V17:** **${v17?.status}** — ${v17?.measured}
-- **Part 3 (Living Room Area):** \`g_liv\` = \`15′-1½″ × 8′-1½″\` = **${(gLiv ? gLiv.w_ft * gLiv.h_ft : 0).toFixed(1)} sq ft** gross (\`g_ext\` removed)
+- **Part 3 (Living Room Area):** \`g_liv\` = \`15′-1½″ × 8′-1½″\` = **${(gLiv ? gLiv.w_ft * gLiv.h_ft : 0).toFixed(1)} sq ft** gross / **${(gLiv?.net_clear_sqft ?? 0).toFixed(1)} sq ft** net (\`g_ext\` removed)
 - **V14 (Columns):** **${v14?.status}** — \`columns_count = ${GEOMETRY_REV_G.columns_count}\`
 `;
 }
@@ -432,7 +431,7 @@ export function generateFixReportMarkdown(): string {
   const rows = getFixAuditRows();
   const openItems = DECISION_LOG_ITEMS.filter((d) => d.status === 'OPEN');
 
-  return `# Audit Fix Report — Bhagalpur 25′×40′ Residence (Rev G.5)
+  return `# Audit Fix Report — Bhagalpur 25′×40′ Residence (Rev G.7)
 
 **Geometry Version:** ${GEOMETRY_REV_G.version}  
 **Total Structural Columns Modeled:** ${GEOMETRY_REV_G.columns_count} (\`${GEOMETRY_REV_G.structure_status}\`)

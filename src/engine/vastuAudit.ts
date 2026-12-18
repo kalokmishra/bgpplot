@@ -140,7 +140,7 @@ export function getVastuScoreSummary() {
 
 export function generateVastuReportMarkdown(): string {
   const s = getVastuScoreSummary();
-  return `# Vastu Shastra Compliance Report — Bhagalpur 25′×40′ NW Corner Residence (Rev G.6)
+  return `# Vastu Shastra Compliance Report — Bhagalpur 25′×40′ NW Corner Residence (Rev G.7)
 
 **Plot:** 25′-0″ × 40′-0″ (1,000 sq ft) · North-West Corner Plot (North Road, 10 ft West Lane)  
 **Coordinate Convention:** North = −Y (top of plan), East = +X (right), South = +Y (bottom), West = −X (left)  
