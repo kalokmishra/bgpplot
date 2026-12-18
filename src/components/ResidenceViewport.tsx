@@ -52,6 +52,7 @@ import {
 import { CutawayMode, buildResidenceScene, ResidenceSceneHandles } from '../three/buildResidence';
 import { CAR_OPTIONS, CarOption } from '../three/furniture';
 import { createResidenceMaterials } from '../three/materials';
+import { downloadDataUrlAsBlob, triggerBlobDownload } from '../utils/download';
 
 export interface DossierRenderBundle {
   nwExterior: string;
@@ -121,7 +122,7 @@ const FRIENDLY_VIEW_SHORT: Record<string, string> = {
 
 const FRIENDLY_ROOM_NAMES: Record<string, string> = {
   g_stair: 'Staircase Shaft',
-  g_sland: 'Staircase Entry Foyer',
+  g_sland: 'Staircase Bottom Landing',
   g_car: 'Car Parking Porch',
   g_bike: 'Scooter & Bike Bay',
   g_bath1: 'Attached Bathroom 1',
@@ -1402,24 +1403,26 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
 
         renderer.setPixelRatio(1);
         renderer.setSize(renderW, renderH, false);
-        renderer.render(scene, exportCam);
-
-        const rawDataUrl = renderer.domElement.toDataURL('image/png');
-
-        st.interiorLamp.intensity = prevLampIntensity;
-        st.sunOverlayGroup.visible = prevOverlayVis;
-        if (wasWalk) {
-          handles.setWalkthroughFilters(walkRef.current.floor, walkFiltersRef.current);
-        } else {
-          handles.setCutawayMode(st.currentCutaway);
+        let rawDataUrl = '';
+        try {
+          renderer.render(scene, exportCam);
+          rawDataUrl = renderer.domElement.toDataURL('image/png');
+        } finally {
+          st.interiorLamp.intensity = prevLampIntensity;
+          st.sunOverlayGroup.visible = prevOverlayVis;
+          if (wasWalk) {
+            handles.setWalkthroughFilters(walkRef.current.floor, walkFiltersRef.current);
+          } else {
+            handles.setCutawayMode(st.currentCutaway);
+          }
+          scene.background = prevBg;
+          scene.fog = prevFog;
+          renderer.setPixelRatio(prevPr);
+          renderer.setSize(prevW, prevH, false);
+          renderer.render(scene, camera);
         }
-        scene.background = prevBg;
-        scene.fog = prevFog;
-        renderer.setPixelRatio(prevPr);
-        renderer.setSize(prevW, prevH, false);
-        renderer.render(scene, camera);
 
-        if (cutaway !== 'none') {
+        if (cutaway !== 'none' && rawDataUrl) {
           return drawNorthArrowOverlay(rawDataUrl, renderW, renderH, northAngleRad);
         }
         return rawDataUrl;
@@ -1427,19 +1430,24 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
 
       const captureViewPng = async (view: CameraViewPreset, width: number, height: number) => {
         onExportStatus?.(`Saving image: ${FRIENDLY_VIEW_TITLES[view.id] ?? view.name}…`);
-        const dataUrl = await renderPresetToDataUrl(
-          view.specPosition,
-          view.specTarget,
-          view.lensMm,
-          'none',
-          width,
-          height,
-        );
-        if (dataUrl) {
-          const a = document.createElement('a');
-          a.href = dataUrl;
-          a.download = `bhagalpur_rev_g_view${view.index}_${view.id}_${width}x${height}.png`;
-          a.click();
+        try {
+          const dataUrl = await renderPresetToDataUrl(
+            view.specPosition,
+            view.specTarget,
+            view.lensMm,
+            'none',
+            width,
+            height,
+          );
+          if (dataUrl) {
+            await downloadDataUrlAsBlob(
+              dataUrl,
+              `bhagalpur_rev_g_view${view.index}_${view.id}_${width}x${height}.png`,
+            );
+          }
+        } catch (err) {
+          onExportStatus?.(`Image export failed: ${err instanceof Error ? err.message : String(err)}`);
+          return;
         }
         onExportStatus?.(null);
       };
@@ -1450,22 +1458,26 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
         height: number,
       ) => {
         onExportStatus?.(`Saving cutout image: ${view.name}…`);
-        const dataUrl = await renderPresetToDataUrl(
-          view.specPosition,
-          view.specTarget,
-          view.lensMm,
-          view.cutaway,
-          width,
-          height,
-        );
-        if (dataUrl) {
-          const a = document.createElement('a');
-          a.href = dataUrl;
-          a.download = `bhagalpur_rev_g_${view.id}_${width}x${height}.png`;
-          a.click();
+        try {
+          const dataUrl = await renderPresetToDataUrl(
+            view.specPosition,
+            view.specTarget,
+            view.lensMm,
+            view.cutaway,
+            width,
+            height,
+          );
+          if (dataUrl) {
+            await downloadDataUrlAsBlob(dataUrl, `bhagalpur_rev_g_${view.id}_${width}x${height}.png`);
+          }
+        } catch (err) {
+          onExportStatus?.(`Cutout export failed: ${err instanceof Error ? err.message : String(err)}`);
+          return;
         }
         onExportStatus?.(null);
       };
+
+      const yieldFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 16));
 
       return {
         getCameraPreset: () => activeViewId,
@@ -1481,13 +1493,21 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
           const [v1, v2, v3, v4, v5, v6] = CAMERA_VIEWS;
           const [isoGf, isoFf, isoTf] = CUTAWAY_VIEWS;
           const nwExterior = (await renderPresetToDataUrl(v1.specPosition, v1.specTarget, v1.lensMm, 'none', 1280, 820)) ?? '';
+          await yieldFrame();
           const northFront = (await renderPresetToDataUrl(v2.specPosition, v2.specTarget, v2.lensMm, 'none', 1200, 820)) ?? '';
+          await yieldFrame();
           const westLane = (await renderPresetToDataUrl(v3.specPosition, v3.specTarget, v3.lensMm, 'none', 1200, 820)) ?? '';
+          await yieldFrame();
           const aerialCorner = (await renderPresetToDataUrl(v4.specPosition, v4.specTarget, v4.lensMm, 'none', 1200, 820)) ?? '';
+          await yieldFrame();
           const rearSe = (await renderPresetToDataUrl(v5.specPosition, v5.specTarget, v5.lensMm, 'none', 1200, 820)) ?? '';
+          await yieldFrame();
           const terraceInterior = (await renderPresetToDataUrl(v6.specPosition, v6.specTarget, v6.lensMm, 'none', 1200, 820)) ?? '';
+          await yieldFrame();
           const isoGfImg = (await renderPresetToDataUrl(isoGf.specPosition, isoGf.specTarget, isoGf.lensMm, 'gf', 1100, 850)) ?? '';
+          await yieldFrame();
           const isoFfImg = (await renderPresetToDataUrl(isoFf.specPosition, isoFf.specTarget, isoFf.lensMm, 'ff', 1100, 850)) ?? '';
+          await yieldFrame();
           const isoTfImg = (await renderPresetToDataUrl(isoTf.specPosition, isoTf.specTarget, isoTf.lensMm, 'tf', 1100, 850)) ?? '';
           return {
             nwExterior,
@@ -1505,15 +1525,15 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
           const st = threeRef.current;
           if (!st) return;
           onExportStatus?.('Saving 3D Model file…');
-          const exporter = new GLTFExporter();
-          const glbBuffer = await exporter.parseAsync(st.handles.root, { binary: true });
-          const blob = new Blob([glbBuffer as ArrayBuffer], { type: 'model/gltf-binary' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = 'bhagalpur_25x40_rev_g.glb';
-          a.click();
-          URL.revokeObjectURL(url);
+          try {
+            const exporter = new GLTFExporter();
+            const glbBuffer = await exporter.parseAsync(st.handles.root, { binary: true });
+            const blob = new Blob([glbBuffer as ArrayBuffer], { type: 'model/gltf-binary' });
+            triggerBlobDownload(blob, 'bhagalpur_25x40_rev_g.glb');
+          } catch (err) {
+            onExportStatus?.(`GLB export failed: ${err instanceof Error ? err.message : String(err)}`);
+            return;
+          }
           onExportStatus?.(null);
         },
       };

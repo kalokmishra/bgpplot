@@ -28,11 +28,11 @@ export const VASTU_AUDIT_ITEMS: VastuCheckItem[] = [
     id: 'VS-02',
     element: 'North Main Entry & Owner West Entry',
     floor: 'Ground Floor',
-    actualZone: 'North-Center (Car Porch → g_entry, y = 15′-3″, outward door) & West-Center (Owner Entry 3′-0″)',
+    actualZone: 'North-Center (Car Porch → g_entry, y = 15′-3″, twin-leaf inward door) & West-Center (Owner Entry 3′-0″)',
     idealVastuZone: 'North (Kubera / Soma pada) or West (Varuna / Pushpadanta pada)',
     status: 'COMPLIANT',
     impact: 'Both main entrances fall in positive Vastu padas without facing the South-West corner.',
-    remedy: 'Keep the 3′-0″ deep North entry hall well-lit and main door outward swing zone clear.',
+    remedy: 'Keep the 2′-0″ West driver walkway, 1′-6″ East passenger aisle, and 3′-0″ deep North entry hall well-lit and uncluttered.',
   },
   {
     id: 'VS-03',
@@ -140,7 +140,7 @@ export function getVastuScoreSummary() {
 
 export function generateVastuReportMarkdown(): string {
   const s = getVastuScoreSummary();
-  return `# Vastu Shastra Compliance Report — Bhagalpur 25′×40′ NW Corner Residence (Rev G.4)
+  return `# Vastu Shastra Compliance Report — Bhagalpur 25′×40′ NW Corner Residence (Rev G.6)
 
 **Plot:** 25′-0″ × 40′-0″ (1,000 sq ft) · North-West Corner Plot (North Road, 10 ft West Lane)  
 **Coordinate Convention:** North = −Y (top of plan), East = +X (right), South = +Y (bottom), West = −X (left)  

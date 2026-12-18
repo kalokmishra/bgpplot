@@ -1,4 +1,4 @@
-# Vastu Shastra Compliance Report — Bhagalpur 25′×40′ NW Corner Residence (Rev G.4)
+# Vastu Shastra Compliance Report — Bhagalpur 25′×40′ NW Corner Residence (Rev G.6)
 
 **Plot:** 25′-0″ × 40′-0″ (1,000 sq ft) · North-West Corner Plot (North Road, 10 ft West Lane)  
 **Coordinate Convention:** North = −Y (top of plan), East = +X (right), South = +Y (bottom), West = −X (left)  
@@ -24,7 +24,7 @@ The **South-West Master Bedrooms (`g_master`, `f_bed`, `t_studio`)**, **South-Ea
 | ID | Element | Floor | Actual Placement | Ideal Vastu Zone | Status | Architectural Remedy / Note |
 |---|---|---|---|---|---|---|
 | **VS-01** | Plot Orientation & Roads | Site | NW Corner Plot (North Road + 10 ft West Lane) | North-East (Ishanya) Corner Plot (optimal); NW corner is acceptable with N/W frontage | **ADVISORY** | Keep North and North-East setbacks/balcony uncluttered and mitigate the taller NW stair/OHT mass (OPEN decision). |
-| **VS-02** | North Main Entry & Owner West Entry | Ground Floor | North-Center (Car Porch → g_entry, y = 15′-3″, outward door) & West-Center (Owner Entry 3′-0″) | North (Kubera / Soma pada) or West (Varuna / Pushpadanta pada) | **COMPLIANT** | Keep the 3′-0″ deep North entry hall well-lit and main door outward swing zone clear. |
+| **VS-02** | North Main Entry & Owner West Entry | Ground Floor | North-Center (Car Porch → g_entry, y = 15′-3″, twin-leaf inward door) & West-Center (Owner Entry 3′-0″) | North (Kubera / Soma pada) or West (Varuna / Pushpadanta pada) | **COMPLIANT** | Keep the 2′-0″ West driver walkway, 1′-6″ East passenger aisle, and 3′-0″ deep North entry hall well-lit and uncluttered. |
 | **VS-03** | Kitchens & Terrace Kitchenette (g_kit, f_kit, t_bar) | GF / FF / Terrace | South-East (Agneya) — x = 15′-6″ to 22′-9″, y = 26′-4½″ to 37′-4½″ | South-East (Agneya — Fire Element) | **COMPLIANT** | Maintain warm earth/cream kitchen finishes and keep sink separated from hob. |
 | **VS-04** | Master & Primary Bedrooms (g_master, f_bed, t_studio) | GF / FF / Terrace | South-West (Nairutya) — x = 0 to 11′-3″, y = 26′-4½″ to 37′-4½″ | South-West (Nairutya — Earth Stability) | **COMPLIANT** | Sleep with head pointing South or East. |
 | **VS-05** | Open Terrace & 3′×3′ Skylight Curb | Terrace / Roof | North & Central Open Terrace (~426 sq ft North + West sit-out); Skylight near Brahmasthan (x=12.25, y=19.5) | Open & lower North/East; South/West taller (+32′-6″ Studio) | **COMPLIANT** | Slope terrace drainage strictly toward North-East. |

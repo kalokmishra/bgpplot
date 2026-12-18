@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, Clock, Download, ShieldAlert, XCircle } from 'lucide-react';
-import { GEOMETRY_REV_G, computeFloorWallLineAreaSqft, formatLxB } from '../data/geometry_rev_g';
+import { GEOMETRY_REV_G, computeNetClearAreaBreakdown, formatLxB } from '../data/geometry_rev_g';
 import { generateModelReportMarkdown } from '../engine/modelReport';
 import {
   DECISION_LOG_ITEMS,
@@ -17,15 +17,10 @@ import {
   getVastuScoreSummary,
 } from '../engine/vastuAudit';
 import { runValidationChecks } from '../engine/validator';
+import { downloadTextOrJson } from '../utils/download';
 
 function downloadTextFile(content: string, filename: string, mime: string) {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadTextOrJson(content, filename, mime);
 }
 
 function VastuStatusBadge({ status }: { status: VastuStatus }) {
@@ -258,7 +253,7 @@ export function ValidationAndSpecView() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Measured Checks (V1–V16)
+            Measured Checks (V1–V17)
           </button>
           <button
             onClick={() => setSubTab('audit')}
@@ -305,7 +300,7 @@ export function ValidationView() {
         <div>
           <p className="text-xs text-slate-500">Honest Measured Area, Structure, Door &amp; Spec Verification</p>
           <h1 className="font-display text-2xl font-semibold text-slate-900 mt-1">
-            Dimensions &amp; Quality Checklist (V1–V16)
+            Dimensions &amp; Quality Checklist (V1–V17)
           </h1>
         </div>
         <div className="flex items-center gap-5 text-sm text-slate-600 font-mono-tabular">
@@ -319,17 +314,10 @@ export function ValidationView() {
         </div>
       </div>
 
-      {/* Floor Area Rollup (F3 / Batch B: Labelled, Hatched Residual, Total & Drawn Wall-Line Masonry Area) */}
+      {/* Floor Area Rollup (Rev G.6: Disjoint Net Clear Rooms + Masonry Walls Once + Net Residual = 1,000.0 sq ft) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {GEOMETRY_REV_G.floors.map((floor) => {
-          const labelled = floor.rooms
-            .filter((r) => r.kind !== 'residual')
-            .reduce((s, r) => s + r.w_ft * r.h_ft, 0);
-          const residual = floor.rooms
-            .filter((r) => r.kind === 'residual')
-            .reduce((s, r) => s + r.w_ft * r.h_ft, 0);
-          const total = labelled + residual;
-          const wallLineSqft = computeFloorWallLineAreaSqft(floor.key);
+          const breakdown = computeNetClearAreaBreakdown(floor.key, floor.rooms);
           return (
             <div key={floor.key} className="bg-white border border-slate-200 rounded-xl p-5">
               <div className="text-xs text-slate-500">{floor.level}</div>
@@ -338,27 +326,27 @@ export function ValidationView() {
               </div>
               <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-3 text-xs">
                 <div>
-                  <div className="text-slate-400">Labelled</div>
+                  <div className="text-slate-400">Net Clear Rooms</div>
                   <div className="font-mono-tabular font-semibold text-slate-900 mt-0.5">
-                    {labelled.toFixed(1)} sq ft
+                    {breakdown.netClearLabelledSqft.toFixed(1)} sq ft
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-400">Hatched Residual</div>
+                  <div className="text-slate-400">Masonry Walls (Once)</div>
+                  <div className="font-mono-tabular font-medium text-slate-700 mt-0.5">
+                    {breakdown.wallAreaSqft.toFixed(1)} sq ft
+                  </div>
+                </div>
+                <div>
+                  <div className="text-slate-400">Net Residual</div>
                   <div className="font-mono-tabular font-medium text-amber-800 mt-0.5">
-                    {residual.toFixed(1)} sq ft
+                    {breakdown.netResidualSqft.toFixed(1)} sq ft
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-400">Total (Lab + Res)</div>
-                  <div className="font-mono-tabular font-medium text-slate-700 mt-0.5">
-                    {total.toFixed(1)} sq ft
-                  </div>
-                </div>
-                <div>
-                  <div className="text-slate-400">Wall Area (Lines)</div>
-                  <div className="font-mono-tabular font-medium text-slate-700 mt-0.5">
-                    {wallLineSqft.toFixed(1)} sq ft
+                  <div className="text-slate-400">Reconciled Plot</div>
+                  <div className="font-mono-tabular font-semibold text-emerald-700 mt-0.5">
+                    {breakdown.plotSqft.toFixed(1)} sq ft
                   </div>
                 </div>
               </div>
@@ -441,25 +429,35 @@ export function ValidationView() {
               <tr>
                 <th className="py-2.5 px-4">Floor</th>
                 <th className="py-2.5 px-4">Room Name</th>
-                <th className="py-2.5 px-4">Size (L × B)</th>
-                <th className="py-2.5 px-4">Area</th>
+                <th className="py-2.5 px-4">Grid Size (L × B)</th>
+                <th className="py-2.5 px-4">Net Clear Area</th>
+                <th className="py-2.5 px-4">Gross Box</th>
                 <th className="py-2.5 px-4">Ceiling Height</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {GEOMETRY_REV_G.floors.flatMap((fl) =>
-                fl.rooms.map((rm) => (
-                  <tr key={rm.id} className={rm.kind === 'residual' ? 'bg-slate-50/50 text-slate-500' : ''}>
-                    <td className="py-2 px-4 font-medium text-slate-700">{fl.label}</td>
-                    <td className="py-2 px-4 font-medium text-slate-900">{rm.name}</td>
-                    <td className="py-2 px-4 font-mono-tabular">
-                      {formatLxB(rm.w_ft, rm.h_ft)}
-                    </td>
-                    <td className="py-2 px-4 font-mono-tabular">{(rm.w_ft * rm.h_ft).toFixed(1)} sq ft</td>
-                    <td className="py-2 px-4 font-mono-tabular">{rm.wall_height_ft}′</td>
-                  </tr>
-                )),
-              )}
+              {GEOMETRY_REV_G.floors.flatMap((fl) => {
+                const breakdown = computeNetClearAreaBreakdown(fl.key, fl.rooms);
+                return fl.rooms.map((rm) => {
+                  const netSqft = breakdown.roomNetById[rm.id] ?? rm.net_clear_sqft ?? 0;
+                  return (
+                    <tr key={rm.id} className={rm.kind === 'residual' ? 'bg-slate-50/50 text-slate-500' : ''}>
+                      <td className="py-2 px-4 font-medium text-slate-700">{fl.label}</td>
+                      <td className="py-2 px-4 font-medium text-slate-900">{rm.name}</td>
+                      <td className="py-2 px-4 font-mono-tabular">
+                        {formatLxB(rm.w_ft, rm.h_ft)}
+                      </td>
+                      <td className="py-2 px-4 font-mono-tabular font-semibold text-slate-900">
+                        {netSqft.toFixed(1)} sq ft
+                      </td>
+                      <td className="py-2 px-4 font-mono-tabular text-slate-500">
+                        {(rm.w_ft * rm.h_ft).toFixed(1)} sq ft
+                      </td>
+                      <td className="py-2 px-4 font-mono-tabular">{rm.wall_height_ft}′</td>
+                    </tr>
+                  );
+                });
+              })}
             </tbody>
           </table>
         </div>
@@ -476,7 +474,7 @@ export function AuditAndDecisionView() {
     <div className="max-w-6xl mx-auto px-6 py-6 space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs text-slate-500">Audit Remediation Tracker (F1–F15) &amp; Spec Departures (D1–D16)</p>
+          <p className="text-xs text-slate-500">Audit Remediation Tracker (F1–F15) &amp; Spec Departures (D1–D18)</p>
           <h1 className="font-display text-2xl font-semibold text-slate-900 mt-1">
             Audit Fixes &amp; Decision Log
           </h1>
@@ -666,24 +664,24 @@ export function ReportView() {
               Removed the 16-column/floor grid and P1–P4 / R1–R4 / C1–C4 labels everywhere. Replaced with <span className="font-mono-tabular">TODO_STRUCTURE</span> notes pending structural engineer sign-off.
             </li>
             <li>
-              <span className="font-medium text-slate-900">Honest Floor Totals (F3, V4 stays FAIL):</span>{' '}
-              Removed the +6.0 wall plug; labelled sums (880.5 / 868.1 / 908.0 sq ft), hatched residuals (117.8 / 126.3 / 92.0 sq ft), and drawn masonry wall-line areas are reported separately.
+              <span className="font-medium text-slate-900">Net Clear Plot Reconciliation (F3, V4 stays FAIL):</span>{' '}
+              Removed double counting: Net Clear Rooms (793.5 / 778.9 / 814.8 sq ft) + Masonry Walls counted once (132.8 / 143.2 / 129.3 sq ft) + Net Unassigned Residual (73.7 / 77.9 / 55.9 sq ft) = exact 1,000.0 sq ft per floor.
             </li>
           </ul>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
           <h2 className="font-display text-base font-semibold text-slate-900">
-            Entry Lobbies, Elevations &amp; Plan Clean-Up
+            Entry Lobbies, Car Clearance &amp; Plan Clean-Up
           </h2>
           <ul className="space-y-2.5 text-sm text-slate-600 leading-relaxed">
             <li>
-              <span className="font-medium text-slate-900">Cleared Entry Swings (F4–F5, D15):</span>{' '}
-              GF North entry (3′-0″) swings <span className="font-mono-tabular">gf_d_main</span> outward onto Car Porch (clearing parked car), FF shared landing (5′-6″) receives outward 1BHK door, and <span className="font-mono-tabular">g_ext</span> is merged into <span className="font-mono-tabular">g_liv</span> (122.9 sq ft).
+              <span className="font-medium text-slate-900">Twin-Leaf Entry &amp; Car Passenger Clearance (F4–F5, OPEN D17):</span>{' '}
+              GF North entry (3′-0″) uses twin-leaf <span className="font-mono-tabular">gf_d_main</span> (2×1′-6″ inward, 0.00 ft porch intrusion) while the Brezza centers at x = 10.83..16.75 leaving 1′-6″ (18.0″) East passenger door clearance, 2′-0″ (24.0″) West driver aisle &amp; 1′-11″ (23.0″) rear bumper clearance inside the 9′-5″ bay.
             </li>
             <li>
-              <span className="font-medium text-slate-900">Plan Clean-Up &amp; Schedules (F7, FIXED):</span>{' '}
-              Removed all &ldquo;Niche&rdquo; labels, corrected <span className="font-mono-tabular">OWNER WEST ENTRY 3′-0″</span>, and added complete opening schedules including G1/G2 gates.
+              <span className="font-medium text-slate-900">Plan Clean-Up &amp; D1a Guest Door (F7, FIXED / OPEN D18):</span>{' '}
+              Corrected <span className="font-mono-tabular">g_sland</span> to &ldquo;Stair bottom landing&rdquo;, eliminated all overlapping SVG text labels, restored <span className="font-mono-tabular">OWNER WEST ENTRY 3′-0″</span>, and logged Guest door <span className="font-mono-tabular">D1a</span> (2′-9″) as <span className="font-mono-tabular">OPEN D18</span>.
             </li>
             <li>
               <span className="font-medium text-slate-900">Honest Vastu Notes (F14–F15):</span>{' '}

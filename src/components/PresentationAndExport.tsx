@@ -22,6 +22,7 @@ import {
   WestElevationSvg,
 } from './BlueprintSvgs';
 import { DossierRenderBundle } from './ResidenceViewport';
+import { downloadStaticPdf, downloadTextOrJson } from '../utils/download';
 
 interface PresentationAndExportProps {
   carOption?: CarOption;
@@ -48,6 +49,9 @@ export function PresentationAndExport({
 }: PresentationAndExportProps) {
   const [renders, setRenders] = useState<DossierRenderBundle | null>(null);
   const [capturing, setCapturing] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState<string | null>(null);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
   const selectedCarLabel =
     CAR_OPTIONS.find((c) => c.id === carOption)?.label ?? 'Maruti Brezza (Compact SUV)';
 
@@ -63,16 +67,33 @@ export function PresentationAndExport({
     setCapturing(true);
     try {
       const bundle = await onCapture3DRenders();
-      if (bundle) setRenders(bundle);
+      if (bundle && mountedRef.current) setRenders(bundle);
     } finally {
-      setCapturing(false);
+      if (mountedRef.current) setCapturing(false);
+    }
+  };
+
+  const handleDownloadPdf = async (file: string) => {
+    setDownloadingPdf(file);
+    setPdfError(null);
+    try {
+      await downloadStaticPdf(file);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (mountedRef.current) setPdfError(`Unable to download ${file}: ${msg}`);
+    } finally {
+      if (mountedRef.current) setDownloadingPdf(null);
     }
   };
 
   useEffect(() => {
+    mountedRef.current = true;
     if (!renders) {
       void captureRenders();
     }
+    return () => {
+      mountedRef.current = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -137,8 +158,8 @@ export function PresentationAndExport({
 </head>
 <body>
   <header>
-    <h1>Bhagalpur 25′-0″ × 40′-0″ Corner Residence (Rev G.4) — Complete Home Portfolio</h1>
-    <p>Bhagalpur, Bihar · 6 Exterior Views · 3 Floor Cutouts · To-Scale Plans &amp; Elevations · Vastu · Honest Validation (V1–V16) · Decision Log (D1–D16)</p>
+    <h1>Bhagalpur 25′-0″ × 40′-0″ Corner Residence (Rev G.6) — Complete Home Portfolio</h1>
+    <p>Bhagalpur, Bihar · 6 Exterior Views · 3 Floor Cutouts · To-Scale Plans &amp; Elevations · Vastu · Honest Validation (V1–V17) · Decision Log (D1–D18)</p>
   </header>
   <main>
     <div class="tabs">
@@ -146,7 +167,7 @@ export function PresentationAndExport({
       <button class="tab-btn" onclick="showTab('plans', this)">Floor Plans</button>
       <button class="tab-btn" onclick="showTab('elevs', this)">Front &amp; Side Views</button>
       <button class="tab-btn" onclick="showTab('vastu', this)">Vastu Check (${vastuSummary.compliant}/${vastuSummary.total})</button>
-      <button class="tab-btn" onclick="showTab('val', this)">Validation (V1–V16)</button>
+      <button class="tab-btn" onclick="showTab('val', this)">Validation (V1–V17)</button>
       <button class="tab-btn" onclick="showTab('audit', this)">Audit &amp; Decisions</button>
     </div>
 
@@ -240,7 +261,7 @@ export function PresentationAndExport({
     </section>
 
     <section id="tab-val" class="section-card">
-      <h2>Geometry &amp; Quality Validation (V1–V16)</h2>
+      <h2>Geometry &amp; Quality Validation (V1–V17)</h2>
       <table>
         <thead><tr><th>ID</th><th>Check</th><th>Pass Condition</th><th>Measured Value</th><th>Status</th></tr></thead>
         <tbody>
@@ -260,7 +281,7 @@ export function PresentationAndExport({
     </section>
 
     <section id="tab-audit" class="section-card">
-      <h2>Audit Remediation (F1–F15) &amp; Decision Log (D1–D16)</h2>
+      <h2>Audit Remediation (F1–F15) &amp; Decision Log (D1–D18)</h2>
       <p style="font-size:13px; color:#475569;"><strong>Structure Notice:</strong> ${escapeHtml(GEOMETRY_REV_G.structure_status)} (0 structural columns modeled).</p>
       <table>
         <thead><tr><th>ID</th><th>Decision / Audit Change</th><th>Original → New Value</th><th>Reason</th><th>Status</th></tr></thead>
@@ -306,13 +327,7 @@ export function PresentationAndExport({
 </body>
 </html>`;
 
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'bhagalpur_rev_g_google_site.html';
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadTextOrJson(html, 'bhagalpur_rev_g_google_site.html', 'text/html;charset=utf-8');
   };
 
   return (
@@ -368,12 +383,44 @@ export function PresentationAndExport({
         </span>
       </div>
 
+      {/* Vector A4 Plan & Section PDFs (Direct Downloads) */}
+      <div className="no-print bg-white border border-slate-200 rounded-xl px-5 py-3.5 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs font-medium text-slate-700">
+            Direct A4 Vector Drawings (1 page each):
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              ['plan_gf.pdf', 'Ground Plan PDF'],
+              ['plan_ff.pdf', 'First Plan PDF'],
+              ['plan_tf.pdf', 'Terrace Plan PDF'],
+              ['section_aa.pdf', 'Section A–A PDF'],
+              ['section_bb.pdf', 'Section B–B PDF'],
+            ].map(([file, label]) => (
+              <button
+                key={file}
+                type="button"
+                disabled={downloadingPdf === file}
+                onClick={() => void handleDownloadPdf(file)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 text-slate-800 rounded-lg hover:bg-slate-100 disabled:opacity-60 cursor-pointer"
+              >
+                <Download className="w-3 h-3" />
+                {downloadingPdf === file ? 'Downloading…' : label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {pdfError && (
+          <div className="text-xs text-rose-700 font-medium">{pdfError}</div>
+        )}
+      </div>
+
       {/* SHEET 1: 3D Exterior & Terrace Perspectives (All 6 Cameras) */}
       <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 print-sheet print-sheet-single print-page-break">
         <div className="flex items-baseline justify-between border-b border-slate-200 pb-2.5">
           <div>
             <h2 className="font-display text-lg font-semibold text-slate-900">
-              1. 3D Exterior &amp; Terrace Perspectives — Bhagalpur 25′-0″ × 40′-0″ (Rev G.4)
+              1. 3D Exterior &amp; Terrace Perspectives — Bhagalpur 25′-0″ × 40′-0″ (Rev G.6)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               NW Corner Plot · Seismic Zone IV · All 6 Mandatory Cameras (10:30 AM, Bhagalpur)

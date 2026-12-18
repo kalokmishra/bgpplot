@@ -8,7 +8,7 @@ import {
   GeometryRevG,
   RoomSpec,
   STAIR_WELL_FT,
-  computeFloorWallLineAreaSqft,
+  computeNetClearAreaBreakdown,
   formatFeetInches,
 } from '../data/geometry_rev_g';
 
@@ -133,57 +133,79 @@ export function checkDoorClearances(data: GeometryRevG): {
 
     for (const d of doors) {
       totalDoors++;
-      const vx0 = d.closedX - d.hingeX;
-      const vy0 = d.closedY - d.hingeY;
-      const vx1 = d.openX - d.hingeX;
-      const vy1 = d.openY - d.hingeY;
-      const radius = Math.hypot(vx0, vy0);
-      const a0 = Math.atan2(vy0, vx0);
-      const a1 = Math.atan2(vy1, vx1);
-      let dTheta = a1 - a0;
-      if (dTheta > Math.PI) dTheta -= Math.PI * 2;
-      if (dTheta < -Math.PI) dTheta += Math.PI * 2;
+      const leaves = d.doubleLeaf
+        ? [
+            { hx: d.hingeX, hy: d.hingeY, cx: d.closedX, cy: d.closedY, ox: d.openX, oy: d.openY, tag: 'L' },
+            {
+              hx: d.x1 + d.x2 - d.hingeX,
+              hy: d.y1 + d.y2 - d.hingeY,
+              cx: d.closedX,
+              cy: d.closedY,
+              ox: d.x1 + d.x2 - d.openX,
+              oy: d.openY,
+              tag: 'R',
+            },
+          ]
+        : [{ hx: d.hingeX, hy: d.hingeY, cx: d.closedX, cy: d.closedY, ox: d.openX, oy: d.openY, tag: '' }];
 
       const obstacles = [
         ...furnBoxes.map((b) => ({ label: b.label, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 })),
         ...stairObstructions,
       ];
 
-      for (const obs of obstacles) {
-        let doorHit = false;
-        let doorMinDist = Infinity;
-        for (let ai = 0; ai <= 20; ai++) {
-          const theta = a0 + (dTheta * ai) / 20;
-          const cosT = Math.cos(theta);
-          const sinT = Math.sin(theta);
-          for (let ri = 1; ri <= 10; ri++) {
-            const r = (radius * ri) / 10;
-            const px = d.hingeX + r * cosT;
-            const py = d.hingeY + r * sinT;
-            const dist = pointToRectDist(px, py, obs.x0, obs.y0, obs.x1, obs.y1);
-            if (dist < doorMinDist) doorMinDist = dist;
-            if (dist < 0.01) {
-              doorHit = true;
+      for (const leaf of leaves) {
+        const vx0 = leaf.cx - leaf.hx;
+        const vy0 = leaf.cy - leaf.hy;
+        const vx1 = leaf.ox - leaf.hx;
+        const vy1 = leaf.oy - leaf.hy;
+        const radius = Math.hypot(vx0, vy0);
+        const a0 = Math.atan2(vy0, vx0);
+        const a1 = Math.atan2(vy1, vx1);
+        let dTheta = a1 - a0;
+        if (dTheta > Math.PI) dTheta -= Math.PI * 2;
+        if (dTheta < -Math.PI) dTheta += Math.PI * 2;
+
+        for (const obs of obstacles) {
+          let doorHit = false;
+          let doorMinDist = Infinity;
+          for (let ai = 0; ai <= 20; ai++) {
+            const theta = a0 + (dTheta * ai) / 20;
+            const cosT = Math.cos(theta);
+            const sinT = Math.sin(theta);
+            for (let ri = 1; ri <= 10; ri++) {
+              const r = (radius * ri) / 10;
+              const px = leaf.hx + r * cosT;
+              const py = leaf.hy + r * sinT;
+              const dist = pointToRectDist(px, py, obs.x0, obs.y0, obs.x1, obs.y1);
+              if (dist < doorMinDist) doorMinDist = dist;
+              if (dist < 0.01) {
+                doorHit = true;
+              }
             }
           }
-        }
-        if (doorHit) {
-          clashes.push(`${floorKey.toUpperCase()} ${d.location} ↔ ${obs.label}`);
-        } else if (doorMinDist < minClearanceFt) {
-          minClearanceFt = doorMinDist;
+          if (doorHit) {
+            clashes.push(`${floorKey.toUpperCase()} ${d.location}${leaf.tag ? ` (${leaf.tag})` : ''} ↔ ${obs.label}`);
+          } else if (doorMinDist < minClearanceFt) {
+            minClearanceFt = doorMinDist;
+          }
         }
       }
     }
   });
 
-  // Check lobby swing policy: GF North Entry (3'-0") must swing outward; FF Shared Landing >= 3'-6"
+  // Check lobby swing policy: GF North Entry (3'-0") must leave >= 1'-0" passage past open leaf; FF Shared Landing >= 3'-6"
   const gfEntry = data.floors[0].rooms.find((r) => r.id === 'g_entry');
   const gfMainDoor = FLOOR_DOORS_SCHEDULE.gf.find((d) => d.id === 'gf_d_main');
   if (gfEntry && gfEntry.h_ft < 3.0 - 0.001) {
     clashes.push(`g_entry depth ${gfEntry.h_ft.toFixed(2)} < 3.00 ft minimum`);
   }
-  if (gfEntry && gfEntry.h_ft < 3.5 - 0.001 && gfMainDoor && gfMainDoor.openY >= gfMainDoor.y1) {
-    clashes.push(`gf_d_main swings inward into shallow g_entry (${gfEntry.h_ft.toFixed(2)} ft)`);
+  if (gfEntry && gfMainDoor) {
+    const leafR = Math.hypot(gfMainDoor.openX - gfMainDoor.hingeX, gfMainDoor.openY - gfMainDoor.hingeY);
+    if (gfMainDoor.openY >= gfMainDoor.y1 && gfEntry.h_ft < leafR + 1.0 - 0.001) {
+      clashes.push(
+        `gf_d_main inward leaf (${leafR.toFixed(2)} ft) leaves < 1.00 ft inside g_entry (${gfEntry.h_ft.toFixed(2)} ft)`,
+      );
+    }
   }
   const ffLand = data.floors[1].rooms.find((r) => r.id === 'f_land');
   if (ffLand && ffLand.h_ft < 3.5 - 0.001) {
@@ -268,35 +290,43 @@ export function runValidationChecks(
     measured: overlaps.length === 0 ? '0 overlaps across GF, FF, Terrace' : overlaps.join('; '),
   });
 
-  // V4: Floor area honesty (no wall plug, labelled vs residual separated + wall-line area)
+  // V4: Net clear floor area reconciliation (walls counted once via 2D union; Net Clear + Walls + Net Residual = 1,000.0 sq ft)
   const floorAreas = data.floors.map((f) => {
-    const labelled = f.rooms.filter((r) => r.kind !== 'residual').reduce((acc, r) => acc + r.w_ft * r.h_ft, 0);
-    const residual = f.rooms.filter((r) => r.kind === 'residual').reduce((acc, r) => acc + r.w_ft * r.h_ft, 0);
-    const total = labelled + residual;
-    const wallLines = computeFloorWallLineAreaSqft(f.key);
+    const net = computeNetClearAreaBreakdown(f.key, f.rooms);
+    const reconciledTotal = Number(
+      (net.netClearLabelledSqft + net.wallAreaSqft + net.netResidualSqft).toFixed(1),
+    );
+    const jsonMatches =
+      Math.abs((f.net_clear_labelled_sqft ?? net.netClearLabelledSqft) - net.netClearLabelledSqft) < 0.15 &&
+      Math.abs((f.wall_area_sqft ?? net.wallAreaSqft) - net.wallAreaSqft) < 0.15 &&
+      Math.abs((f.net_residual_sqft ?? net.netResidualSqft) - net.netResidualSqft) < 0.15;
     return {
       key: f.key.toUpperCase(),
-      labelled,
-      residual,
-      total,
-      wallLines,
+      netLabelled: net.netClearLabelledSqft,
+      wallArea: net.wallAreaSqft,
+      netResidual: net.netResidualSqft,
+      reconciledTotal,
+      jsonMatches,
     };
   });
-  const allJsonRoomsIn995To1000 = floorAreas.every((f) => f.total >= 995.0 && f.total <= 1000.01);
-  const zeroResiduals = floorAreas.every((f) => f.residual < 1.0);
-  const ffArea = floorAreas.find((f) => f.key === 'FF')?.total ?? 0;
+  const allReconciledTo1000 = floorAreas.every(
+    (f) => Math.abs(f.reconciledTotal - 1000.0) < 0.05 && f.jsonMatches,
+  );
+  const zeroNetResiduals = floorAreas.every((f) => f.netResidual < 1.0);
   results.push({
     id: 'V4',
-    check: 'Floor area (honest audit)',
-    passCondition: 'Allocated rooms sum to 995–1,000 sq ft without wall plug or unassigned residuals',
-    status: allJsonRoomsIn995To1000 && zeroResiduals ? 'PASS' : 'FAIL',
+    check: 'Floor area (net clear reconciliation)',
+    passCondition:
+      'Net clear rooms + masonry walls (counted once) + net residual = 1,000.0 sq ft with 0 unassigned net residual',
+    status: allReconciledTo1000 && zeroNetResiduals ? 'PASS' : 'FAIL',
     measured:
       floorAreas
         .map(
           (f) =>
-            `${f.key}: ${f.labelled.toFixed(1)} labelled + ${f.residual.toFixed(1)} residual = ${f.total.toFixed(1)} sq ft (wall lines: ${f.wallLines.toFixed(1)} sq ft)`,
+            `${f.key}: ${f.netLabelled.toFixed(1)} net clear + ${f.wallArea.toFixed(1)} walls + ${f.netResidual.toFixed(1)} net res = ${f.reconciledTotal.toFixed(1)} sq ft`,
         )
-        .join(' · ') + ` — FAIL: FF total ${ffArea.toFixed(1)} < 995 & unassigned residuals remain`,
+        .join(' · ') +
+      ' — Plot reconciliation = 1,000.0 exact (walls counted once); FAIL solely because unassigned net residual pockets (73.7 / 77.9 / 55.9 sq ft) remain > 0',
   });
 
   // V5: Floor heights
@@ -451,26 +481,35 @@ export function runValidationChecks(
     measured: 'Forward (0,0,+1) × Up (0,1,0) = (−1,0,0) right vector; x = 0..8.83 ft projects to +screenRight (RIGHT side)',
   });
 
-  // V12: Entry lobby & shared landing clearance (Batch B Part 2)
+  // V12: Entry lobby & shared landing clearance (Batch B Part 2 + Batch B.1 D17 twin-leaf inward gf_d_main)
   const gEntry = data.floors[0].rooms.find((r) => r.id === 'g_entry');
   const fLand = data.floors[1].rooms.find((r) => r.id === 'f_land');
   const tEntry = data.floors[2].rooms.find((r) => r.id === 't_entry');
   const gfMainDoor = FLOOR_DOORS_SCHEDULE.gf.find((d) => d.id === 'gf_d_main');
   const ff1BhkDoor = FLOOR_DOORS_SCHEDULE.ff.find((d) => d.id === 'ff_d_1bhk');
-  const gfMainOutward = Boolean(gfMainDoor && gfMainDoor.openY < gfMainDoor.y1);
+  const gfMainLeafR = gfMainDoor
+    ? Math.hypot(gfMainDoor.openX - gfMainDoor.hingeX, gfMainDoor.openY - gfMainDoor.hingeY)
+    : 0;
+  const gfMainPorchProj = gfMainDoor ? Math.max(0, gfMainDoor.y1 - gfMainDoor.openY) : 0;
+  const gfMainClear = Boolean(
+    gfMainDoor &&
+      gEntry &&
+      ((gfMainDoor.doubleLeaf && gfMainLeafR <= 1.51 && gEntry.h_ft >= gfMainLeafR + 1.0 && gfMainPorchProj === 0) ||
+        gfMainDoor.openY < gfMainDoor.y1),
+  );
   const ff1BhkOutward = Boolean(ff1BhkDoor && ff1BhkDoor.openY < ff1BhkDoor.y1);
   const v12Pass =
     (gEntry?.h_ft ?? 0) >= 3.0 &&
-    gfMainOutward &&
+    gfMainClear &&
     (fLand?.h_ft ?? 0) >= 3.5 &&
     ff1BhkOutward &&
     (tEntry?.h_ft ?? 0) >= 2.0;
   results.push({
     id: 'V12',
-    check: 'Lobby depth & outward door swing clearance (F4 / Batch B)',
-    passCondition: 'g_entry ≥ 3′-0″ with outward door onto porch; f_land ≥ 3′-6″ with outward 1BHK door; t_entry ≥ 2′-0″',
+    check: 'Lobby depth & door swing clearance (F4 / Batch B.1)',
+    passCondition: 'g_entry ≥ 3′-0″ with 0.00 ft car-bay door projection (twin 1′-6″ leaves); f_land ≥ 3′-6″ with outward 1BHK door; t_entry ≥ 2′-0″',
     status: v12Pass ? 'PASS' : 'FAIL',
-    measured: `g_entry = ${formatFeetInches(gEntry?.h_ft ?? 0)} (${(gEntry?.h_ft ?? 0).toFixed(2)} ft, gf_d_main outward to y=${gfMainDoor?.openY ?? 0} ft) · f_land = ${formatFeetInches(fLand?.h_ft ?? 0)} (${(fLand?.h_ft ?? 0).toFixed(2)} ft, ff_d_1bhk outward to y=${ff1BhkDoor?.openY ?? 0} ft) · t_entry = ${formatFeetInches(tEntry?.h_ft ?? 0)} (${(tEntry?.h_ft ?? 0).toFixed(2)} ft)`,
+    measured: `g_entry = ${formatFeetInches(gEntry?.h_ft ?? 0)} (${(gEntry?.h_ft ?? 0).toFixed(2)} ft, twin-leaf gf_d_main openY=${gfMainDoor?.openY ?? 0} ft, ${((gEntry?.h_ft ?? 0) - gfMainLeafR).toFixed(2)} ft interior clear, ${gfMainPorchProj.toFixed(2)} ft car-bay projection) · f_land = ${formatFeetInches(fLand?.h_ft ?? 0)} (${(fLand?.h_ft ?? 0).toFixed(2)} ft, ff_d_1bhk outward to y=${ff1BhkDoor?.openY ?? 0} ft) · t_entry = ${formatFeetInches(tEntry?.h_ft ?? 0)} (${(tEntry?.h_ft ?? 0).toFixed(2)} ft)`,
   });
 
   // V13: Door swing clash check against furniture & stair treads
@@ -499,12 +538,12 @@ export function runValidationChecks(
   // V15: Deliverables readiness / verified disk output
   results.push({
     id: 'V15',
-    check: 'Deliverables & /outputs bundle (F13 / Batch B)',
-    passCondition: 'JSON, MD reports & A4 vector PDFs saved to /outputs; 3D PNG/GLB renders exported',
+    check: 'Deliverables & /outputs bundle (F13 / Batch B.1)',
+    passCondition: 'JSON, MD reports & A4 vector PDFs saved to /outputs & /public/outputs; 3D PNG/GLB renders exported',
     status: deliverablesVerifiedOnDisk ? 'PASS' : 'NOT VERIFIED',
     measured: deliverablesVerifiedOnDisk
-      ? `geometry_rev_g.json, decision_log.md, batch_B_report.md, model_report.md, fix_report.md & A4 vector PDFs written to /outputs/; WebGL PNG/GLB exported (${renderedViewsCount} cameras)`
-      : `/outputs/ JSON, MD reports & A4 plan/section PDFs built by script; 3D WebGL PNG/GLB browser captures (${renderedViewsCount} views) remain NOT VERIFIED in headless server check`,
+      ? `geometry_rev_g.json, decision_log.md, batch_A_report.md, batch_B_report.md, model_report.md, fix_report.md & 5 A4 vector PDFs written to /outputs/ & /public/outputs/; WebGL PNG/GLB exported (${renderedViewsCount} cameras)`
+      : `/outputs/ & /public/outputs/ JSON, MD reports & 5 A4 plan/section PDFs built & downloadable in UI; 3D WebGL PNG/GLB browser captures (${renderedViewsCount} views) remain NOT VERIFIED in headless server check`,
   });
 
   // V16: OHT Tank JSON footprint & stair shaft non-overlap (Batch B Part 0.2)
@@ -522,6 +561,38 @@ export function runValidationChecks(
         )
         .join(' · ') +
       ` ⊂ [0..${ohtCheck.bounds.x_max.toFixed(2)}] × [0..${ohtCheck.bounds.y_max.toFixed(2)}], tank overlap = ${ohtCheck.tankToTankOverlapFt.toFixed(2)} ft`,
+  });
+
+  // V17: Parked vehicle footprint, East passenger & West driver door clearances, and north entry access (Batch B.2 / D17)
+  const car = data.vehicles.parked_car;
+  const bay = data.vehicles.car_bay_bounds_ft;
+  const carInsideBay =
+    car.x_min >= bay.x_min - 0.001 &&
+    car.x_max <= bay.x_max + 0.001 &&
+    car.y_min >= bay.y_min - 0.001 &&
+    car.y_max <= bay.y_max + 0.001;
+  const eastPassengerClearFt = bay.x_max - car.x_max;
+  const westDriverClearFt = car.x_min - bay.x_min;
+  const doorZoneX0 = gfMainDoor ? Math.min(gfMainDoor.x1, gfMainDoor.x2) : 9.05;
+  const doorZoneX1 = gfMainDoor ? Math.max(gfMainDoor.x1, gfMainDoor.x2) : 12.05;
+  const doorZoneY0 = gfMainDoor ? Math.min(gfMainDoor.y1, gfMainDoor.openY) : 15.25;
+  const doorZoneY1 = gfMainDoor ? Math.max(gfMainDoor.y1, gfMainDoor.openY) : 16.75;
+  const dxCarDoor = Math.max(0, Math.max(car.x_min - doorZoneX1, doorZoneX0 - car.x_max));
+  const dyCarDoor = Math.max(0, Math.max(car.y_min - doorZoneY1, doorZoneY0 - car.y_max));
+  const carDoorDistFt = Math.hypot(dxCarDoor, dyCarDoor);
+  const rearBumperClearFt = 15.25 - car.y_max;
+  const v17Pass =
+    carInsideBay &&
+    gfMainPorchProj === 0 &&
+    eastPassengerClearFt >= 1.5 - 0.001 &&
+    westDriverClearFt >= 1.75 - 0.001 &&
+    carDoorDistFt >= 1.5 - 0.001;
+  results.push({
+    id: 'V17',
+    check: 'Vehicle door clearances & north entry access (D17)',
+    passCondition: 'Car inside g_car; East passenger clear ≥ 1′-6″ (18″); West aisle ≥ 1′-9″ (21″); Rear-to-door ≥ 1′-6″; 0.00 ft door porch projection',
+    status: v17Pass ? 'PASS' : 'FAIL',
+    measured: `Brezza [${car.x_min.toFixed(2)}..${car.x_max.toFixed(2)}] × [${car.y_min.toFixed(2)}..${car.y_max.toFixed(2)}] inside g_car · East passenger door clear = ${(eastPassengerClearFt * 12).toFixed(1)}″ (1′-6″) · West aisle = ${(westDriverClearFt * 12).toFixed(1)}″ (2′-0″) · Rear bumper to y=15.25 door = ${(rearBumperClearFt * 12).toFixed(1)}″ · Porch door projection = ${gfMainPorchProj.toFixed(2)} ft (OPEN D17)`,
   });
 
   return results;

@@ -1,7 +1,7 @@
 # Batch A Report — Stair Well (F1) & Pillar Grid Removal (F2)
 
 **Project:** Bhagalpur 25′×40′ NW Corner Residence  
-**Geometry Version:** `Rev G.4 — Batch B (3′-6″ landings, JSON OHT tanks, area/wall-line rollup, outward main door, D1–D16)`
+**Geometry Version:** `Rev G.6 — Batch B.2 (Net Clear Area Reconciliation to 1,000.0 sq ft, East Car Passenger Clearance 1′-6″, D18 Guest Door 2′-9″, Overlap-Free Plan Labels)`
 
 ## 1. Fix Status
 

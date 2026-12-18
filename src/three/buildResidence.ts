@@ -237,6 +237,7 @@ function addDoorPanel(
   isTeak = false,
   swingAngleRad = 0,
   hingeSide: 'start' | 'end' = 'start',
+  isDoubleLeaf = false,
 ) {
   const w = to - from;
   const leafW = Math.max(0.4, w - 0.28);
@@ -254,6 +255,26 @@ function addDoorPanel(
     addSpecBox(grp, from, fixedCoord - jambDepth / 2, zBottom, jambT, jambDepth, height, mats.windowFrame, `${name}_FrameL`);
     addSpecBox(grp, to - jambT, fixedCoord - jambDepth / 2, zBottom, jambT, jambDepth, height, mats.windowFrame, `${name}_FrameR`);
     addSpecBox(grp, from, fixedCoord - jambDepth / 2, zBottom + height - jambT, w, jambDepth, jambT, mats.windowFrame, `${name}_Top`);
+
+    if (isDoubleLeaf) {
+      const halfLeafW = Math.max(0.4, (w - 2 * jambT) / 2 - 0.02);
+      leafPivot.position.set(from + jambT, zBottom, fixedCoord);
+      addSpecBox(leafPivot, 0, -0.075, 0.02, halfLeafW, 0.15, leafH, mat, `${name}_LeafL`);
+      addSpecBox(leafPivot, 0.16, -0.095, 0.5, halfLeafW - 0.32, 0.19, leafH - 1.0, mats.sofaFrame, `${name}_InlayL`, false, false);
+      addSpecBox(leafPivot, halfLeafW - 0.28, -0.14, 3.2, 0.16, 0.28, 0.36, mats.brass, `${name}_HandleL`);
+      leafPivot.rotation.y = swingAngleRad;
+
+      const rightPivot = new THREE.Group();
+      rightPivot.name = `${name}_PivotR`;
+      rightPivot.position.set(to - jambT, zBottom, fixedCoord);
+      addSpecBox(rightPivot, -halfLeafW, -0.075, 0.02, halfLeafW, 0.15, leafH, mat, `${name}_LeafR`);
+      addSpecBox(rightPivot, -halfLeafW + 0.16, -0.095, 0.5, halfLeafW - 0.32, 0.19, leafH - 1.0, mats.sofaFrame, `${name}_InlayR`, false, false);
+      addSpecBox(rightPivot, -halfLeafW + 0.12, -0.14, 3.2, 0.16, 0.28, 0.36, mats.brass, `${name}_HandleR`);
+      rightPivot.rotation.y = -swingAngleRad;
+      grp.add(leafPivot, rightPivot);
+      parent.add(grp);
+      return;
+    }
 
     const hx = hingeSide === 'start' ? from + jambT : to - jambT;
     leafPivot.position.set(hx, zBottom, fixedCoord);
@@ -835,7 +856,7 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   ], 'GF_Wall_Entry_North');
 
   addWindowAssembly(gfOpenings, 'north_south_face', tExt / 2, 2.4, 6.4, zGF + 1.5, zGF + 6.5, mats, 'GF_W_Stair_North', true);
-  addDoorPanel(gfOpenings, 'north_south_face', 15.25, 9.05, 12.05, zGF, 7.0, mats, 'GF_Door_Main_North', true, 1.05, 'start');
+  addDoorPanel(gfOpenings, 'north_south_face', 15.25, 9.05, 12.05, zGF, 7.0, mats, 'GF_Door_Main_North', true, -1.05, 'start', true);
   addDoorPanel(gfOpenings, 'east_west_face', tExt / 2, 16.5, 19.5, zGF, 7.0, mats, 'GF_Door_Owner_West', true, 0.7, 'start');
   addDoorPanel(gfOpenings, 'north_south_face', 14.56, 21.0, 23.5, zGF, 7.0, mats, 'GF_Door_Bath1', false, 1.15, 'start');
   addDoorPanel(gfOpenings, 'north_south_face', 23.375, 15.5, 18.5, zGF, 7.0, mats, 'GF_Door_Bed1', true, 1.15, 'start');
@@ -876,15 +897,27 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   });
   buildStairFlightSet(gfGroup, zGF, mats, 'GF_Stair_Flights');
 
-  // GF Furniture + Selectable Cars (Brezza / Thar / Swift / Empty)
+  // GF Furniture + Selectable Cars (Brezza / Thar / Swift / Empty) positioned from GEOMETRY_REV_G.vehicles
+  const parkedCar = GEOMETRY_REV_G.vehicles.parked_car;
+  const tharSpec = GEOMETRY_REV_G.vehicles.alternate_cars.find((c) => c.id === 'thar');
+  const swiftSpec = GEOMETRY_REV_G.vehicles.alternate_cars.find((c) => c.id === 'swift');
   const carSlotGroup = new THREE.Group();
   carSlotGroup.name = 'Parked_Car_Slot';
-  carSlotGroup.position.set(14.45, zGF + 0.05, 6.8);
+  carSlotGroup.position.set(parkedCar.cx_ft, zGF + 0.05, parkedCar.cy_ft);
   const brezzaMesh = buildBrezzaCar(mats);
   const tharMesh = buildTharSuv(mats);
-  tharMesh.position.z = -0.2;
+  tharMesh.position.set(
+    (tharSpec?.cx_ft ?? parkedCar.cx_ft) - parkedCar.cx_ft,
+    0,
+    (tharSpec?.cy_ft ?? parkedCar.cy_ft) - parkedCar.cy_ft,
+  );
   tharMesh.visible = false;
   const swiftMesh = buildSwiftHatch(mats);
+  swiftMesh.position.set(
+    (swiftSpec?.cx_ft ?? parkedCar.cx_ft) - parkedCar.cx_ft,
+    0,
+    (swiftSpec?.cy_ft ?? parkedCar.cy_ft) - parkedCar.cy_ft,
+  );
   swiftMesh.visible = false;
   carSlotGroup.add(brezzaMesh, tharMesh, swiftMesh);
   gfFurn.add(carSlotGroup);

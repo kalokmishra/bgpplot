@@ -20,6 +20,7 @@ export interface RoomSpec {
   y_ft: number;
   w_ft: number;
   h_ft: number;
+  net_clear_sqft?: number;
   kind: RoomKind;
   source: string;
   wall_height_ft: number;
@@ -32,6 +33,10 @@ export interface FloorSpec {
   total_sqft: number;
   labelled_sqft: number;
   residual_sqft: number;
+  wall_line_sqft: number;
+  net_clear_labelled_sqft?: number;
+  wall_area_sqft?: number;
+  net_residual_sqft?: number;
   rooms: RoomSpec[];
 }
 
@@ -52,6 +57,22 @@ export interface OhtTankSpec {
   diameter_ft: number;
   height_ft: number;
   assumed: boolean;
+}
+
+export interface VehicleFootprintSpec {
+  id: 'brezza' | 'thar' | 'swift';
+  label: string;
+  width_ft: number;
+  length_ft: number;
+  x_min: number;
+  x_max: number;
+  y_min: number;
+  y_max: number;
+  cx_ft: number;
+  cy_ft: number;
+  rear_to_entry_wall_ft: number;
+  west_walkway_ft: number;
+  east_passenger_clearance_ft: number;
 }
 
 export interface GeometryRevG {
@@ -127,6 +148,33 @@ export interface GeometryRevG {
     tanks: OhtTankSpec[];
     location: string;
   };
+  vehicles: {
+    default_vehicle_id: 'brezza' | 'thar' | 'swift';
+    car_bay_bounds_ft: {
+      x_min: number;
+      x_max: number;
+      y_min: number;
+      y_max: number;
+    };
+    pedestrian_walkway_ft: {
+      x_min: number;
+      x_max: number;
+      y_min: number;
+      y_max: number;
+      width_ft: number;
+      note: string;
+    };
+    parked_car: VehicleFootprintSpec;
+    alternate_cars: VehicleFootprintSpec[];
+    two_wheelers: {
+      id: string;
+      label: string;
+      x_min: number;
+      x_max: number;
+      y_min: number;
+      y_max: number;
+    }[];
+  };
   version: string;
   image_conflicts: string[];
 }
@@ -136,7 +184,7 @@ export const CAR_BAY_W_FT = 18.25 - STAIR_WELL_FT; // 9'-5" = 9.416667... ft
 export const TERRACE_OPEN_W_FT = 25 - STAIR_WELL_FT; // 16'-2" = 16.166667... ft
 
 export const GEOMETRY_REV_G: GeometryRevG = {
-  project: '25 x 40 ft NW corner residence, Bhagalpur, Bihar (Rev G.4, Batch B)',
+  project: '25 x 40 ft NW corner residence, Bhagalpur, Bihar (Rev G.6, Batch B.2)',
   units: 'feet, origin at NW plot corner; x = east, y = south, z = up from NGL (0 ft)',
   plot: {
     width_ft: 25,
@@ -171,6 +219,10 @@ export const GEOMETRY_REV_G: GeometryRevG = {
       total_sqft: 998.3,
       labelled_sqft: 880.5,
       residual_sqft: 117.8,
+      wall_line_sqft: 120.5,
+      net_clear_labelled_sqft: 793.5,
+      wall_area_sqft: 132.8,
+      net_residual_sqft: 73.7,
       rooms: [
         {
           id: 'g_stair',
@@ -185,13 +237,13 @@ export const GEOMETRY_REV_G: GeometryRevG = {
         },
         {
           id: 'g_sland',
-          name: 'Stair entry foyer (west gate)',
+          name: 'Stair bottom landing',
           x_ft: 0,
           y_ft: 11.75,
           w_ft: STAIR_WELL_FT,
           h_ft: 3.5,
           kind: 'circ',
-          source: '8′-10″ × 3′-6″ bottom stair landing (Batch B Part 0.1, D13)',
+          source: '8′-10″ × 3′-6″ bottom stair landing (accessed via West Tenant Stair Gate GT at y=11′-9″..14′-9″; Batch B Part 0.1, D13)',
           wall_height_ft: 9.5,
         },
         {
@@ -235,7 +287,7 @@ export const GEOMETRY_REV_G: GeometryRevG = {
           w_ft: 12.125,
           h_ft: 3.0,
           kind: 'circ',
-          source: '12′-1.5″ × 3′-0″ deep (shifted south to y=15′-3″ for 3′-6″ stair landing; main door swings outward onto porch; D13/D15)',
+          source: '12′-1.5″ × 3′-0″ deep (shifted south to y=15′-3″ for 3′-6″ stair landing; twin-leaf 2×1′-6″ main door swings inward 1′-6″, leaving 0.00 ft car-bay intrusion; OPEN D17)',
           wall_height_ft: 9.5,
         },
         {
@@ -342,6 +394,10 @@ export const GEOMETRY_REV_G: GeometryRevG = {
       total_sqft: 994.4,
       labelled_sqft: 868.1,
       residual_sqft: 126.3,
+      wall_line_sqft: 125.3,
+      net_clear_labelled_sqft: 778.9,
+      wall_area_sqft: 143.2,
+      net_residual_sqft: 77.9,
       rooms: [
         {
           id: 'f_stair',
@@ -425,6 +481,10 @@ export const GEOMETRY_REV_G: GeometryRevG = {
       total_sqft: 1000.0,
       labelled_sqft: 908.0,
       residual_sqft: 92.0,
+      wall_line_sqft: 101.6,
+      net_clear_labelled_sqft: 814.8,
+      wall_area_sqft: 129.3,
+      net_residual_sqft: 55.9,
       rooms: [
         {
           id: 't_mumty',
@@ -545,19 +605,90 @@ export const GEOMETRY_REV_G: GeometryRevG = {
     location:
       'NW stair mumty roof slab (+31′-0″ over 0..8′-10″ × 0..11′-9″ shaft, OHT top +35′-6″, screen +36′-6″; diameter 4.5 ft & height 4.5 ft ASSUMED; Vastu deviation)',
   },
-  version: 'Rev G.4 — Batch B (3′-6″ landings, JSON OHT tanks, area/wall-line rollup, outward main door, D1–D16)',
+  vehicles: {
+    default_vehicle_id: 'brezza',
+    car_bay_bounds_ft: {
+      x_min: STAIR_WELL_FT,
+      x_max: 18.25,
+      y_min: 0,
+      y_max: 14.75,
+    },
+    pedestrian_walkway_ft: {
+      x_min: STAIR_WELL_FT,
+      x_max: 10.8333,
+      y_min: 0,
+      y_max: 15.25,
+      width_ft: 10.8333 - STAIR_WELL_FT,
+      note: '2′-0″ (2.00 ft) West side aisle along parked Brezza widening behind rear bumper (1′-11″ clear to gf_d_main); balances 1′-6″ (18.0″) East passenger door clearance inside 9′-5″ bay (OPEN D17)',
+    },
+    parked_car: {
+      id: 'brezza',
+      label: 'Maruti Brezza (5′-11″ × 13′-1″)',
+      width_ft: 5.9167,
+      length_ft: 13.0833,
+      x_min: 10.8333,
+      x_max: 16.75,
+      y_min: 0.25,
+      y_max: 13.3333,
+      cx_ft: 13.7917,
+      cy_ft: 6.7917,
+      rear_to_entry_wall_ft: 1.9167,
+      west_walkway_ft: 2.0,
+      east_passenger_clearance_ft: 1.5,
+    },
+    alternate_cars: [
+      {
+        id: 'thar',
+        label: 'Mahindra Thar (6′-0″ × 13′-1″)',
+        width_ft: 6.0,
+        length_ft: 13.0833,
+        x_min: 10.75,
+        x_max: 16.75,
+        y_min: 0.25,
+        y_max: 13.3333,
+        cx_ft: 13.75,
+        cy_ft: 6.7917,
+        rear_to_entry_wall_ft: 1.9167,
+        west_walkway_ft: 1.9167,
+        east_passenger_clearance_ft: 1.5,
+      },
+      {
+        id: 'swift',
+        label: 'Maruti Swift (5′-8″ × 12′-8″)',
+        width_ft: 5.6667,
+        length_ft: 12.6667,
+        x_min: 10.9167,
+        x_max: 16.5833,
+        y_min: 0.25,
+        y_max: 12.9167,
+        cx_ft: 13.75,
+        cy_ft: 6.5833,
+        rear_to_entry_wall_ft: 2.3333,
+        west_walkway_ft: 2.0833,
+        east_passenger_clearance_ft: 1.6667,
+      },
+    ],
+    two_wheelers: [
+      { id: 'bullet', label: 'Royal Enfield Bullet', x_min: 19.55, x_max: 22.05, y_min: 0.5, y_max: 7.33 },
+      { id: 'activa', label: 'Honda Activa', x_min: 22.25, x_max: 24.45, y_min: 0.8, y_max: 6.6 },
+    ],
+  },
+  version:
+    'Rev G.6 — Batch B.2 (Net Clear Area Reconciliation to 1,000.0 sq ft, East Car Passenger Clearance 1′-6″, D18 Guest Door 2′-9″, Overlap-Free Plan Labels)',
   image_conflicts: [
     'Stair well widened 7′-0″ → 8′-10″ (flights/openings aligned at y=0..11′-9″ across GF, FF, TF with 3′-6″ GF/TF stair landings y=11′-9″..15′-3″ and 5′-6″ FF shared landing y=11′-9″..17′-3″); car bay narrowed 11′-3″ → 9′-5″ (OPEN, D1, D13, D16).',
-    'Guest bedroom (f_guest) narrowed 11′-3″ → 9′-5″ (132.2 → 110.6 sq ft) and North balcony (f_nbal) narrowed 11′-3″ → 9′-5″ (39.4 → 33.0 sq ft) due to 8′-10″ stair well widening (OPEN, D10).',
-    'GF North entry shifted south to y=15′-3″..18′-3″ (3′-0″ deep) with main entry door swinging outward onto porch (D13, D15); FF shared landing 5′-6″ serves as sole separation between Guest & 1BHK across x=0..8′-10″ (OPEN, D4 & D12).',
+    'Guest bedroom (f_guest) narrowed 11′-3″ → 9′-5″ (132.2 → 110.6 sq ft gross) and North balcony (f_nbal) narrowed 11′-3″ → 9′-5″ (39.4 → 33.0 sq ft gross) due to 8′-10″ stair well widening (OPEN, D10).',
+    'Guest bedroom door ff_d_guest modeled at 2′-9″ × 7′-0″ (D1a) vs 3′-0″ internal door spec due to 3′-1½″ pier length between stair flight and solid wall + 6″ Guest Almirah swing margin (OPEN, D18).',
+    'GF North main door gf_d_main uses twin-leaf 3′-0″ (2×1′-6″) inward-swinging double door (0.00 ft porch projection); parked Brezza placed at x=10.83..16.75, y=0.25..13.33 providing 1′-6″ (18.0″) East passenger door clearance, 2′-0″ (24.0″) West driver/side aisle, and 1′-11″ (23.0″) rear clearance inside 9′-5″ bay (OPEN, D17 pending client confirmation).',
+    'FF shared landing 5′-6″ serves as sole separation between Guest & 1BHK across x=0..8′-10″ (OPEN, D4 & D12).',
     'Owner west entry restored to 3′-0″ (y=16′-6″..19′-6″) resolving source y=16.75..19.5 (2′-9″) vs "3′-0″ door" text conflict (DECIDED, D11).',
     'Owner store room printed 8′-0″ × 7′-7.5″; only 6′-9″ fits east of the 1BHK. Used 6′-9″ × 7′-7.5″ (OPEN, D6).',
     'West balcony printed 3′-3″ × 12′-0″; only 9′-0″ fits before the SW bedroom. Used 3′-3″ × 9′-0″ (OPEN, D6).',
-    'Ground living printed 13′-3″ × 12′-0″; fits as 15′-1.5″ × 8′-1.5″ (122.9 sq ft) after merging g_ext sliver and keeping wall to Bedroom 1 (DECIDED/OPEN, D5 & D6).',
+    'Ground living printed 13′-3″ × 12′-0″; fits as 15′-1.5″ × 8′-1.5″ (122.9 sq ft gross) after merging g_ext sliver and keeping wall to Bedroom 1 (DECIDED/OPEN, D5 & D6).',
     '1BHK living printed 11′-6″ × 11′-0″ (154 sq ft incl. throat and foyer); fits as 15′-0″ × 9′-1.5″ including dining (OPEN, D6).',
     'North elevation printed with NW stair tower on the LEFT (east side). Plan has the stair NW, which appears on the RIGHT when viewed from the road. Plan order kept; decision needed (OPEN, D7).',
     'Twin 1,000 L OHT tanks modeled at 4.5 ft dia × 4.5 ft ht centered at (4.42, 3.0) and (4.42, 7.5) inside NW mumty roof (ASSUMED, D14).',
-    'Residual unlabelled zones (117.8 / 126.3 / 92.0 sq ft) and FF wall band (5.6 sq ft) are reported separately from labelled room totals pending architect designation (D3).',
+    'Per-floor areas restated as Net Clear Rooms (793.5 / 778.9 / 814.8 sq ft) + Masonry Walls counted once (132.8 / 143.2 / 129.3 sq ft) + Net Residual (73.7 / 77.9 / 55.9 sq ft) = 1,000.0 sq ft exact per level (D3).',
   ],
 };
 
@@ -586,6 +717,7 @@ export interface DoorScheduleItem {
   openX: number;
   openY: number;
   sweepFlag: 0 | 1;
+  doubleLeaf?: boolean;
   fillUnder: string;
 }
 
@@ -676,10 +808,10 @@ export const FLOOR_DOORS_SCHEDULE: Record<'gf' | 'ff' | 'tf', DoorScheduleItem[]
       id: 'gf_d_main',
       floor: 'gf',
       tag: 'D1',
-      location: 'North Main Entry (Car Bay → Lobby)',
-      widthLabel: '3′-0″',
+      location: 'North Main Entry (Car Bay → Lobby, Twin-Leaf)',
+      widthLabel: '3′-0″ (2×1′-6″)',
       heightLabel: '7′-0″',
-      swingNote: 'Outward onto Car Porch (90° arc clears car at x=11.45..17.45)',
+      swingNote: 'Twin-leaf 2×1′-6″ inward into g_entry (0.00 ft car-porch intrusion; 1′-11″ rear car clear)',
       wallEdge: 'internal',
       x1: 9.05,
       y1: 15.25,
@@ -687,11 +819,12 @@ export const FLOOR_DOORS_SCHEDULE: Record<'gf' | 'ff' | 'tf', DoorScheduleItem[]
       y2: 15.25,
       hingeX: 9.05,
       hingeY: 15.25,
-      closedX: 12.05,
+      closedX: 10.55,
       closedY: 15.25,
       openX: 9.05,
-      openY: 12.25,
-      sweepFlag: 0,
+      openY: 16.75,
+      sweepFlag: 1,
+      doubleLeaf: true,
       fillUnder: '#E5E7EB',
     },
     {
@@ -809,11 +942,11 @@ export const FLOOR_DOORS_SCHEDULE: Record<'gf' | 'ff' | 'tf', DoorScheduleItem[]
     {
       id: 'ff_d_guest',
       floor: 'ff',
-      tag: 'D1',
-      location: 'Guest Bedroom Entry (Landing → Guest)',
+      tag: 'D1a',
+      location: 'Guest Bedroom Entry (2′-9″ OPEN D18)',
       widthLabel: '2′-9″',
       heightLabel: '7′-0″',
-      swingNote: 'Inward into Guest Bedroom (clear of bed & almirah)',
+      swingNote: 'Inward into Guest Bedroom (2′-9″ deviation vs 3′-0″ spec logged OPEN D18; clear of bed & almirah)',
       wallEdge: 'internal',
       x1: STAIR_WELL_FT,
       y1: 12.0,
@@ -1153,7 +1286,7 @@ export const FLOOR_GATES_SCHEDULE: GateScheduleItem[] = [
 /** Exact furniture bounding footprints for V13 programmatic door-swing collision check */
 export const FLOOR_FURNITURE_BOXES: FurnitureBox2D[] = [
   // Ground Floor
-  { id: 'gf_furn_car', floor: 'gf', label: 'Brezza/Thar Car Bay Slot', x0: 11.45, y0: 0.25, x1: 17.45, y1: 13.35 },
+  { id: 'gf_furn_car', floor: 'gf', label: 'Brezza/Thar Car Bay Slot', x0: 10.75, y0: 0.25, x1: 16.75, y1: 13.3333 },
   { id: 'gf_furn_mandir', floor: 'gf', label: 'Mandir Cabinet', x0: 13.3, y0: 15.45, x1: 14.95, y1: 18.05 },
   { id: 'gf_furn_sofa', floor: 'gf', label: 'GF L-Sofa', x0: 0.9, y0: 21.3, x1: 6.7, y1: 26.0 },
   { id: 'gf_furn_tv', floor: 'gf', label: 'GF TV Console', x0: 3.5, y0: 18.4, x1: 7.7, y1: 19.6 },
@@ -1185,6 +1318,207 @@ export const FLOOR_FURNITURE_BOXES: FurnitureBox2D[] = [
   { id: 'tf_furn_bath_wc', floor: 'tf', label: 'Terrace Bath WC & Vanity', x0: 11.4, y0: 29.3, x1: 15.3, y1: 31.3 },
 ];
 
+export interface WallRect {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/** Exact physical masonry wall footprints per floor inside [0, 25] x [0, 40] (used for union wall area & net clear rooms). */
+export function getFloorWallRects(floorKey: 'gf' | 'ff' | 'tf'): WallRect[] {
+  const tExt = GEOMETRY_REV_G.wall_thickness_ft.external;
+  const tInt = GEOMETRY_REV_G.wall_thickness_ft.internal;
+  const tSol = GEOMETRY_REV_G.wall_thickness_ft.guest_tenant_solid;
+  const W = STAIR_WELL_FT;
+  const walls: WallRect[] = [];
+  const add = (x0: number, y0: number, x1: number, y1: number) => {
+    walls.push({
+      x0: Math.max(0, Math.min(25, x0)),
+      y0: Math.max(0, Math.min(40, y0)),
+      x1: Math.max(0, Math.min(25, x1)),
+      y1: Math.max(0, Math.min(40, y1)),
+    });
+  };
+
+  if (floorKey === 'gf') {
+    add(25 - tExt, 0, 25, 40);
+    add(0, 40 - tExt, 25, 40);
+    add(0, 0, W, tExt);
+    add(18.0, 0, 19.0, tExt);
+    add(24.5, 0, 25.0, tExt);
+    add(0, 0, tExt, 11.75);
+    add(0, 14.75, tExt, 16.5);
+    add(0, 19.5, tExt, 40);
+    add(W - tExt, tExt, W, 15.25);
+    add(tExt, 15.25 - tInt / 2, W, 15.25 + tInt / 2);
+    add(W, 15.25 - tInt / 2, 9.05, 15.25 + tInt / 2);
+    add(12.05, 15.25 - tInt / 2, 15.125, 15.25 + tInt / 2);
+    add(18.25, tExt, 18.25 + tExt, 7.625);
+    add(20.5 - tInt, 7.625, 20.5, 14.375);
+    add(20.5, 14.375, 21.0, 14.75);
+    add(23.5, 14.375, 25 - tExt, 14.75);
+    add(15.125 - tInt / 2, 14.75, 15.125 + tInt / 2, 23.375);
+    add(15.125, 23.375 - tInt / 2, 15.5, 23.375 + tInt / 2);
+    add(18.5, 23.375 - tInt / 2, 25 - tExt, 23.375 + tInt / 2);
+    add(tExt, 26.375 - tInt / 2, 7.5, 26.375 + tInt / 2);
+    add(10.5, 26.375 - tInt / 2, 12.0, 26.375 + tInt / 2);
+    add(14.5, 26.375 - tInt / 2, 15.5, 26.375 + tInt / 2);
+    add(11.25 - tInt / 2, 26.375, 11.25 + tInt / 2, 37.375);
+    add(11.25, 34.0 - tInt / 2, 15.5, 34.0 + tInt / 2);
+    add(15.5 - tInt / 2, 26.375, 15.5 + tInt / 2, 34.2);
+    add(15.5 - tInt / 2, 36.7, 15.5 + tInt / 2, 37.375);
+    add(22.75 - tInt / 2, 26.375, 22.75 + tInt / 2, 37.375);
+    add(tExt, 37.375 - tInt / 2, 11.25, 37.375 + tInt / 2);
+    add(11.25, 37.0 - tInt / 2, 15.5, 37.0 + tInt / 2);
+    add(15.5, 37.375 - tInt / 2, 22.75, 37.375 + tInt / 2);
+    return walls;
+  }
+
+  if (floorKey === 'ff') {
+    add(25 - tExt, 0, 25, 40);
+    add(0, 40 - tExt, 25, 40);
+    add(0, 0, W, tExt);
+    add(18.25, 0, 25, tExt);
+    add(0, 0, tExt, 17.25);
+    add(0, 26.25, tExt, 40);
+    add(W - tExt, tExt, W, 11.75);
+    add(W, 3.5 - tInt / 2, 10.5, 3.5 + tInt / 2);
+    add(16.5, 3.5 - tInt / 2, 18.25, 3.5 + tInt / 2);
+    add(3.25 - tInt / 2, 17.25, 3.25 + tInt / 2, 18.75);
+    add(3.25 - tInt / 2, 24.75, 3.25 + tInt / 2, 26.375);
+    add(W, 15.25 - tSol / 2, 25 - tExt, 15.25 + tSol / 2);
+    add(W - tInt / 2, 11.75, W + tInt / 2, 12.0);
+    add(W - tInt / 2, 14.75, W + tInt / 2, 15.25);
+    add(3.25, 17.25 - tInt / 2, 5.2, 17.25 + tInt / 2);
+    add(8.2, 17.25 - tInt / 2, W, 17.25 + tInt / 2);
+    add(18.25 - tInt / 2, 0.75, 18.25 + tInt / 2, 10.8);
+    add(18.25 - tInt / 2, 14.5, 18.25 + tInt / 2, 15.0);
+    add(20.5 - tInt / 2, 3.5, 20.5 + tInt / 2, 10.5);
+    add(18.25, 10.5 - tInt / 2, 21.0, 10.5 + tInt / 2);
+    add(23.5, 10.5 - tInt / 2, 25 - tExt, 10.5 + tInt / 2);
+    add(22.75 - tInt / 2, 0.75, 22.75 + tInt / 2, 3.5);
+    add(22.75 - tInt / 2, 10.5, 22.75 + tInt / 2, 15.0);
+    add(18.25 - tInt / 2, 15.5, 18.25 + tInt / 2, 18.2);
+    add(18.25 - tInt / 2, 21.2, 18.25 + tInt / 2, 23.125);
+    add(18.25, 23.125 - tInt / 2, 25 - tExt, 23.125 + tInt / 2);
+    add(tExt, 26.375 - tInt / 2, 7.5, 26.375 + tInt / 2);
+    add(10.5, 26.375 - tInt / 2, 12.0, 26.375 + tInt / 2);
+    add(14.5, 26.375 - tInt / 2, 15.5, 26.375 + tInt / 2);
+    add(11.25 - tInt / 2, 26.375, 11.25 + tInt / 2, 37.375);
+    add(11.25, 34.0 - tInt / 2, 15.5, 34.0 + tInt / 2);
+    add(15.5 - tInt / 2, 26.375, 15.5 + tInt / 2, 34.2);
+    add(15.5 - tInt / 2, 36.7, 15.5 + tInt / 2, 37.375);
+    add(22.75 - tInt / 2, 26.375, 22.75 + tInt / 2, 37.375);
+    add(tExt, 37.375 - tInt / 2, 11.25, 37.375 + tInt / 2);
+    add(11.25, 37.0 - tInt / 2, 15.5, 37.0 + tInt / 2);
+    add(15.5, 37.375 - tInt / 2, 22.75, 37.375 + tInt / 2);
+    return walls;
+  }
+
+  // Terrace: mumty 9" walls + open terrace parapets + studio/bath/bar walls
+  add(0, 0, W, tExt);
+  add(0, tExt, tExt, 15.25);
+  add(W - tExt, tExt, W, 15.25);
+  add(tExt, 15.25 - tExt, 2.9, 15.25);
+  add(5.9, 15.25 - tExt, W - tExt, 15.25);
+  add(25 - tExt, 0, 25, 40);
+  add(W, 0, 25 - tExt, 0.5);
+  add(0, 15.25, 0.5, 26.375);
+  add(0, 26.375, tExt, 40);
+  add(0, 40 - tExt, 25, 40);
+  add(tExt, 26.375 - tExt / 2, 5.0, 26.375 + tExt / 2);
+  add(10.6, 26.375 - tExt / 2, 12.0, 26.375 + tExt / 2);
+  add(14.5, 26.375 - tExt / 2, 15.5, 26.375 + tExt / 2);
+  add(11.25 - tInt / 2, 26.375, 11.25 + tInt / 2, 37.375);
+  add(11.25, 34.0 - tInt / 2, 15.5, 34.0 + tInt / 2);
+  add(15.5 - tInt / 2, 26.375, 15.5 + tInt / 2, 37.375);
+  add(22.75 - tInt / 2, 26.375, 22.75 + tInt / 2, 37.375);
+  add(tExt, 37.375 - tInt / 2, 11.25, 37.375 + tInt / 2);
+  add(11.25, 37.0 - tInt / 2, 15.5, 37.0 + tInt / 2);
+  add(15.5, 37.375 - tInt / 2, 22.75, 37.375 + tInt / 2);
+  return walls;
+}
+
+export interface NetAreaReconciliation {
+  plotSqft: number;
+  netClearLabelledSqft: number;
+  wallAreaSqft: number;
+  netResidualSqft: number;
+  roomNetById: Record<string, number>;
+}
+
+/** Exact disjoint sweep-line decomposition of 25' x 40' (1,000.0 sq ft) into Net Clear Rooms + Walls (once) + Net Residual. */
+export function computeNetClearAreaBreakdown(
+  floorKey: 'gf' | 'ff' | 'tf',
+  rooms: RoomSpec[],
+): NetAreaReconciliation {
+  const walls = getFloorWallRects(floorKey);
+  const xs = new Set<number>([0, 25]);
+  const ys = new Set<number>([0, 40]);
+  for (const r of rooms) {
+    xs.add(r.x_ft);
+    xs.add(r.x_ft + r.w_ft);
+    ys.add(r.y_ft);
+    ys.add(r.y_ft + r.h_ft);
+  }
+  for (const w of walls) {
+    xs.add(w.x0);
+    xs.add(w.x1);
+    ys.add(w.y0);
+    ys.add(w.y1);
+  }
+  const sx = [...xs].sort((a, b) => a - b);
+  const sy = [...ys].sort((a, b) => a - b);
+
+  let rawWall = 0;
+  let rawLabelled = 0;
+  let rawResidual = 0;
+  const rawRoomById: Record<string, number> = {};
+  for (const r of rooms) rawRoomById[r.id] = 0;
+
+  for (let i = 0; i < sx.length - 1; i++) {
+    const dx = sx[i + 1] - sx[i];
+    if (dx < 1e-9) continue;
+    const mx = (sx[i] + sx[i + 1]) / 2;
+    for (let j = 0; j < sy.length - 1; j++) {
+      const dy = sy[j + 1] - sy[j];
+      if (dy < 1e-9) continue;
+      const my = (sy[j] + sy[j + 1]) / 2;
+      const cell = dx * dy;
+      if (walls.some((w) => mx >= w.x0 && mx <= w.x1 && my >= w.y0 && my <= w.y1)) {
+        rawWall += cell;
+      } else {
+        const rm = rooms.find(
+          (r) => mx >= r.x_ft && mx <= r.x_ft + r.w_ft && my >= r.y_ft && my <= r.y_ft + r.h_ft,
+        );
+        if (rm) {
+          rawRoomById[rm.id] += cell;
+          if (rm.kind === 'residual') rawResidual += cell;
+          else rawLabelled += cell;
+        } else {
+          rawResidual += cell;
+        }
+      }
+    }
+  }
+
+  const netClearLabelledSqft = Number(rawLabelled.toFixed(1));
+  const wallAreaSqft = Number(rawWall.toFixed(1));
+  const netResidualSqft = Number((1000.0 - netClearLabelledSqft - wallAreaSqft).toFixed(1));
+  const roomNetById: Record<string, number> = {};
+  for (const r of rooms) {
+    roomNetById[r.id] = Number(rawRoomById[r.id].toFixed(1));
+  }
+  return {
+    plotSqft: 1000.0,
+    netClearLabelledSqft,
+    wallAreaSqft,
+    netResidualSqft,
+    roomNetById,
+  };
+}
+
 /** Computes enclosed physical masonry wall footprint area (sq ft) from drawn wall lines per floor (Batch B Part 1). */
 export function computeFloorWallLineAreaSqft(floorKey: 'gf' | 'ff' | 'tf'): number {
   const tExt = GEOMETRY_REV_G.wall_thickness_ft.external;
@@ -1192,51 +1526,48 @@ export function computeFloorWallLineAreaSqft(floorKey: 'gf' | 'ff' | 'tf'): numb
   const tSol = GEOMETRY_REV_G.wall_thickness_ft.guest_tenant_solid;
 
   if (floorKey === 'gf') {
-    // Perimeter 9" walls: East (40), South (25), North solid piers (8.83+1.0+0.5=10.33), West piers excl. gates/windows (40 - 3 - 3 - 5 - 4 = 25)
     const extNetFt = 40 + 25 + 10.333 + 25 - 4 * tExt;
-    const stairSepFt = 14.5 + (STAIR_WELL_FT - tExt); // 9" stair east & partition south
+    const stairSepFt = 14.5 + (STAIR_WELL_FT - tExt);
     const intPartFt =
-      (6.29 - 3.0) + // g_entry north wall excl. main door
-      3.0 + // g_mandir east wall
-      8.625 + // g_bed1 west wall
-      (9.875 - 3.0) + // g_bed1/pass wall excl. door
-      (9.875 - 2.5) + // g_bath1/bed1 wall excl. door
-      4.5 + // g_bath1 west wall
-      7.625 + // g_bike west wall
-      (15.5 - 5.5) + // y=26.375 master+bath2 wall excl. 2 doors
-      7.25 + // g_kit north throat corner + wall
-      10.625 + // g_bath2 west wall
-      (10.625 - 2.5) + // g_kit west wall excl. OTS door
-      4.25; // g_ots north wall
+      (6.29 - 3.0) +
+      3.0 +
+      8.625 +
+      (9.875 - 3.0) +
+      (9.875 - 2.5) +
+      4.5 +
+      7.625 +
+      (15.5 - 5.5) +
+      7.25 +
+      10.625 +
+      (10.625 - 2.5) +
+      4.25;
     return Number((extNetFt * tExt + stairSepFt * tExt + intPartFt * tInt).toFixed(1));
   }
 
   if (floorKey === 'ff') {
-    // Perimeter 9" walls excl. balcony openings & AC louver bay
     const extNetFt = 40 + 25 + 8.833 + 2.25 + 17.25 + 9.75 - 4 * tExt;
-    const solidSepFt = 25 - STAIR_WELL_FT; // 9" solid guest/tenant wall
-    const stairEastFt = 11.0; // 9" FF stair tower east wall
+    const solidSepFt = 25 - STAIR_WELL_FT;
+    const stairEastFt = 11.0;
     const intPartFt =
-      (9.417 - 6.0) + // guest north balcony wall excl. SD1
-      (9.0 - 6.0) + // west balcony wall excl. SD1
-      (8.833 - 3.0) + // 1BHK landing wall excl. D1
-      (11.75 - 2.75) + // guest west wall excl. door
-      11.75 + // guest/tea west partition
-      (4.5 - 2.5) + // guest bath south wall excl. door
-      7.0 + // guest bath west wall
-      (7.625 - 3.0) + // store west wall excl. door
-      (15.5 - 5.5) + // y=26.375 bed+bath wall excl. 2 doors
-      10.625 + // bath west wall
-      (10.625 - 2.5) + // kit west wall excl. OTS door
-      4.25; // OTS north wall
+      (9.417 - 6.0) +
+      (9.0 - 6.0) +
+      (8.833 - 3.0) +
+      (11.75 - 2.75) +
+      11.75 +
+      (4.5 - 2.5) +
+      7.0 +
+      (7.625 - 3.0) +
+      (15.5 - 5.5) +
+      10.625 +
+      (10.625 - 2.5) +
+      4.25;
     return Number((extNetFt * tExt + solidSepFt * tSol + stairEastFt * tExt + intPartFt * tInt).toFixed(1));
   }
 
-  // Terrace: Mumty 9" enclosure (x=0..8.833, y=0..15.25) + South studio/bath 9" perimeter + East/North/West parapet bases + interior partitions
   const mumtyWallsFt = 2 * 15.25 + 2 * STAIR_WELL_FT - 3.0 - 4 * tExt;
   const studioExtFt = 13.625 + 25 + 9.625 + (15.5 - 5.6 - 2.5) - 2 * tExt;
-  const parapetFt = 26.375; // full east 9" parapet
-  const intPartFt = 10.625 + (10.625 - 0) + 4.25; // studio/bath/ots partitions
+  const parapetFt = 26.375;
+  const intPartFt = 10.625 + 10.625 + 4.25;
   return Number(((mumtyWallsFt + studioExtFt + parapetFt) * tExt + intPartFt * tInt).toFixed(1));
 }
 

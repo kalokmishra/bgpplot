@@ -24,6 +24,7 @@ import { PresentationAndExport } from './components/PresentationAndExport';
 import { ResidenceViewport, ViewportExportHandle } from './components/ResidenceViewport';
 import { ValidationAndSpecView, VastuReportView } from './components/ValidationAndReport';
 import { CarOption } from './three/furniture';
+import { downloadStaticPdf, downloadTextOrJson } from './utils/download';
 
 type WorkspaceTab = '3d' | 'plans' | 'vastu' | 'validation' | 'dossier';
 
@@ -47,16 +48,25 @@ export default function App() {
   const [carOption, setCarOption] = useState<CarOption>('brezza');
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState<string | null>(null);
   const viewportRef = useRef<ViewportExportHandle | null>(null);
 
   const downloadFile = (content: string, filename: string, mime: string) => {
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadTextOrJson(content, filename, mime);
+  };
+
+  const handleDownloadPdf = async (file: string) => {
+    setDownloadingPdf(file);
+    setExportStatus(`Downloading ${file}…`);
+    try {
+      await downloadStaticPdf(file);
+      setExportStatus(null);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setExportStatus(`Unable to download ${file}: ${msg}`);
+    } finally {
+      setDownloadingPdf(null);
+    }
   };
 
   return (
@@ -329,7 +339,7 @@ export default function App() {
                 >
                   <FileText className="w-4 h-4 text-amber-700 mb-1.5" />
                   <div className="text-xs font-semibold text-slate-900">Decision Log</div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">D1–D16 (OPEN/DECIDED)</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">D1–D18 (OPEN/DECIDED)</div>
                 </button>
                 <button
                   onClick={() =>
@@ -339,7 +349,7 @@ export default function App() {
                 >
                   <FileCheck2 className="w-4 h-4 text-emerald-700 mb-1.5" />
                   <div className="text-xs font-semibold text-slate-900">Fix Report</div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">F1–F15 &amp; V1–V16</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">F1–F15 &amp; V1–V17</div>
                 </button>
                 <button
                   onClick={() =>
@@ -359,7 +369,7 @@ export default function App() {
                 >
                   <FileText className="w-4 h-4 text-slate-700 mb-1.5" />
                   <div className="text-xs font-semibold text-slate-900">Batch B Report</div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">Areas, Lobbies &amp; OHT</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">Areas, Entry &amp; OHT</div>
                 </button>
                 <button
                   onClick={() =>
@@ -382,6 +392,33 @@ export default function App() {
                   <div className="text-xs font-semibold">Print &amp; Website</div>
                   <div className="text-[11px] text-slate-300 mt-0.5">PDF &amp; Google Site</div>
                 </button>
+              </div>
+
+              {/* Direct A4 Vector PDF Downloads */}
+              <div className="pt-3 border-t border-slate-100 space-y-2">
+                <h3 className="text-xs font-semibold text-slate-700">
+                  A4 Vector Plans &amp; Sections (PDF Drawings)
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    ['plan_gf.pdf', 'plan_gf.pdf'],
+                    ['plan_ff.pdf', 'plan_ff.pdf'],
+                    ['plan_tf.pdf', 'plan_tf.pdf'],
+                    ['section_aa.pdf', 'section_aa.pdf'],
+                    ['section_bb.pdf', 'section_bb.pdf'],
+                  ].map(([file, label]) => (
+                    <button
+                      key={file}
+                      type="button"
+                      disabled={downloadingPdf === file}
+                      onClick={() => void handleDownloadPdf(file)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-800 hover:bg-slate-100 disabled:opacity-60 cursor-pointer"
+                    >
+                      <Download className="w-3 h-3" />
+                      {downloadingPdf === file ? 'Downloading…' : label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
