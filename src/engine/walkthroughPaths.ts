@@ -57,55 +57,55 @@ export interface FloorWalkthroughConfig {
 export const WALKTHROUGH_FLOORS: Record<FloorKey, FloorWalkthroughConfig> = {
   gf: {
     key: 'gf',
-    label: 'Ground Floor (Plinth +2′-6″)',
-    shortLabel: 'Ground (+2′-6″)',
+    label: 'Ground Floor (2.5 ft Raised)',
+    shortLabel: 'Ground Floor',
     fflFt: GEOMETRY_REV_G.levels_ft.plinth_top,
     eyeHeightFt: 5.2,
     waypoints: [
       {
         id: 'gf_road',
-        label: 'North Road Approach',
+        label: 'Street Entrance',
         specPosition: [12.5, -8.5, 5.2],
         specLookAt: [11.5, 5.0, 7.6],
       },
       {
         id: 'gf_car',
-        label: 'Car & 2W Porch',
+        label: 'Parking Porch',
         specPosition: [12.6, 6.0, 7.7],
         specLookAt: [11.8, 15.6, 7.2],
         roomHintId: 'g_car',
       },
       {
         id: 'gf_entry',
-        label: 'Main Entry & Mandir',
+        label: 'Main Entry & Pooja',
         specPosition: [8.8, 15.6, 7.7],
         specLookAt: [11.6, 17.5, 6.8],
         roomHintId: 'g_mandir',
       },
       {
         id: 'gf_liv',
-        label: 'Living + Dining',
+        label: 'Living & Dining',
         specPosition: [7.6, 20.8, 7.7],
         specLookAt: [4.2, 20.2, 6.1],
         roomHintId: 'g_liv',
       },
       {
-        id: 'gf_pass',
-        label: 'Passage & Bedroom 1',
-        specPosition: [14.6, 24.4, 7.7],
-        specLookAt: [20.4, 19.2, 6.2],
+        id: 'gf_bed1',
+        label: 'Bedroom 1',
+        specPosition: [16.5, 21.8, 7.7],
+        specLookAt: [21.0, 18.8, 5.8],
         roomHintId: 'g_bed1',
       },
       {
         id: 'gf_master',
-        label: 'Master Bedroom (SW)',
+        label: 'Master Bedroom',
         specPosition: [6.0, 29.2, 7.7],
         specLookAt: [5.6, 34.2, 5.5],
         roomHintId: 'g_master',
       },
       {
         id: 'gf_kit',
-        label: 'SE Kitchen & OTS Shaft',
+        label: 'Kitchen & Wash Area',
         specPosition: [17.4, 30.2, 7.7],
         specLookAt: [19.2, 34.5, 5.8],
         roomHintId: 'g_kit',
@@ -114,63 +114,63 @@ export const WALKTHROUGH_FLOORS: Record<FloorKey, FloorWalkthroughConfig> = {
   },
   ff: {
     key: 'ff',
-    label: 'First Floor (FFL +12′-6″)',
-    shortLabel: 'First (+12′-6″)',
+    label: 'First Floor (1st Story)',
+    shortLabel: 'First Floor',
     fflFt: GEOMETRY_REV_G.levels_ft.FFL_1,
     eyeHeightFt: 5.2,
     waypoints: [
       {
         id: 'ff_stair',
-        label: 'NW Stair Landing',
+        label: 'Stair Landing',
         specPosition: [3.6, 15.4, 17.7],
         specLookAt: [9.8, 10.6, 16.4],
         roomHintId: 'f_land',
       },
       {
         id: 'ff_guest',
-        label: 'Guest Suite & N. Balcony',
+        label: 'Guest Bedroom & Balcony',
         specPosition: [12.4, 9.6, 17.7],
         specLookAt: [12.5, 1.8, 16.2],
         roomHintId: 'f_guest',
       },
       {
         id: 'ff_tea',
-        label: 'Tea Niche & Guest Bath',
+        label: 'Tea Corner & Bath',
         specPosition: [19.8, 12.6, 17.7],
         specLookAt: [22.4, 6.8, 16.4],
         roomHintId: 'f_tea',
       },
       {
         id: 'ff_tentry',
-        label: '1BHK Living + Dining',
+        label: '1BHK Living & Dining',
         specPosition: [9.5, 19.6, 17.7],
         specLookAt: [6.8, 22.2, 16.1],
         roomHintId: 'f_tliv',
       },
       {
         id: 'ff_wbal',
-        label: 'Recessed West Balcony',
+        label: 'West Balcony',
         specPosition: [1.8, 21.5, 17.7],
         specLookAt: [1.2, 14.0, 17.0],
         roomHintId: 'f_wbal',
       },
       {
         id: 'ff_store',
-        label: 'Owner Store Room',
+        label: 'Store Room',
         specPosition: [19.4, 19.0, 17.7],
         specLookAt: [22.8, 20.5, 16.2],
         roomHintId: 'f_store',
       },
       {
         id: 'ff_bed',
-        label: '1BHK Bedroom (SW)',
+        label: '1BHK Bedroom',
         specPosition: [6.0, 29.2, 17.7],
         specLookAt: [5.6, 34.2, 15.5],
         roomHintId: 'f_bed',
       },
       {
         id: 'ff_kit',
-        label: '1BHK Kitchen (SE) & OTS',
+        label: '1BHK Kitchen',
         specPosition: [17.4, 30.2, 17.7],
         specLookAt: [19.2, 34.5, 15.8],
         roomHintId: 'f_kit',
@@ -179,49 +179,49 @@ export const WALKTHROUGH_FLOORS: Record<FloorKey, FloorWalkthroughConfig> = {
   },
   tf: {
     key: 'tf',
-    label: 'Terrace Floor (FFL +22′-6″)',
-    shortLabel: 'Terrace (+22′-6″)',
+    label: 'Roof Terrace (2nd Story)',
+    shortLabel: 'Terrace Floor',
     fflFt: GEOMETRY_REV_G.levels_ft.terrace_FFL,
     eyeHeightFt: 5.2,
     waypoints: [
       {
         id: 'tf_exit',
-        label: 'Mumty Exit',
+        label: 'Terrace Stairs Door',
         specPosition: [3.6, 16.0, 27.7],
         specLookAt: [14.5, 8.2, 26.2],
         roomHintId: 't_entry',
       },
       {
         id: 'tf_lounge',
-        label: 'Open North Terrace',
+        label: 'Open Terrace Seating',
         specPosition: [13.5, 6.2, 27.7],
         specLookAt: [19.5, 4.8, 25.8],
         roomHintId: 't_open',
       },
       {
         id: 'tf_skylight',
-        label: '3′×3′ Skylight Curb',
+        label: 'Glass Skylight',
         specPosition: [11.6, 16.5, 27.7],
         specLookAt: [15.5, 24.5, 25.5],
         roomHintId: 't_open',
       },
       {
         id: 'tf_west',
-        label: 'West Terrace Lounge',
+        label: 'West Terrace Sit-Out',
         specPosition: [4.5, 21.5, 27.7],
         specLookAt: [5.4, 28.0, 26.4],
         roomHintId: 't_west',
       },
       {
         id: 'tf_studio',
-        label: 'South Studio Hall (SW)',
+        label: 'Terrace Studio Room',
         specPosition: [6.0, 29.2, 27.7],
         specLookAt: [5.6, 34.2, 25.5],
         roomHintId: 't_studio',
       },
       {
         id: 'tf_bar',
-        label: 'SE Pergola Bar',
+        label: 'Outdoor Kitchen & Bar',
         specPosition: [18.2, 30.2, 27.7],
         specLookAt: [11.5, 17.5, 26.8],
         roomHintId: 't_bar',
@@ -230,13 +230,40 @@ export const WALKTHROUGH_FLOORS: Record<FloorKey, FloorWalkthroughConfig> = {
   },
 };
 
+export interface DirectRoomJump {
+  id: string;
+  floor: FloorKey;
+  label: string;
+  shortLabel: string;
+  waypointIndex: number;
+}
+
+export const DIRECT_ROOM_JUMPS: DirectRoomJump[] = [
+  { id: 'gf_car', floor: 'gf', label: 'Ground · Parking Porch', shortLabel: 'Parking', waypointIndex: 1 },
+  { id: 'gf_entry', floor: 'gf', label: 'Ground · Pooja & Entry', shortLabel: 'Pooja', waypointIndex: 2 },
+  { id: 'gf_liv', floor: 'gf', label: 'Ground · Living & Dining', shortLabel: 'Living', waypointIndex: 3 },
+  { id: 'gf_bed1', floor: 'gf', label: 'Ground · Bedroom 1', shortLabel: 'Bedroom 1', waypointIndex: 4 },
+  { id: 'gf_master', floor: 'gf', label: 'Ground · Master Bedroom', shortLabel: 'Master Bed', waypointIndex: 5 },
+  { id: 'gf_kit', floor: 'gf', label: 'Ground · Kitchen', shortLabel: 'Kitchen', waypointIndex: 6 },
+  { id: 'ff_guest', floor: 'ff', label: 'First · Guest Bedroom', shortLabel: 'Guest Suite', waypointIndex: 1 },
+  { id: 'ff_tentry', floor: 'ff', label: 'First · 1BHK Living', shortLabel: '1BHK Living', waypointIndex: 3 },
+  { id: 'ff_wbal', floor: 'ff', label: 'First · West Balcony', shortLabel: 'West Balcony', waypointIndex: 4 },
+  { id: 'ff_store', floor: 'ff', label: 'First · Store Room', shortLabel: 'Store Room', waypointIndex: 5 },
+  { id: 'ff_bed', floor: 'ff', label: 'First · 1BHK Bedroom', shortLabel: '1BHK Bed', waypointIndex: 6 },
+  { id: 'ff_kit', floor: 'ff', label: 'First · 1BHK Kitchen', shortLabel: '1BHK Kitchen', waypointIndex: 7 },
+  { id: 'tf_lounge', floor: 'tf', label: 'Terrace · Open Lounge', shortLabel: 'Open Terrace', waypointIndex: 1 },
+  { id: 'tf_west', floor: 'tf', label: 'Terrace · West Sit-Out', shortLabel: 'West Sit-Out', waypointIndex: 3 },
+  { id: 'tf_studio', floor: 'tf', label: 'Terrace · Studio Room', shortLabel: 'Studio Room', waypointIndex: 4 },
+  { id: 'tf_bar', floor: 'tf', label: 'Terrace · Pergola Bar', shortLabel: 'Pergola Bar', waypointIndex: 5 },
+];
+
 export const ZONE_FOCUS_OPTIONS: { id: WalkthroughZoneFocus; label: string }[] = [
-  { id: 'all', label: 'All Spaces' },
-  { id: 'living_bed', label: 'Living & Beds' },
-  { id: 'wet_kitchen', label: 'Kitchen & Baths' },
-  { id: 'circ_stair', label: 'Stair, Entry & Balconies' },
-  { id: 'north_wing', label: 'North / Guest Wing' },
-  { id: 'south_wing', label: 'South / 1BHK Wing' },
+  { id: 'all', label: 'All Rooms' },
+  { id: 'living_bed', label: 'Living & Bedrooms' },
+  { id: 'wet_kitchen', label: 'Kitchen & Washrooms' },
+  { id: 'circ_stair', label: 'Stairs, Entry & Balconies' },
+  { id: 'north_wing', label: 'Front / Guest Side' },
+  { id: 'south_wing', label: 'Back / 1BHK Side' },
 ];
 
 export function specPositionToThree(p: [number, number, number]): [number, number, number] {
@@ -282,7 +309,6 @@ export function sampleWalkthroughPose(
   const i0 = Math.min(maxSeg - 1, Math.floor(scaled));
   const i1 = Math.min(maxSeg, i0 + 1);
   const localT = scaled - i0;
-  // Smoothstep easing between stations
   const s = localT * localT * (3 - 2 * localT);
 
   const w0 = wps[i0];
@@ -318,6 +344,46 @@ export function findRoomAtPoint(floorKey: FloorKey, specX: number, specY: number
       specY <= room.y_ft + room.h_ft
     ) {
       return room;
+    }
+  }
+  return null;
+}
+
+export function findWalkthroughStopForRoom(
+  roomId: string,
+): { floor: FloorKey; waypointIndex: number; progress01: number } | null {
+  for (const fk of ['gf', 'ff', 'tf'] as FloorKey[]) {
+    const wps = WALKTHROUGH_FLOORS[fk].waypoints;
+    const idx = wps.findIndex((w) => w.roomHintId === roomId);
+    if (idx !== -1) {
+      return {
+        floor: fk,
+        waypointIndex: idx,
+        progress01: wps.length > 1 ? idx / (wps.length - 1) : 0,
+      };
+    }
+  }
+  // Fallback: map center of room to nearest waypoint on its floor
+  for (const fl of GEOMETRY_REV_G.floors) {
+    const rm = fl.rooms.find((r) => r.id === roomId);
+    if (rm) {
+      const cx = rm.x_ft + rm.w_ft / 2;
+      const cy = rm.y_ft + rm.h_ft / 2;
+      const wps = WALKTHROUGH_FLOORS[fl.key].waypoints;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      wps.forEach((w, i) => {
+        const d = Math.hypot(w.specPosition[0] - cx, w.specPosition[1] - cy);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      });
+      return {
+        floor: fl.key,
+        waypointIndex: bestIdx,
+        progress01: wps.length > 1 ? bestIdx / (wps.length - 1) : 0,
+      };
     }
   }
   return null;

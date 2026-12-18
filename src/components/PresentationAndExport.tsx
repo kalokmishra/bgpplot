@@ -12,6 +12,7 @@ import {
 import { GEOMETRY_REV_G } from '../data/geometry_rev_g';
 import { VASTU_AUDIT_ITEMS, getVastuScoreSummary } from '../engine/vastuAudit';
 import { runValidationChecks } from '../engine/validator';
+import { CAR_OPTIONS, CarOption } from '../three/furniture';
 import {
   FloorPlanSvg,
   NorthElevationSvg,
@@ -22,6 +23,7 @@ import {
 import { DossierRenderBundle } from './ResidenceViewport';
 
 interface PresentationAndExportProps {
+  carOption?: CarOption;
   onCapture3DRenders: () => Promise<DossierRenderBundle | null>;
 }
 
@@ -39,9 +41,14 @@ function serializeSvg(svgEl: SVGSVGElement | null): string {
   return serializer.serializeToString(svgEl);
 }
 
-export function PresentationAndExport({ onCapture3DRenders }: PresentationAndExportProps) {
+export function PresentationAndExport({
+  carOption = 'brezza',
+  onCapture3DRenders,
+}: PresentationAndExportProps) {
   const [renders, setRenders] = useState<DossierRenderBundle | null>(null);
   const [capturing, setCapturing] = useState(false);
+  const selectedCarLabel =
+    CAR_OPTIONS.find((c) => c.id === carOption)?.label ?? 'Maruti Brezza (Compact SUV)';
 
   const gfSvgRef = useRef<SVGSVGElement | null>(null);
   const ffSvgRef = useRef<SVGSVGElement | null>(null);
@@ -117,65 +124,65 @@ export function PresentationAndExport({ onCapture3DRenders }: PresentationAndExp
 </head>
 <body>
   <header>
-    <h1>Bhagalpur 25′-0″ × 40′-0″ NW Corner Residence — Rev G Architecture Portfolio</h1>
-    <p>Seismic Zone IV · Bhagalpur, Bihar · Fixed North &amp; West Elevations · L × B Inside-Boundary Plans · 3D Isometric Cutaways · Vastu Audit</p>
+    <h1>Bhagalpur 25′-0″ × 40′-0″ Corner Residence — Complete Home Portfolio</h1>
+    <p>Bhagalpur, Bihar · 3D Views · Floor-by-Floor Cutouts · Room Plans (L × B) · Front &amp; Side Elevations · Vastu Check</p>
   </header>
   <main>
     <div class="tabs">
-      <button class="tab-btn active" onclick="showTab('persp', this)">3D Perspectives &amp; Cutaways</button>
-      <button class="tab-btn" onclick="showTab('plans', this)">2D Floor Plans (L × B)</button>
-      <button class="tab-btn" onclick="showTab('elevs', this)">Fixed Elevations &amp; Sections</button>
-      <button class="tab-btn" onclick="showTab('vastu', this)">Vastu Compliance (${vastuSummary.compliant}/${vastuSummary.total})</button>
-      <button class="tab-btn" onclick="showTab('val', this)">Validation (V1–V12)</button>
+      <button class="tab-btn active" onclick="showTab('persp', this)">3D Views &amp; Cutouts</button>
+      <button class="tab-btn" onclick="showTab('plans', this)">Floor Plans</button>
+      <button class="tab-btn" onclick="showTab('elevs', this)">Front &amp; Side Views</button>
+      <button class="tab-btn" onclick="showTab('vastu', this)">Vastu Check (${vastuSummary.compliant}/${vastuSummary.total})</button>
+      <button class="tab-btn" onclick="showTab('val', this)">Room Size Verification</button>
     </div>
 
     <section id="tab-persp" class="section-card active">
-      <h2>3D Exterior Perspectives &amp; Isometric Cutaways</h2>
+      <h2>3D Exterior Views &amp; Floor Cutouts</h2>
       <div class="grid-3" style="margin-bottom:20px;">
         ${
           renders?.nwExterior
-            ? `<figure><img src="${renders.nwExterior}" alt="NW Corner Perspective" /><figcaption><strong>View 1 — NW Corner Exterior</strong> · Dual North gates, West tenant &amp; owner entries, Terracotta Jaali tower.</figcaption></figure>`
+            ? `<figure><img src="${renders.nwExterior}" alt="Street Corner View" /><figcaption><strong>Street Corner View</strong> · Dual front gates, side entries, and clay screen tower.</figcaption></figure>`
             : ''
         }
         ${
           renders?.northFront
-            ? `<figure><img src="${renders.northFront}" alt="North Front Perspective" /><figcaption><strong>View 2 — North Front (Looking South)</strong> · East 2W/AC Nook on Left, NW Tower + OHT on Right.</figcaption></figure>`
+            ? `<figure><img src="${renders.northFront}" alt="Front Road View" /><figcaption><strong>Front Road View</strong> · Bike gate and louvers on Left, Stair Tower &amp; Water Tanks on Right.</figcaption></figure>`
             : ''
         }
         ${
           renders?.westLane
-            ? `<figure><img src="${renders.westLane}" alt="West Lane Perspective" /><figcaption><strong>View 3 — West 10 ft Lane (Looking East)</strong> · NW Tower on Left, 1BHK West Balcony &amp; South Studio on Right.</figcaption></figure>`
+            ? `<figure><img src="${renders.westLane}" alt="West Lane View" /><figcaption><strong>Side Lane View</strong> · Stair Tower on Left, Recessed Balcony &amp; Roof Studio on Right.</figcaption></figure>`
             : ''
         }
       </div>
       <div class="grid-3">
         ${
           renders?.isoGf
-            ? `<figure><img src="${renders.isoGf}" alt="Ground Floor 3D Isometric Cutaway" /><figcaption><strong>Ground Floor 3D Cutaway</strong> · Brezza + Bullet/Activa, 2-Flight Stair, NE Mandir, Living + 2BHK.</figcaption></figure>`
+            ? `<figure><img src="${renders.isoGf}" alt="Ground Floor 3D Cutout" /><figcaption><strong>Ground Floor 3D Cutout</strong> · ${escapeHtml(selectedCarLabel)} + Two-Wheeler Bay, Pooja Corner, Living + 2 Bedrooms.</figcaption></figure>`
             : ''
         }
         ${
           renders?.isoFf
-            ? `<figure><img src="${renders.isoFf}" alt="First Floor 3D Isometric Cutaway" /><figcaption><strong>First Floor 3D Cutaway</strong> · Guest Suite, 9″ Solid Separation Wall, Store Room, 1BHK West Balcony.</figcaption></figure>`
+            ? `<figure><img src="${renders.isoFf}" alt="First Floor 3D Cutout" /><figcaption><strong>First Floor 3D Cutout</strong> · Guest Suite, Solid Separation Wall, Store Room, 1BHK Rental Apartment.</figcaption></figure>`
             : ''
         }
         ${
           renders?.isoTf
-            ? `<figure><img src="${renders.isoTf}" alt="Terrace Floor 3D Isometric Cutaway" /><figcaption><strong>Terrace Floor 3D Cutaway</strong> · Open North Terrace, 3′×3′ Skylight, South Studio, SE Pergola Bar, NW OHT.</figcaption></figure>`
+            ? `<figure><img src="${renders.isoTf}" alt="Terrace Floor 3D Cutout" /><figcaption><strong>Terrace Floor 3D Cutout</strong> · Open North Terrace, 3′×3′ Skylight, South Studio, Covered Roof Bar &amp; Water Tanks.</figcaption></figure>`
             : ''
         }
       </div>
     </section>
 
     <section id="tab-plans" class="section-card">
-      <h2>To-Scale 2D Floor Plans (All Dimensions L × B Inside Boundary)</h2>
+      <h2>Floor Plans (Every Room Size Shown Inside Walls)</h2>
       <div class="svg-box">${gfSvg}</div>
       <div class="svg-box">${ffSvg}</div>
       <div class="svg-box">${tfSvg}</div>
     </section>
 
     <section id="tab-elevs" class="section-card">
-      <h2>Fixed North &amp; West Elevations + Architectural Sections</h2>
+      <h2>Front &amp; Side Exterior Views + Side Cross-Cuts</h2>
       <div class="svg-box">${elevNSvg}</div>
       <div class="svg-box">${elevWSvg}</div>
       <div class="grid-2">
@@ -249,10 +256,10 @@ export function PresentationAndExport({ onCapture3DRenders }: PresentationAndExp
       <div className="no-print bg-white border border-slate-200 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs text-slate-500">
-            Print-Ready PDF Dossier + Single-File Google Sites Embed Export
+            Print-Ready Home Booklet + Single-File Website Package
           </p>
           <h1 className="font-display text-2xl font-semibold text-slate-900 mt-1">
-            Architecture Dossier &amp; Google Sites Package (Rev G)
+            Printable PDF &amp; Google Sites Kit
           </h1>
         </div>
 
@@ -263,7 +270,7 @@ export function PresentationAndExport({ onCapture3DRenders }: PresentationAndExp
             className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-white border border-slate-300 text-slate-800 rounded-lg hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${capturing ? 'animate-spin' : ''}`} />
-            {capturing ? 'Capturing 3D Renders…' : 'Refresh 3D Renders'}
+            {capturing ? 'Capturing 3D Photos…' : 'Refresh 3D Photos'}
           </button>
 
           <button
@@ -279,7 +286,7 @@ export function PresentationAndExport({ onCapture3DRenders }: PresentationAndExp
             className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 whitespace-nowrap shrink-0"
           >
             <Globe className="w-3.5 h-3.5" />
-            Download Google Sites HTML
+            Download Website File (.html)
           </button>
         </div>
       </div>
@@ -287,12 +294,12 @@ export function PresentationAndExport({ onCapture3DRenders }: PresentationAndExp
       {/* Google Sites Usage Tip (Hidden during print) */}
       <div className="no-print bg-slate-100 border border-slate-200 rounded-xl px-5 py-3.5 text-xs text-slate-700 flex flex-wrap items-center justify-between gap-2">
         <span>
-          <strong>Google Sites Import:</strong> Open{' '}
-          <span className="font-mono-tabular">bhagalpur_rev_g_google_site.html</span> in any browser or paste its markup into Google Sites via{' '}
+          <strong>How to share on Google Sites:</strong> Open{' '}
+          <span className="font-mono-tabular">bhagalpur_rev_g_google_site.html</span> in your browser or paste its contents in Google Sites via{' '}
           <span className="font-medium text-slate-900">Insert → Embed → Embed Code</span>.
         </span>
         <span className="font-mono-tabular text-slate-500">
-          {renders ? '6/6 3D Views Embedded' : 'Capturing 3D Views…'}
+          {renders ? '6 / 6 3D Photos Ready' : 'Capturing 3D Photos…'}
         </span>
       </div>
 
@@ -344,33 +351,33 @@ export function PresentationAndExport({ onCapture3DRenders }: PresentationAndExp
         <div className="flex items-baseline justify-between border-b border-slate-200 pb-3">
           <div>
             <h2 className="font-display text-lg font-semibold text-slate-900">
-              2. 3D Isometric Cutaway Layouts (Ground, First &amp; Terrace Floors)
+              2. Floor-by-Floor 3D Cutouts (Ground, First &amp; Terrace)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              To-scale furniture, Brezza + Bullet + Activa parking, 9″ solid separation wall, SE Bar pergola, twin 1,000 L OHT
+              To-scale furniture, {selectedCarLabel} + two-wheeler parking, solid privacy wall, roof bar &amp; twin water tanks
             </p>
           </div>
-          <span className="font-mono-tabular text-xs text-slate-500">Sheet 02 / 07</span>
+          <span className="font-mono-tabular text-xs text-slate-500">Page 2 of 7</span>
         </div>
 
         {renders && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <figure className="border border-slate-200 rounded-lg overflow-hidden">
-              <img src={renders.isoGf} alt="Ground Floor Isometric Cutaway" className="w-full h-auto block" />
+              <img src={renders.isoGf} alt="Ground Floor 3D Cutout" className="w-full h-auto block" />
               <figcaption className="p-3 text-xs text-slate-600 border-t border-slate-100">
-                <strong className="text-slate-900">Ground Floor Cutaway (+2′-6″)</strong> — Parking bays, NE Mandir, Living + Dining, Kitchen &amp; 2 Bedrooms.
+                <strong className="text-slate-900">Ground Floor Cutout</strong> — Parking porch, Pooja space, Living + Dining, Kitchen &amp; 2 Bedrooms.
               </figcaption>
             </figure>
             <figure className="border border-slate-200 rounded-lg overflow-hidden">
-              <img src={renders.isoFf} alt="First Floor Isometric Cutaway" className="w-full h-auto block" />
+              <img src={renders.isoFf} alt="First Floor 3D Cutout" className="w-full h-auto block" />
               <figcaption className="p-3 text-xs text-slate-600 border-t border-slate-100">
-                <strong className="text-slate-900">First Floor Cutaway (+12′-6″)</strong> — Guest Suite + North Balcony, 9″ Solid Wall, Store Room, 1BHK West Balcony.
+                <strong className="text-slate-900">First Floor Cutout</strong> — Guest Suite + North Balcony, Solid Wall, Store Room, 1BHK West Balcony.
               </figcaption>
             </figure>
             <figure className="border border-slate-200 rounded-lg overflow-hidden">
-              <img src={renders.isoTf} alt="Terrace Floor Isometric Cutaway" className="w-full h-auto block" />
+              <img src={renders.isoTf} alt="Terrace Floor 3D Cutout" className="w-full h-auto block" />
               <figcaption className="p-3 text-xs text-slate-600 border-t border-slate-100">
-                <strong className="text-slate-900">Terrace Floor Cutaway (+22′-6″)</strong> — Open North Terrace, 3′×3′ Skylight Curb, South Studio &amp; SE Pergola Bar.
+                <strong className="text-slate-900">Terrace Floor Cutout</strong> — Open North Terrace, 3′×3′ Skylight, South Studio &amp; Covered Roof Bar.
               </figcaption>
             </figure>
           </div>
@@ -385,12 +392,13 @@ export function PresentationAndExport({ onCapture3DRenders }: PresentationAndExp
         >
           <div className="flex items-baseline justify-between border-b border-slate-200 pb-2">
             <div className="text-sm font-semibold text-slate-900">
-              {3 + idx}. {fl.label} Plan — All Dimensions in L × B Inside Outer 25′×40′ Boundary
+              {3 + idx}. {fl.label} Plan — Room Sizes (Length × Width) Inside 25′×40′ Plot
             </div>
-            <span className="font-mono-tabular text-xs text-slate-500">Sheet 0{3 + idx} / 07</span>
+            <span className="font-mono-tabular text-xs text-slate-500">Page {3 + idx} of 7</span>
           </div>
           <FloorPlanSvg
             floor={fl}
+            carOption={carOption}
             svgRef={fl.key === 'gf' ? gfSvgRef : fl.key === 'ff' ? ffSvgRef : tfSvgRef}
           />
         </section>
@@ -401,13 +409,13 @@ export function PresentationAndExport({ onCapture3DRenders }: PresentationAndExp
         <div className="flex items-baseline justify-between border-b border-slate-200 pb-3">
           <div>
             <h2 className="font-display text-lg font-semibold text-slate-900">
-              6. Fixed Architectural Elevations &amp; Sections (Aligned to Plan)
+              6. Front &amp; Side Exterior Views + Side Cross-Cuts
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Corrected orientation: North Elevation shows NW Tower on RIGHT; West Elevation shows NW Tower on LEFT
+              Corrected orientation: Front view shows the Stair Tower on the Right; Side view shows it on the Left
             </p>
           </div>
-          <span className="font-mono-tabular text-xs text-slate-500">Sheet 06 / 07</span>
+          <span className="font-mono-tabular text-xs text-slate-500">Page 6 of 7</span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -421,7 +429,7 @@ export function PresentationAndExport({ onCapture3DRenders }: PresentationAndExp
             <SectionAASvg svgRef={secAASvgRef} />
           </div>
           <div className="border border-slate-200 rounded-lg p-3">
-            <SectionBBSvg svgRef={secBBSvgRef} />
+            <SectionBBSvg svgRef={secBBSvgRef} carOption={carOption} />
           </div>
         </div>
       </section>

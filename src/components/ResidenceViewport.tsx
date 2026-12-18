@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import {
+  Car,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -30,19 +31,24 @@ import {
   SeasonId,
   computeDailySunPath,
   computeSolarState,
+  getCompassDirectionLabel,
+  getFriendlySunHeightLabel,
 } from '../engine/solarSimulation';
 import {
   DEFAULT_FILTERED_STATE,
   DEFAULT_UNFILTERED_STATE,
+  DIRECT_ROOM_JUMPS,
   FloorKey,
   WALKTHROUGH_FLOORS,
   WalkthroughFilterState,
   WalkthroughZoneFocus,
   ZONE_FOCUS_OPTIONS,
   findRoomAtPoint,
+  findWalkthroughStopForRoom,
   sampleWalkthroughPose,
 } from '../engine/walkthroughPaths';
 import { CutawayMode, buildResidenceScene, ResidenceSceneHandles } from '../three/buildResidence';
+import { CAR_OPTIONS, CarOption } from '../three/furniture';
 import { createResidenceMaterials } from '../three/materials';
 
 export interface DossierRenderBundle {
@@ -70,6 +76,8 @@ interface ResidenceViewportProps {
   solarSeason: SeasonId;
   onChangeSolarMinutes: (minutes: number) => void;
   onChangeSolarSeason: (season: SeasonId) => void;
+  carOption: CarOption;
+  onChangeCarOption: (car: CarOption) => void;
   onExportStatus?: (msg: string | null) => void;
 }
 
@@ -80,6 +88,75 @@ function lensMmToVerticalFov(lensMm: number): number {
 
 function specToThreeVec(v: [number, number, number]): THREE.Vector3 {
   return new THREE.Vector3(v[0], v[2], v[1]);
+}
+
+const FRIENDLY_VIEW_TITLES: Record<string, string> = {
+  view_1: 'Front-Side Street Corner View',
+  view_2: 'North Front Street View',
+  view_3: 'West Side Lane View',
+  view_4: 'Aerial Roof & Corner View',
+  view_5: 'Back Corner View',
+  view_6: 'Roof Terrace Seating View',
+  iso_gf: 'Ground Floor 3D Cutout',
+  iso_ff: 'First Floor 3D Cutout',
+  iso_tf: 'Terrace Floor 3D Cutout',
+};
+
+const FRIENDLY_VIEW_SHORT: Record<string, string> = {
+  view_1: '1 · NW Corner',
+  view_2: '2 · Front Road',
+  view_3: '3 · Side Lane',
+  view_4: '4 · Top View',
+  view_5: '5 · Back Side',
+  view_6: '6 · Terrace',
+  iso_gf: 'Ground Cutout',
+  iso_ff: 'First Cutout',
+  iso_tf: 'Terrace Cutout',
+};
+
+const FRIENDLY_ROOM_NAMES: Record<string, string> = {
+  g_stair: 'Staircase',
+  g_car: 'Car Parking Porch',
+  g_bike: 'Scooter & Bike Bay',
+  g_bath1: 'Attached Bathroom 1',
+  g_entry: 'Main Front Entrance',
+  g_mandir: 'Pooja / Mandir Corner',
+  g_liv: 'Living & Dining Hall',
+  g_ext: 'Living Room Area',
+  g_bed1: 'Bedroom 1 (Queen Bed)',
+  g_pass: 'Bedroom Hallway',
+  g_master: 'Master Bedroom (King Bed)',
+  g_bath2: 'Common Bathroom',
+  g_ots: 'Open Washing & Air Shaft',
+  g_kit: 'Kitchen',
+  f_stair: 'Staircase',
+  f_land: 'Upstairs Stair Landing',
+  f_nbal: 'North Front Balcony',
+  f_ac: 'AC & Utility Corner',
+  f_guest: 'Guest Bedroom (King Bed)',
+  f_gbath: 'Guest Bathroom',
+  f_tea: 'Tea Counter & Wardrobe',
+  f_tentry: '1BHK Apartment Entrance',
+  f_store: 'Owner Store Room',
+  f_wbal: 'West Side Balcony',
+  f_tliv: '1BHK Living & Dining',
+  f_throat: 'Kitchen Entrance',
+  f_bed: '1BHK Bedroom (King Bed)',
+  f_bath: '1BHK Bathroom',
+  f_ots: 'Open Washing & Air Shaft',
+  f_kit: '1BHK Kitchen',
+  t_mumty: 'Stair Room & Water Tanks',
+  t_entry: 'Terrace Doorway',
+  t_open: 'Open Roof Terrace',
+  t_west: 'West Terrace Sit-Out',
+  t_studio: 'Terrace Studio Room (Queen Bed)',
+  t_bath: 'Terrace Bathroom',
+  t_ots: 'Air Shaft Glass Cover',
+  t_bar: 'Outdoor Kitchen & Bar',
+};
+
+function friendlyRoomTitle(room: RoomSpec): string {
+  return FRIENDLY_ROOM_NAMES[room.id] ?? room.name;
 }
 
 const _targetCamPos = new THREE.Vector3();
@@ -94,6 +171,8 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       solarSeason,
       onChangeSolarMinutes,
       onChangeSolarSeason,
+      carOption,
+      onChangeCarOption,
       onExportStatus,
     },
     ref,
@@ -289,11 +368,10 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       const hemi = new THREE.HemisphereLight('#BAE6FD', '#C7BBAE', 0.65);
       scene.add(hemi);
 
-      // Subtle warm interior fill lamp used only during enclosed interior walkthroughs
       const interiorLamp = new THREE.PointLight('#FFF7ED', 0, 34, 1.2);
       scene.add(interiorLamp);
 
-      // 3D Solar Sun-Path Dome & Compass Overlay (center [12.5, 2.5, 20], radius 56 ft)
+      // 3D Sun-Path Sky Arc Overlay
       const sunOverlayGroup = new THREE.Group();
       sunOverlayGroup.name = 'SOLAR_SUN_PATH';
       sunOverlayGroup.visible = false;
@@ -311,7 +389,6 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       compassRing.position.copy(compassCenter);
       sunOverlayGroup.add(compassRing);
 
-      // Cardinal ticks (N=-Z in bright amber-red, E=+X, S=+Z, W=-X)
       const cardinalDirs: [number, number, string][] = [
         [0, -1, '#DC2626'],
         [1, 0, '#475569'],
@@ -395,6 +472,7 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       const maxAniso = isSoftwareGl ? 1 : Math.min(8, renderer.capabilities.getMaxAnisotropy());
       const mats = createResidenceMaterials(maxAniso);
       const handles = buildResidenceScene(mats);
+      handles.setCarOption(carOption);
       scene.add(handles.root);
 
       if (!isSoftwareGl) {
@@ -500,9 +578,11 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
               }
               needsAnotherFrame = true;
             } else if (wr.keys.size > 0) {
-              const fwd = (wr.keys.has('KeyW') || wr.keys.has('ArrowUp') ? 1 : 0) -
+              const fwd =
+                (wr.keys.has('KeyW') || wr.keys.has('ArrowUp') ? 1 : 0) -
                 (wr.keys.has('KeyS') || wr.keys.has('ArrowDown') ? 1 : 0);
-              const strafe = (wr.keys.has('KeyD') || wr.keys.has('ArrowRight') ? 1 : 0) -
+              const strafe =
+                (wr.keys.has('KeyD') || wr.keys.has('ArrowRight') ? 1 : 0) -
                 (wr.keys.has('KeyA') || wr.keys.has('ArrowLeft') ? 1 : 0);
               if (fwd !== 0 || strafe !== 0) {
                 const walkSpeed = 9.0 * Math.max(dt, isSoftwareGl ? 0.04 : 0.016);
@@ -526,7 +606,6 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
             camera.position.copy(wr.pos);
             camera.rotation.set(wr.pitch, wr.yaw, 0, 'YXZ');
 
-            // Subtle bounce illumination when enclosed (no ceiling cutaway)
             const enclosed = !walkFiltersRef.current.enabled || !walkFiltersRef.current.openCeiling;
             if (enclosed) {
               interiorLamp.intensity = 1.45;
@@ -734,7 +813,14 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       };
     }, []);
 
-    // Helper to enter/sync walkthrough vs exit cleanly back to orbit
+    // Sync car option dynamically (Brezza / Thar / Swift / None)
+    useEffect(() => {
+      const st = threeRef.current;
+      if (!st) return;
+      st.handles.setCarOption(carOption);
+      st.requestRender();
+    }, [carOption]);
+
     const applyWalkthroughCameraToPose = (floor: FloorKey, progress01: number) => {
       const pose = sampleWalkthroughPose(floor, progress01);
       walkRef.current.floor = floor;
@@ -757,6 +843,8 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       const st = threeRef.current;
       if (!st) return;
       setDockTab('walk');
+      setWalkFloor(floor);
+      setWalkProgress(startProgress);
       setSelectedRoom(null);
       setExploded(0);
       st.targetExploded = 0;
@@ -784,6 +872,15 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
         st.scene.fog = new THREE.FogExp2(solar.fogColorHex, 0.0022);
       }
       st.requestRender();
+    };
+
+    const jumpDirectToRoom = (floor: FloorKey, waypointIndex: number) => {
+      const wps = WALKTHROUGH_FLOORS[floor].waypoints;
+      const clampedIdx = Math.max(0, Math.min(wps.length - 1, waypointIndex));
+      const progress01 = wps.length > 1 ? clampedIdx / (wps.length - 1) : 0;
+      walkRef.current.autoTour = false;
+      setWalkPlaying(false);
+      enterWalkthrough(floor, progress01);
     };
 
     const exitWalkthrough = () => {
@@ -885,7 +982,6 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       st.requestRender();
     }, [activeViewId]);
 
-    // Sync Solar Season arc geometry
     useEffect(() => {
       const st = threeRef.current;
       if (!st) return;
@@ -893,7 +989,6 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       st.requestRender();
     }, [solarSeason]);
 
-    // Sync real-time Solar Position, Natural Daylight colors & 3D Sun Orb
     useEffect(() => {
       const st = threeRef.current;
       if (!st) return;
@@ -1024,7 +1119,6 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
 
         const dataUrl = renderer.domElement.toDataURL('image/png');
 
-        // Restore live state cleanly
         st.interiorLamp.intensity = prevLampIntensity;
         st.sunOverlayGroup.visible = prevOverlayVis;
         if (wasWalk) {
@@ -1042,7 +1136,7 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       };
 
       const captureViewPng = async (view: CameraViewPreset, width: number, height: number) => {
-        onExportStatus?.(`Rendering View ${view.index} (${view.name}) at ${width}×${height}…`);
+        onExportStatus?.(`Saving image: ${FRIENDLY_VIEW_TITLES[view.id] ?? view.name}…`);
         const dataUrl = renderPresetToDataUrl(
           view.specPosition,
           view.specTarget,
@@ -1065,7 +1159,7 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
         width: number,
         height: number,
       ) => {
-        onExportStatus?.(`Rendering ${view.name} at ${width}×${height}…`);
+        onExportStatus?.(`Saving cutout image: ${view.name}…`);
         const dataUrl = renderPresetToDataUrl(
           view.specPosition,
           view.specTarget,
@@ -1118,7 +1212,7 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
         exportGlbModel: async () => {
           const st = threeRef.current;
           if (!st) return;
-          onExportStatus?.('Exporting 3D GLB model with Section 10 hierarchy…');
+          onExportStatus?.('Saving 3D Model file…');
           const exporter = new GLTFExporter();
           const glbBuffer = await exporter.parseAsync(st.handles.root, { binary: true });
           const blob = new Blob([glbBuffer as ArrayBuffer], { type: 'model/gltf-binary' });
@@ -1138,34 +1232,37 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
     const activeIsoView = CUTAWAY_VIEWS.find((v) => v.id === activeViewId);
     const walkCfg = WALKTHROUGH_FLOORS[walkFloor];
 
+    const sunHeightFriendly = getFriendlySunHeightLabel(solarState.altitudeDeg);
+    const sunDirFriendly = getCompassDirectionLabel(solarState.azimuthDeg);
+
     const activeLabel =
       dockTab === 'walk'
-        ? `Walkthrough · ${walkCfg.label} · ${walkHud.room ? walkHud.room.name : walkHud.waypointLabel}`
+        ? `Walking Inside ${walkCfg.shortLabel} · ${walkHud.room ? friendlyRoomTitle(walkHud.room) : walkHud.waypointLabel}`
         : activeExtView
-          ? `View ${activeExtView.index} · ${activeExtView.name} · ${activeExtView.lensMm} mm`
+          ? FRIENDLY_VIEW_TITLES[activeExtView.id] ?? activeExtView.name
           : activeIsoView
-            ? `${activeIsoView.name} · Studio Isometric`
-            : '3D Model';
+            ? FRIENDLY_VIEW_TITLES[activeIsoView.id] ?? activeIsoView.name
+            : '3D Home View';
 
     const activeSubline =
       dockTab === 'walk'
         ? `${
             walkFilters.enabled
               ? [
-                  walkFilters.openCeiling && 'Open Top',
-                  walkFilters.ghostWalls && 'X-Ray Walls',
-                  !walkFilters.showFurniture && 'No Furniture',
-                  walkFilters.vastuZoneTint && 'Zone Tint',
+                  walkFilters.openCeiling && 'Roof Hidden',
+                  walkFilters.ghostWalls && 'See-Through Walls',
+                  !walkFilters.showFurniture && 'Empty Floor',
+                  walkFilters.vastuZoneTint && 'Colored Zones',
                   walkFilters.zoneFocus !== 'all' &&
                     ZONE_FOCUS_OPTIONS.find((z) => z.id === walkFilters.zoneFocus)?.label,
                 ]
                   .filter(Boolean)
-                  .join(' · ') || 'Filtered Mode'
-              : 'Without Filters (Realistic Enclosed)'
+                  .join(' · ') || 'Helpful Filters On'
+              : 'Realistic View (Walls & Ceiling On)'
           }${
-            walkHud.room ? ` · ${formatLxB(walkHud.room.w_ft, walkHud.room.h_ft)}` : ''
-          } · Drag to look · WASD / Arrows to walk`
-        : `${solarState.timeFormatted} IST · ${solarState.season.dateLabel} · Alt ${Math.max(0, solarState.altitudeDeg).toFixed(0)}° · Az ${solarState.azimuthDeg.toFixed(0)}° · Click room to inspect`;
+            walkHud.room ? ` · Size: ${formatLxB(walkHud.room.w_ft, walkHud.room.h_ft)}` : ''
+          } · Drag mouse to look around · Use W A S D or Arrow keys to walk`
+        : `${solarState.timeFormatted} (${solarState.season.dateLabel}) · Sun: ${sunHeightFriendly}, shining from ${sunDirFriendly} · Click any room for details`;
 
     const jumpToWaypoint = (idx: number) => {
       const wps = walkCfg.waypoints;
@@ -1185,6 +1282,8 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       if (next) threeRef.current?.requestRender();
     };
 
+    const floorDirectRooms = DIRECT_ROOM_JUMPS.filter((d) => d.floor === walkFloor);
+
     return (
       <div className="relative w-full h-full overflow-hidden bg-[#D8EAF8]">
         <div ref={mountRef} className="w-full h-full" />
@@ -1192,28 +1291,26 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
         {contextLost && (
           <div className="absolute inset-0 flex items-center justify-center bg-slate-900/80 text-white z-20">
             <div className="text-center space-y-2 p-6 rounded-xl bg-slate-900 border border-slate-700">
-              <p className="font-display text-lg font-semibold">WebGL Context Suspended</p>
-              <p className="text-sm text-slate-300">Restoring hardware rendering surface…</p>
+              <p className="font-display text-lg font-semibold">3D View Paused</p>
+              <p className="text-sm text-slate-300">Reloading display…</p>
             </div>
           </div>
         )}
 
-        {/* Top-Left Metadata & Selected Room Inspector */}
-        <div className="absolute top-4 left-4 z-10 pointer-events-none flex flex-col gap-2 max-w-lg">
+        {/* Top-Left Summary & Selected Room Card */}
+        <div className="absolute top-4 left-4 z-10 pointer-events-none flex flex-col gap-2 max-w-xl">
           <div className="pointer-events-auto bg-white/95 border border-slate-200 rounded-xl px-4 py-2.5 shadow-sm">
-            <div className="text-xs font-medium text-slate-800 font-mono-tabular">{activeLabel}</div>
-            <p className="text-xs text-slate-500 mt-0.5 font-mono-tabular">{activeSubline}</p>
+            <div className="text-xs font-semibold text-slate-900">{activeLabel}</div>
+            <p className="text-xs text-slate-600 mt-0.5">{activeSubline}</p>
           </div>
 
           {selectedRoom && (
-            <div className="pointer-events-auto bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div className="pointer-events-auto bg-white border border-slate-200 rounded-xl p-4 shadow-sm max-w-md">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <div className="text-xs text-slate-500 font-mono-tabular">
-                    {selectedRoom.room.id} · {selectedRoom.floorLabel}
-                  </div>
+                  <div className="text-xs text-slate-500">{selectedRoom.floorLabel}</div>
                   <h3 className="font-display text-base font-semibold text-slate-900 mt-0.5">
-                    {selectedRoom.room.name}
+                    {friendlyRoomTitle(selectedRoom.room)}
                   </h3>
                 </div>
                 <button
@@ -1223,34 +1320,42 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
                   Close
                 </button>
               </div>
-              <div className="grid grid-cols-3 gap-3 mt-3 pt-3 border-t border-slate-100 text-xs">
+              <div className="grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-slate-100 text-xs">
                 <div>
-                  <div className="text-slate-400">Size (L × B)</div>
+                  <div className="text-slate-400">Room Size</div>
                   <div className="font-mono-tabular font-medium text-slate-800 mt-0.5">
                     {formatLxB(selectedRoom.room.w_ft, selectedRoom.room.h_ft)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-400">Area</div>
+                  <div className="text-slate-400">Total Area</div>
                   <div className="font-mono-tabular font-medium text-slate-800 mt-0.5">
-                    {(selectedRoom.room.w_ft * selectedRoom.room.h_ft).toFixed(1)} sq ft
-                  </div>
-                </div>
-                <div>
-                  <div className="text-slate-400">Origin (x,y)</div>
-                  <div className="font-mono-tabular font-medium text-slate-800 mt-0.5">
-                    {selectedRoom.room.x_ft}′, {selectedRoom.room.y_ft}′
+                    {Math.round(selectedRoom.room.w_ft * selectedRoom.room.h_ft)} sq ft
                   </div>
                 </div>
               </div>
-              <div className="mt-2.5 text-xs text-slate-500">Source: {selectedRoom.room.source}</div>
+              <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                <span className="text-xs text-slate-500 truncate">{selectedRoom.room.source}</span>
+                <button
+                  onClick={() => {
+                    const stop = findWalkthroughStopForRoom(selectedRoom.room.id);
+                    if (stop) {
+                      jumpDirectToRoom(stop.floor, stop.waypointIndex);
+                    }
+                  }}
+                  className="px-3 py-1.5 text-xs font-medium bg-emerald-900 text-white rounded-lg hover:bg-emerald-800 whitespace-nowrap shrink-0 flex items-center gap-1.5"
+                >
+                  <Footprints className="w-3.5 h-3.5" />
+                  Walk Into Room
+                </button>
+              </div>
             </div>
           )}
         </div>
 
         {/* Collapsible Bottom Control Dock */}
         <div
-          className={`absolute left-1/2 -translate-x-1/2 z-10 transition-transform duration-200 ease-out w-[min(1060px,96vw)] ${
+          className={`absolute left-1/2 -translate-x-1/2 z-10 transition-transform duration-200 ease-out w-[min(1080px,96vw)] ${
             dockCollapsed ? 'bottom-0 translate-y-[calc(100%-36px)]' : 'bottom-4 translate-y-0'
           }`}
         >
@@ -1265,7 +1370,7 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
           </div>
 
           <div className="bg-white border border-slate-200 rounded-xl shadow-md px-4 py-3 flex flex-col gap-2.5">
-            {/* Row 1: Mode Switch + Active Mode Primary Selectors */}
+            {/* Row 1: Mode Switch + Primary Selectors */}
             <div className="flex items-center justify-between gap-2 overflow-x-auto pb-0.5">
               <div className="flex items-center gap-2 shrink-0">
                 <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg shrink-0">
@@ -1281,7 +1386,7 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
                     }`}
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    Views &amp; Levels
+                    3D Views
                   </button>
                   <button
                     onClick={() => {
@@ -1296,7 +1401,7 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
                     }`}
                   >
                     <Sun className="w-3.5 h-3.5" />
-                    Sun Path
+                    Sunlight
                   </button>
                   <button
                     onClick={() => enterWalkthrough(walkFloor, walkProgress)}
@@ -1307,7 +1412,7 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
                     }`}
                   >
                     <Footprints className="w-3.5 h-3.5" />
-                    Walkthrough
+                    Walk Inside
                   </button>
                 </div>
 
@@ -1324,7 +1429,7 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
                               : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
                           }`}
                         >
-                          {view.shortName}
+                          {FRIENDLY_VIEW_SHORT[view.id] ?? view.shortName}
                         </button>
                       ))}
                     </div>
@@ -1339,7 +1444,7 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
                               : 'text-amber-900 hover:bg-amber-100'
                           }`}
                         >
-                          {view.shortName}
+                          {FRIENDLY_VIEW_SHORT[view.id] ?? view.shortName}
                         </button>
                       ))}
                     </div>
@@ -1366,10 +1471,10 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
                     <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
                       {(
                         [
-                          ['view_2', 'North Face'],
-                          ['view_3', 'West Lane'],
-                          ['view_1', 'NW Corner'],
-                          ['view_4', 'Aerial Dome'],
+                          ['view_2', 'Front Wall'],
+                          ['view_3', 'Side Wall'],
+                          ['view_1', 'Street Corner'],
+                          ['view_4', 'Top View'],
                         ] as const
                       ).map(([vId, lbl]) => (
                         <button
@@ -1444,26 +1549,26 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
               </div>
             </div>
 
-            {/* Row 2: Context-Specific Controls */}
+            {/* Row 2: Floor Controls, Car Switcher, Direct Room Jumps & Filters */}
             {dockTab === 'scene' && (
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-                <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-xs font-medium text-slate-500 whitespace-nowrap shrink-0 flex items-center gap-1 mr-1">
                     <Layers className="w-3.5 h-3.5" />
-                    Levels
+                    Floors:
                   </span>
                   {(
                     [
                       ['gf', 'Ground'],
                       ['ff', 'First'],
                       ['tf', 'Terrace'],
-                      ['roof', 'Mumty & OHT'],
+                      ['roof', 'Water Tanks'],
                     ] as const
                   ).map(([key, label]) => (
                     <button
                       key={key}
                       onClick={() => setVisibleFloors((prev) => ({ ...prev, [key]: !prev[key] }))}
-                      className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                      className={`px-2 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                         visibleFloors[key]
                           ? 'bg-slate-100 border-slate-300 text-slate-900'
                           : 'bg-white border-slate-200 text-slate-400 hover:text-slate-700'
@@ -1472,12 +1577,50 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
                       {label}
                     </button>
                   ))}
+
+                  <div className="h-4 w-px bg-slate-200 mx-1" />
+
+                  <label className="flex items-center gap-1.5 text-xs text-slate-600 whitespace-nowrap">
+                    <Car className="w-3.5 h-3.5 text-slate-500" />
+                    <span>Car:</span>
+                    <select
+                      value={carOption}
+                      onChange={(e) => onChangeCarOption(e.target.value as CarOption)}
+                      aria-label="Select Parked Car"
+                      className="text-xs font-medium bg-slate-50 border border-slate-200 rounded-md px-2 py-1 text-slate-800"
+                    >
+                      {CAR_OPTIONS.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.shortLabel} ({c.dimensions})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <label className="flex items-center gap-2 text-xs text-slate-600 whitespace-nowrap shrink-0">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <select
+                    value=""
+                    onChange={(e) => {
+                      const chosen = DIRECT_ROOM_JUMPS.find((d) => d.id === e.target.value);
+                      if (chosen) jumpDirectToRoom(chosen.floor, chosen.waypointIndex);
+                    }}
+                    aria-label="Jump straight into a room"
+                    className="text-xs font-medium bg-emerald-50 border border-emerald-200 rounded-md px-2.5 py-1 text-emerald-900 cursor-pointer"
+                  >
+                    <option value="" disabled>
+                      Go Inside Room…
+                    </option>
+                    {DIRECT_ROOM_JUMPS.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <label className="flex items-center gap-1.5 text-xs text-slate-600 whitespace-nowrap shrink-0">
                     <Sparkles className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Explode</span>
+                    <span>Spread Floors</span>
                     <input
                       type="range"
                       min={0}
@@ -1485,30 +1628,30 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
                       step={0.02}
                       value={exploded}
                       onChange={(e) => setExploded(parseFloat(e.target.value))}
-                      className="w-24 accent-slate-900 cursor-pointer"
+                      className="w-20 accent-slate-900 cursor-pointer"
                     />
                   </label>
 
                   <button
                     onClick={() => setShowTodoCols((v) => !v)}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                    className={`px-2 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                       showTodoCols
                         ? 'bg-amber-50 border-amber-300 text-amber-900'
                         : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Column Grid (TODO)
+                    Support Pillars
                   </button>
 
                   <button
                     onClick={() => setShowContext((v) => !v)}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                    className={`px-2 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                       showContext
                         ? 'bg-slate-100 border-slate-300 text-slate-900'
                         : 'bg-white border-slate-200 text-slate-400 hover:text-slate-700'
                     }`}
                   >
-                    Neighbours
+                    Nearby Houses
                   </button>
                 </div>
               </div>
@@ -1522,7 +1665,7 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
                     className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md bg-slate-900 text-white hover:bg-slate-800 whitespace-nowrap shrink-0"
                   >
                     {isPlayingSun ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                    <span>{isPlayingSun ? 'Pause' : 'Animate Day'}</span>
+                    <span>{isPlayingSun ? 'Pause' : 'Play Full Day'}</span>
                   </button>
 
                   <label className="flex items-center gap-2 text-xs text-slate-700 whitespace-nowrap shrink-0">
@@ -1546,11 +1689,11 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
                   <div className="hidden sm:flex items-center gap-1">
                     {(
                       [
-                        [450, '7:30a'],
-                        [630, '10:30a'],
-                        [750, '12:30p'],
-                        [990, '4:30p'],
-                        [1050, '5:30p'],
+                        [450, '7:30 AM'],
+                        [630, '10:30 AM'],
+                        [750, '12:30 PM'],
+                        [990, '4:30 PM'],
+                        [1050, '5:30 PM'],
                       ] as const
                     ).map(([m, label]) => (
                       <button
@@ -1571,163 +1714,194 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 text-xs font-mono-tabular text-slate-600">
+                <div className="flex items-center gap-3 text-xs text-slate-600">
                   <span>
-                    North: <strong className="text-slate-900">{Math.round(solarState.northDirectFactor * 100)}%</strong>
+                    Front Sun: <strong className="font-mono-tabular text-slate-900">{Math.round(solarState.northDirectFactor * 100)}%</strong>
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    West: <strong className="text-slate-900">{Math.round(solarState.westDirectFactor * 100)}%</strong>
+                    Side Sun: <strong className="font-mono-tabular text-slate-900">{Math.round(solarState.westDirectFactor * 100)}%</strong>
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    24″ Shade: <strong className="text-slate-900">{solarState.westChajjaShadePct}%</strong>
+                    Window Shade: <strong className="font-mono-tabular text-slate-900">{solarState.westChajjaShadePct}%</strong>
                   </span>
                   <button
                     onClick={() => setShowSunPath((v) => !v)}
-                    className={`px-2.5 py-1 text-xs font-sans font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                       showSunPath
                         ? 'bg-amber-50 border-amber-300 text-amber-900'
                         : 'bg-white border-slate-200 text-slate-500 hover:text-slate-900'
                     }`}
                   >
-                    3D Sun Arc
+                    Sky Sun Arc
                   </button>
                 </div>
               </div>
             )}
 
             {dockTab === 'walk' && (
-              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={toggleWalkPlay}
-                    className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md bg-slate-900 text-white hover:bg-slate-800 whitespace-nowrap shrink-0"
-                  >
-                    {walkPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                    <span>{walkPlaying ? 'Pause' : 'Auto-Walk'}</span>
-                  </button>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => jumpToWaypoint(walkHud.waypointIndex - 1)}
-                      disabled={walkHud.waypointIndex <= 0}
-                      title="Previous room station"
-                      className="p-1 rounded border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                    </button>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      value={walkProgress}
-                      onChange={(e) => {
-                        const p = parseFloat(e.target.value);
-                        walkRef.current.autoTour = false;
-                        setWalkPlaying(false);
-                        setWalkProgress(p);
-                        applyWalkthroughCameraToPose(walkFloor, p);
-                        threeRef.current?.requestRender();
-                      }}
-                      className="w-28 sm:w-36 accent-emerald-800 cursor-pointer"
-                    />
-                    <button
-                      onClick={() => jumpToWaypoint(walkHud.waypointIndex + 1)}
-                      disabled={walkHud.waypointIndex >= walkCfg.waypoints.length - 1}
-                      title="Next room station"
-                      className="p-1 rounded border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
-                    >
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  <select
-                    value={walkHud.waypointIndex}
-                    onChange={(e) => jumpToWaypoint(parseInt(e.target.value, 10))}
-                    aria-label="Walkthrough Station"
-                    className="text-xs font-medium bg-slate-50 border border-slate-200 rounded-md px-2 py-1 text-slate-800 max-w-[165px]"
-                  >
-                    {walkCfg.waypoints.map((wp, idx) => (
-                      <option key={wp.id} value={idx}>
-                        {idx + 1}. {wp.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {walkFilters.enabled ? (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(
-                      [
-                        ['openCeiling', 'Open Top'],
-                        ['ghostWalls', 'X-Ray Walls'],
-                        ['showFurniture', 'Furniture'],
-                        ['vastuZoneTint', 'Zone Tint'],
-                      ] as const
-                    ).map(([key, label]) => (
+              <div className="space-y-2 pt-2 border-t border-slate-100">
+                {/* Direct Room Navigation Buttons for Current Floor */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="text-xs font-medium text-slate-500 mr-1 whitespace-nowrap">
+                      Go Straight To:
+                    </span>
+                    {floorDirectRooms.map((rm) => (
                       <button
-                        key={key}
-                        onClick={() =>
-                          setWalkFilters((prev) => ({ ...prev, [key]: !prev[key] }))
-                        }
-                        className={`px-2 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
-                          walkFilters[key]
-                            ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                            : 'bg-white border-slate-200 text-slate-500 hover:text-slate-800'
+                        key={rm.id}
+                        onClick={() => jumpDirectToRoom(rm.floor, rm.waypointIndex)}
+                        className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
+                          walkHud.waypointIndex === rm.waypointIndex
+                            ? 'bg-slate-900 border-slate-900 text-white'
+                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                         }`}
                       >
-                        {label}
+                        {rm.shortLabel}
                       </button>
                     ))}
+                  </div>
 
-                    <select
-                      value={walkFilters.zoneFocus}
-                      onChange={(e) =>
-                        setWalkFilters((prev) => ({
-                          ...prev,
-                          zoneFocus: e.target.value as WalkthroughZoneFocus,
-                        }))
-                      }
-                      aria-label="Zone Focus Filter"
-                      className="text-xs font-medium bg-slate-50 border border-slate-200 rounded-md px-2 py-1 text-slate-800"
+                  {walkFloor === 'gf' && (
+                    <label className="flex items-center gap-1.5 text-xs text-slate-600 whitespace-nowrap shrink-0">
+                      <Car className="w-3.5 h-3.5 text-slate-500" />
+                      <span>Car:</span>
+                      <select
+                        value={carOption}
+                        onChange={(e) => onChangeCarOption(e.target.value as CarOption)}
+                        aria-label="Select Parked Car"
+                        className="text-xs font-medium bg-slate-50 border border-slate-200 rounded-md px-2 py-1 text-slate-800"
+                      >
+                        {CAR_OPTIONS.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.shortLabel}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </div>
+
+                {/* Playback & Filter Controls */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1.5 border-t border-slate-100">
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={toggleWalkPlay}
+                      className="flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md bg-slate-900 text-white hover:bg-slate-800 whitespace-nowrap shrink-0"
                     >
-                      {ZONE_FOCUS_OPTIONS.map((opt) => (
-                        <option key={opt.id} value={opt.id}>
-                          Filter: {opt.label}
-                        </option>
+                      {walkPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                      <span>{walkPlaying ? 'Pause Walk' : 'Auto-Walk'}</span>
+                    </button>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => jumpToWaypoint(walkHud.waypointIndex - 1)}
+                        disabled={walkHud.waypointIndex <= 0}
+                        title="Previous room"
+                        className="p-1 rounded border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                      </button>
+                      <input
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.01}
+                        value={walkProgress}
+                        onChange={(e) => {
+                          const p = parseFloat(e.target.value);
+                          walkRef.current.autoTour = false;
+                          setWalkPlaying(false);
+                          setWalkProgress(p);
+                          applyWalkthroughCameraToPose(walkFloor, p);
+                          threeRef.current?.requestRender();
+                        }}
+                        className="w-24 sm:w-32 accent-emerald-800 cursor-pointer"
+                      />
+                      <button
+                        onClick={() => jumpToWaypoint(walkHud.waypointIndex + 1)}
+                        disabled={walkHud.waypointIndex >= walkCfg.waypoints.length - 1}
+                        title="Next room"
+                        className="p-1 rounded border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                      >
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {walkFilters.enabled ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          ['openCeiling', 'Remove Roof'],
+                          ['ghostWalls', 'See-Through Walls'],
+                          ['showFurniture', 'Furniture'],
+                          ['vastuZoneTint', 'Color Zones'],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <button
+                          key={key}
+                          onClick={() =>
+                            setWalkFilters((prev) => ({ ...prev, [key]: !prev[key] }))
+                          }
+                          className={`px-2 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                            walkFilters[key]
+                              ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                              : 'bg-white border-slate-200 text-slate-500 hover:text-slate-800'
+                          }`}
+                        >
+                          {label}
+                        </button>
                       ))}
-                    </select>
 
-                    <button
-                      onClick={() => {
-                        exitWalkthrough();
-                        setDockTab('scene');
-                      }}
-                      className="flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 whitespace-nowrap shrink-0"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      Exit
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2.5 text-xs text-slate-500">
-                    <span className="hidden md:inline">
-                      Unfiltered realistic enclosed view · Switch to <strong className="text-slate-700">With Filters</strong> for X-Ray walls &amp; zone isolation
-                    </span>
-                    <button
-                      onClick={() => {
-                        exitWalkthrough();
-                        setDockTab('scene');
-                      }}
-                      className="flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 whitespace-nowrap shrink-0"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      Exit
-                    </button>
-                  </div>
-                )}
+                      <select
+                        value={walkFilters.zoneFocus}
+                        onChange={(e) =>
+                          setWalkFilters((prev) => ({
+                            ...prev,
+                            zoneFocus: e.target.value as WalkthroughZoneFocus,
+                          }))
+                        }
+                        aria-label="Highlight Rooms"
+                        className="text-xs font-medium bg-slate-50 border border-slate-200 rounded-md px-2 py-1 text-slate-800"
+                      >
+                        {ZONE_FOCUS_OPTIONS.map((opt) => (
+                          <option key={opt.id} value={opt.id}>
+                            Show: {opt.label}
+                          </option>
+                        ))}
+                      </select>
+
+                      <button
+                        onClick={() => {
+                          exitWalkthrough();
+                          setDockTab('scene');
+                        }}
+                        className="flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 whitespace-nowrap shrink-0"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        Exit Walk
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2.5 text-xs text-slate-500">
+                      <span className="hidden md:inline">
+                        Realistic room view · Switch to <strong className="text-slate-700">With Filters</strong> for see-through walls &amp; color zones
+                      </span>
+                      <button
+                        onClick={() => {
+                          exitWalkthrough();
+                          setDockTab('scene');
+                        }}
+                        className="flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 whitespace-nowrap shrink-0"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        Exit Walk
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>

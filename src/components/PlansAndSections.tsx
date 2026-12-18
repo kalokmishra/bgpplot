@@ -1,12 +1,15 @@
 import { useRef, useState } from 'react';
-import { Download, Grid, Sun } from 'lucide-react';
+import { Car, Download, Grid, Sun } from 'lucide-react';
 import { FloorSpec, GEOMETRY_REV_G } from '../data/geometry_rev_g';
 import {
   SEASON_PRESETS,
   SeasonId,
   computeHourlyExposureCurve,
   computeSolarState,
+  getCompassDirectionLabel,
+  getFriendlySunHeightLabel,
 } from '../engine/solarSimulation';
+import { CAR_OPTIONS, CarOption } from '../three/furniture';
 import {
   FloorPlanSvg,
   NorthElevationSvg,
@@ -20,6 +23,8 @@ interface PlansAndSectionsProps {
   solarSeason: SeasonId;
   onChangeSolarMinutes: (m: number) => void;
   onChangeSolarSeason: (s: SeasonId) => void;
+  carOption: CarOption;
+  onChangeCarOption: (car: CarOption) => void;
 }
 
 function downloadSvgElement(svgEl: SVGSVGElement | null, filename: string) {
@@ -69,10 +74,12 @@ export function PlansAndSections({
   solarSeason,
   onChangeSolarMinutes,
   onChangeSolarSeason,
+  carOption,
+  onChangeCarOption,
 }: PlansAndSectionsProps) {
   const [activeSheet, setActiveSheet] = useState<
     'gf' | 'ff' | 'tf' | 'elev_n' | 'elev_w' | 'sec_aa' | 'sec_bb'
-  >('elev_n');
+  >('gf');
   const [showResidual, setShowResidual] = useState(true);
   const [showColumns, setShowColumns] = useState(false);
   const [showSectionLines, setShowSectionLines] = useState(true);
@@ -91,13 +98,13 @@ export function PlansAndSections({
         <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto">
           {(
             [
-              ['gf', 'Ground Plan'],
-              ['ff', 'First Plan'],
+              ['gf', 'Ground Floor Plan'],
+              ['ff', 'First Floor Plan'],
               ['tf', 'Terrace Plan'],
-              ['elev_n', 'North Elevation (Fixed)'],
-              ['elev_w', 'West Elevation (Fixed)'],
-              ['sec_aa', 'Section A–A'],
-              ['sec_bb', 'Section B–B'],
+              ['elev_n', 'Front (North) View'],
+              ['elev_w', 'Side (West) View'],
+              ['sec_aa', 'Side Cross-Cut A–A'],
+              ['sec_bb', 'Front Cross-Cut B–B'],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -125,7 +132,7 @@ export function PlansAndSections({
                     : 'bg-white border-slate-200 text-slate-500'
                 }`}
               >
-                Residual Zones
+                Corner Niches
               </button>
               <button
                 onClick={() => setShowColumns((v) => !v)}
@@ -136,7 +143,7 @@ export function PlansAndSections({
                 }`}
               >
                 <Grid className="w-3.5 h-3.5" />
-                TODO Columns
+                Support Pillars
               </button>
               <button
                 onClick={() => setShowSectionLines((v) => !v)}
@@ -146,7 +153,7 @@ export function PlansAndSections({
                     : 'bg-white border-slate-200 text-slate-500'
                 }`}
               >
-                Section Lines
+                Cut Lines
               </button>
             </>
           )}
@@ -161,30 +168,56 @@ export function PlansAndSections({
               }`}
             >
               <Sun className="w-3.5 h-3.5" />
-              Sun Angles &amp; Chajja Shade
+              Sun &amp; Shade Angles
             </button>
           )}
 
           <div className="h-5 w-px bg-slate-200 mx-1" />
 
           <button
-            onClick={() => downloadSvgElement(svgRef.current, `bhagalpur_rev_g_${activeSheet}`)}
+            onClick={() => downloadSvgElement(svgRef.current, `bhagalpur_home_${activeSheet}`)}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-slate-300 text-slate-800 rounded-lg hover:bg-slate-50 whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
-            SVG
+            Save Vector (SVG)
           </button>
           <button
-            onClick={() => downloadSvgAsPng(svgRef.current, `bhagalpur_rev_g_${activeSheet}`)}
+            onClick={() => downloadSvgAsPng(svgRef.current, `bhagalpur_home_${activeSheet}`)}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
-            PNG (3000×2400)
+            Save Image (PNG)
           </button>
         </div>
       </div>
 
-      {/* Synchronized Solar & Chajja Shading Strip when viewing North or West Elevation */}
+      {/* Parked Car Option Selector on Ground Floor Plan or Cross-Cut B-B */}
+      {(activeSheet === 'gf' || activeSheet === 'sec_bb') && (
+        <div className="bg-white border border-slate-200 rounded-xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-slate-700">
+            <Car className="w-4 h-4 text-slate-600" />
+            <span className="font-semibold text-slate-900">Car Shown in Parking Bay (11′-3″ × 14′-9″):</span>
+            <span className="text-slate-500 hidden sm:inline">Test how different cars fit inside the ground floor porch</span>
+          </div>
+          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+            {CAR_OPTIONS.map((car) => (
+              <button
+                key={car.id}
+                onClick={() => onChangeCarOption(car.id)}
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  carOption === car.id
+                    ? 'bg-slate-900 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {car.shortLabel}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Synchronized Solar & Window Overhang Shading Strip */}
       {isElevation && showSolarOverlay && (
         <div className="bg-white border border-slate-200 rounded-xl px-5 py-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -223,17 +256,17 @@ export function PlansAndSections({
               <div className="flex items-center gap-1">
                 {(
                   [
-                    [420, '7:00a'],
-                    [630, '10:30a'],
-                    [840, '2:00p'],
-                    [990, '4:30p'],
-                    [1050, '5:30p'],
+                    [420, '7:00 AM'],
+                    [630, '10:30 AM'],
+                    [840, '2:00 PM'],
+                    [990, '4:30 PM'],
+                    [1050, '5:30 PM'],
                   ] as const
                 ).map(([m, label]) => (
                   <button
                     key={m}
                     onClick={() => onChangeSolarMinutes(m)}
-                    className={`px-2 py-1 text-xs font-mono-tabular rounded border whitespace-nowrap ${
+                    className={`px-2 py-1 text-xs rounded border whitespace-nowrap ${
                       Math.abs(solarMinutes - m) < 12
                         ? 'bg-amber-50 border-amber-300 text-amber-900 font-semibold'
                         : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900'
@@ -245,25 +278,25 @@ export function PlansAndSections({
               </div>
             </div>
 
-            <div className="flex items-center gap-4 text-xs font-mono-tabular text-slate-600">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
               <span>
-                Alt <strong className="text-slate-900">{Math.max(0, solarState.altitudeDeg).toFixed(0)}°</strong>
+                Sun Height: <strong className="text-slate-900">{getFriendlySunHeightLabel(solarState.altitudeDeg)}</strong>
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                Az <strong className="text-slate-900">{solarState.azimuthDeg.toFixed(0)}°</strong>
+                Direction: <strong className="text-slate-900">{getCompassDirectionLabel(solarState.azimuthDeg)}</strong>
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                North Sun <strong className="text-slate-900">{Math.round(solarState.northDirectFactor * 100)}%</strong>
+                Front Wall Sun: <strong className="text-slate-900">{Math.round(solarState.northDirectFactor * 100)}%</strong>
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                West Sun <strong className="text-slate-900">{Math.round(solarState.westDirectFactor * 100)}%</strong>
+                Side Wall Sun: <strong className="text-slate-900">{Math.round(solarState.westDirectFactor * 100)}%</strong>
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                24″ Shade <strong className="text-slate-900">{solarState.westChajjaShadePct}%</strong>
+                Window Shade: <strong className="text-slate-900">{solarState.westChajjaShadePct}%</strong>
               </span>
             </div>
           </div>
@@ -278,7 +311,7 @@ export function PlansAndSections({
                   <button
                     key={pt.hour}
                     onClick={() => onChangeSolarMinutes(pt.hour * 60)}
-                    title={`${pt.timeLabel} · North ${pt.northExposurePct}% · West ${pt.westExposurePct}% · Chajja Shade ${pt.westChajjaShadePct}%`}
+                    title={`${pt.timeLabel} · Front ${pt.northExposurePct}% · Side ${pt.westExposurePct}% · Window Shade ${pt.westChajjaShadePct}%`}
                     className={`flex flex-col items-center gap-1 group ${
                       isSelected ? 'opacity-100' : 'opacity-75 hover:opacity-100'
                     }`}
@@ -296,7 +329,7 @@ export function PlansAndSections({
                         isSelected ? 'font-bold text-slate-900' : 'text-slate-400'
                       }`}
                     >
-                      {pt.hour}h
+                      {pt.hour <= 12 ? `${pt.hour}a` : `${pt.hour - 12}p`}
                     </span>
                   </button>
                 );
@@ -315,6 +348,7 @@ export function PlansAndSections({
             showResidual={showResidual}
             showColumns={showColumns}
             showSectionLines={showSectionLines}
+            carOption={carOption}
             svgRef={svgRef}
           />
         )}
@@ -325,7 +359,7 @@ export function PlansAndSections({
           <WestElevationSvg svgRef={svgRef} solar={showSolarOverlay ? solarState : undefined} />
         )}
         {activeSheet === 'sec_aa' && <SectionAASvg svgRef={svgRef} />}
-        {activeSheet === 'sec_bb' && <SectionBBSvg svgRef={svgRef} />}
+        {activeSheet === 'sec_bb' && <SectionBBSvg svgRef={svgRef} carOption={carOption} />}
       </div>
     </div>
   );

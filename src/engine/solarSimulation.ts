@@ -338,3 +338,27 @@ export function computeHourlyExposureCurve(seasonId: SeasonId): HourlyExposurePo
   }
   return points;
 }
+
+export function getCompassDirectionLabel(azimuthDeg: number): string {
+  const dirs = [
+    'North',
+    'North-East',
+    'East',
+    'South-East',
+    'South',
+    'South-West',
+    'West',
+    'North-West',
+  ];
+  const idx = Math.round((((azimuthDeg % 360) + 360) % 360) / 45) % 8;
+  return dirs[idx];
+}
+
+export function getFriendlySunHeightLabel(altitudeDeg: number): string {
+  if (altitudeDeg <= 0.5) return 'Below Horizon';
+  if (altitudeDeg < 18) return 'Low';
+  if (altitudeDeg < 48) return 'Medium';
+  if (altitudeDeg < 75) return 'High';
+  return 'Almost Overhead';
+}
+

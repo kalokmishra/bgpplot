@@ -56,10 +56,10 @@ export function VastuReportView() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs text-slate-500">
-            NW Corner Plot · North = −Y · East = +X · Concept Spec Section 12 Review
+            North-West Corner Plot · Main Road on North · 10 ft Side Lane on West
           </p>
           <h1 className="font-display text-2xl font-semibold text-slate-900 mt-1">
-            Vastu Shastra Compliance Report (Rev G)
+            Vastu Shastra Compliance Check
           </h1>
         </div>
 
@@ -74,48 +74,48 @@ export function VastuReportView() {
           className="flex items-center gap-2 px-4 py-2 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 whitespace-nowrap shrink-0"
         >
           <Download className="w-3.5 h-3.5" />
-          Download vastu_compliance_report.md
+          Download Vastu Summary
         </button>
       </div>
 
       {/* Score Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs text-slate-500">Total Zones Audited</div>
+          <div className="text-xs text-slate-500">Areas Checked</div>
           <div className="font-mono-tabular text-2xl font-semibold text-slate-900 mt-1">
             {summary.total}
           </div>
-          <div className="text-xs text-slate-500 mt-1">Site, GF, FF, Terrace &amp; Roof</div>
+          <div className="text-xs text-slate-500 mt-1">Plot, All 3 Floors &amp; Roof</div>
         </div>
         <div className="bg-white border border-slate-200 rounded-xl p-5">
           <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            Compliant Zones
+            Vastu Compliant
           </div>
           <div className="font-mono-tabular text-2xl font-semibold text-slate-900 mt-1">
             {summary.compliant}
           </div>
-          <div className="text-xs text-slate-500 mt-1">SW Masters, SE Kitchens, Entries, Terrace</div>
+          <div className="text-xs text-slate-500 mt-1">South-West Bedrooms, South-East Kitchens &amp; Entries</div>
         </div>
         <div className="bg-white border border-slate-200 rounded-xl p-5">
           <div className="flex items-center gap-1.5 text-xs text-amber-700 font-medium">
             <AlertTriangle className="w-3.5 h-3.5" />
-            Partial / Advisory
+            Needs Attention
           </div>
           <div className="font-mono-tabular text-2xl font-semibold text-slate-900 mt-1">
             {summary.advisory}
           </div>
-          <div className="text-xs text-slate-500 mt-1">Mandir facing, Guest room, Stacked OTS</div>
+          <div className="text-xs text-slate-500 mt-1">Pooja Direction, Guest Suite, Washing Shaft</div>
         </div>
         <div className="bg-white border border-slate-200 rounded-xl p-5">
           <div className="flex items-center gap-1.5 text-xs text-rose-700 font-medium">
             <ShieldAlert className="w-3.5 h-3.5" />
-            Non-Compliant Flags
+            Requires Remedy
           </div>
           <div className="font-mono-tabular text-2xl font-semibold text-slate-900 mt-1">
             {summary.nonCompliant}
           </div>
-          <div className="text-xs text-slate-500 mt-1">NW Stair/OHT (+36′-6″) &amp; East/NE Baths</div>
+          <div className="text-xs text-slate-500 mt-1">North-West Stair/Water Tank &amp; East Bathrooms</div>
         </div>
       </div>
 
@@ -123,38 +123,36 @@ export function VastuReportView() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
           <h2 className="font-display text-base font-semibold text-slate-900">
-            Executive Vastu Verdict
+            Overall Vastu Summary
           </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            The core residential living triad of Rev G—all three <span className="font-medium text-slate-900">South-West Master Suites</span>{' '}
-            (<span className="font-mono-tabular text-xs">g_master</span>, <span className="font-mono-tabular text-xs">f_bed</span>,{' '}
-            <span className="font-mono-tabular text-xs">t_studio</span>), all three{' '}
-            <span className="font-medium text-slate-900">South-East Kitchens &amp; Pergola Bar</span>{' '}
-            (<span className="font-mono-tabular text-xs">g_kit</span>, <span className="font-mono-tabular text-xs">f_kit</span>,{' '}
-            <span className="font-mono-tabular text-xs">t_bar</span>), dual North &amp; West entries, and the Open North Terrace with central skylight—align strongly with Vastu Shastra principles.
+            The core living spaces of your home—all three{' '}
+            <span className="font-medium text-slate-900">South-West Master Bedrooms</span>{' '}
+            (Ground Floor, First Floor, and Terrace Studio), all three{' '}
+            <span className="font-medium text-slate-900">South-East Kitchens &amp; Roof Bar</span>,
+            main North &amp; West entrances, and the open North Terrace—align strongly with Vastu Shastra principles.
           </p>
           <p className="text-sm text-slate-600 leading-relaxed">
-            The three structural deviations arise from stacking vertical circulation and plumbing efficiently inside a compact 25′×40′ NW corner footprint, and are logged verbatim from Section 12 for owner sign-off.
+            The three exceptions come from keeping stairs and plumbing stacked neatly inside a compact 25′×40′ plot. Practical workarounds for each are listed right beside them.
           </p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
           <h2 className="font-display text-base font-semibold text-slate-900">
-            Priority Engineering &amp; Remediation Notes
+            Recommended Vastu Improvements
           </h2>
           <ul className="space-y-2.5 text-sm text-slate-600 leading-relaxed">
             <li>
-              <span className="font-medium text-slate-900">1. OHT Relocation Option (VS-11):</span>{' '}
-              Shift twin 1,000 L overhead tanks (<span className="font-mono-tabular text-xs">+36′-6″</span>) from the NW Mumty to the South-West corner of the <span className="font-mono-tabular text-xs">t_studio</span> slab (<span className="font-mono-tabular text-xs">+32′-6″</span>) if structural framing supports 2,000 kg.
+              <span className="font-medium text-slate-900">1. Roof Water Tanks Placement:</span>{' '}
+              Move the twin 1,000 L overhead tanks from the North-West stair roof to the South-West roof slab above the Terrace Studio if your structural engineer approves the extra weight.
             </li>
             <li>
-              <span className="font-medium text-slate-900">2. East/NE Bathroom Drainage (VS-09):</span>{' '}
-              Route soil and waste stacks from <span className="font-mono-tabular text-xs">g_bath1</span> and{' '}
-              <span className="font-mono-tabular text-xs">f_gbath</span> immediately South/West; keep septic/inspection chambers out of the NE corner.
+              <span className="font-medium text-slate-900">2. East &amp; North-East Bathroom Pipes:</span>{' '}
+              Route drain pipes from the Ground Floor Attached Bath and First Floor Guest Bath straight toward the South/West; keep septic tanks well outside the North-East corner.
             </li>
             <li>
-              <span className="font-medium text-slate-900">3. Mandir Prayer Orientation (VS-06):</span>{' '}
-              Mount deities along the West niche edge of <span className="font-mono-tabular text-xs">g_mandir</span> so worship faces East or North.
+              <span className="font-medium text-slate-900">3. Pooja / Mandir Facing:</span>{' '}
+              Place idols along the West wall inside the Pooja alcove so you face East or North while praying.
             </li>
           </ul>
         </div>
@@ -252,7 +250,7 @@ export function ValidationAndSpecView() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Validation Matrix (V1–V12)
+            Room Sizes &amp; Quality Checks
           </button>
           <button
             onClick={() => setSubTab('report')}
@@ -262,7 +260,7 @@ export function ValidationAndSpecView() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Model Report (model_report.md)
+            Architect Design Notes
           </button>
         </div>
       </div>
@@ -280,15 +278,15 @@ export function ValidationView() {
     <div className="max-w-6xl mx-auto px-6 py-6 space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs text-slate-500">Section 11 · Automated Geometry &amp; Deliverable Audit</p>
+          <p className="text-xs text-slate-500">Automated Area, Wall &amp; Layout Verification</p>
           <h1 className="font-display text-2xl font-semibold text-slate-900 mt-1">
-            Rev G Model Validation (V1–V12)
+            Home Dimensions &amp; Quality Checklist
           </h1>
         </div>
         <div className="flex items-center gap-6 text-sm text-slate-600 font-mono-tabular">
           <span>{passCount} Passed</span>
           <span aria-hidden="true">·</span>
-          <span>{warnCount} Flagged</span>
+          <span>{warnCount} Reminders</span>
           <span aria-hidden="true">·</span>
           <span>{results.length} Total Checks</span>
         </div>
@@ -379,7 +377,7 @@ export function ValidationView() {
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
           <h2 className="font-display text-base font-semibold text-slate-900">
-            JSON Source-of-Truth Room Coordinates (L × B Format)
+            Complete Room-by-Room Size List (Length × Width)
           </h2>
           <button
             onClick={() =>
@@ -392,7 +390,7 @@ export function ValidationView() {
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-lg text-slate-800 hover:bg-slate-50"
           >
             <Download className="w-3.5 h-3.5" />
-            Download geometry_rev_g.json
+            Download Room Data (.json)
           </button>
         </div>
         <div className="overflow-x-auto max-h-[420px]">
@@ -400,24 +398,18 @@ export function ValidationView() {
             <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-600">
               <tr>
                 <th className="py-2.5 px-4">Floor</th>
-                <th className="py-2.5 px-4">ID</th>
                 <th className="py-2.5 px-4">Room Name</th>
-                <th className="py-2.5 px-4">Origin (x, y)</th>
                 <th className="py-2.5 px-4">Size (L × B)</th>
                 <th className="py-2.5 px-4">Area</th>
-                <th className="py-2.5 px-4">Wall Ht</th>
+                <th className="py-2.5 px-4">Ceiling Height</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {GEOMETRY_REV_G.floors.flatMap((fl) =>
                 fl.rooms.map((rm) => (
                   <tr key={rm.id} className={rm.kind === 'residual' ? 'bg-slate-50/50 text-slate-500' : ''}>
-                    <td className="py-2 px-4">{fl.key.toUpperCase()}</td>
-                    <td className="py-2 px-4 font-mono-tabular font-medium text-slate-900">{rm.id}</td>
-                    <td className="py-2 px-4">{rm.name}</td>
-                    <td className="py-2 px-4 font-mono-tabular">
-                      {rm.x_ft}′, {rm.y_ft}′
-                    </td>
+                    <td className="py-2 px-4 font-medium text-slate-700">{fl.label}</td>
+                    <td className="py-2 px-4 font-medium text-slate-900">{rm.name}</td>
                     <td className="py-2 px-4 font-mono-tabular">
                       {formatLxB(rm.w_ft, rm.h_ft)}
                     </td>
@@ -441,9 +433,9 @@ export function ReportView() {
     <div className="max-w-5xl mx-auto px-6 py-6 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs text-slate-500">Section 12 &amp; Hand-Off Documentation</p>
+          <p className="text-xs text-slate-500">Summary of Design Choices &amp; Important Reminders</p>
           <h1 className="font-display text-2xl font-semibold text-slate-900 mt-1">
-            Model Report (model_report.md)
+            Architect Design Notes
           </h1>
         </div>
         <button
@@ -451,7 +443,7 @@ export function ReportView() {
           className="flex items-center gap-2 px-4 py-2 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 whitespace-nowrap shrink-0"
         >
           <Download className="w-3.5 h-3.5" />
-          Download model_report.md
+          Download Design Notes
         </button>
       </div>
 
@@ -459,40 +451,40 @@ export function ReportView() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
           <h2 className="font-display text-base font-semibold text-slate-900">
-            Spec vs JSON Conflicts Resolved
+            Exact Floor Area Alignment
           </h2>
           <ul className="space-y-2.5 text-sm text-slate-600 leading-relaxed">
             <li>
-              <span className="font-medium text-slate-900">First Floor Sum (994.0 + 6.0 sq ft):</span>{' '}
-              The 6.0 sq ft unallocated band along y = 15.0–15.5 ft houses the 9″ solid separation wall, reconciling to 1,000.0 sq ft.
+              <span className="font-medium text-slate-900">First Floor Wall Separation (1,000 sq ft total):</span>{' '}
+              The 9″ solid separation wall between the Guest Suite and rental 1BHK apartment accounts for the extra 6.0 sq ft, keeping total area exact at 1,000 sq ft.
             </li>
             <li>
-              <span className="font-medium text-slate-900">Table vs JSON Rounding:</span>{' '}
-              g_ext (1.875′ × 6.625′), f_tliv (15.0′ × 9.125′), and f_store (6.75′ × 7.625′) follow exact JSON values.
+              <span className="font-medium text-slate-900">Exact Room Measurements:</span>{' '}
+              The exterior foyer, rental living hall (15′ × 9′-1½″), and owner store room (6′-9″ × 7′-7½″) match exact plot measurements.
             </li>
             <li>
-              <span className="font-medium text-slate-900">View 6 Camera Z:</span>{' '}
-              Interpreted as +6′-0″ above Terrace FFL (+22′-6″ → +28′-6″) so the terrace interior &amp; 3′×3′ skylight curb are framed cleanly.
+              <span className="font-medium text-slate-900">Terrace Eye-Level Camera:</span>{' '}
+              The terrace camera sits 6 ft above the terrace floor (+28′-6″ high) so the seating lounge and skylight frame naturally.
             </li>
           </ul>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
           <h2 className="font-display text-base font-semibold text-slate-900">
-            Elevation Fixes &amp; Review Flags
+            Corrected Views &amp; Practical Reminders
           </h2>
           <ul className="space-y-2.5 text-sm text-slate-600 leading-relaxed">
             <li>
-              <span className="font-medium text-slate-900">Fixed North &amp; West Elevations:</span>{' '}
-              North elevation places the NW Stair Tower on the RIGHT (facing South); West elevation places the NW Stair Tower on the LEFT (facing East).
+              <span className="font-medium text-slate-900">Front &amp; Side Views Fixed:</span>{' '}
+              Standing on the North road looking at the house, the Staircase Tower sits on the right; standing on the West side lane, it sits on the left.
             </li>
             <li>
-              <span className="font-medium text-slate-900">Vastu Deviations:</span>{' '}
-              Dog-leg stair and twin 1,000 L OHT sit in the NW quadrant; g_bath1 and f_gbath sit on the east edge near NE.
+              <span className="font-medium text-slate-900">Vastu Notes:</span>{' '}
+              The staircase and roof water tanks sit in the North-West corner, and two bathrooms sit along the East edge—see Vastu Check for simple fixes.
             </li>
             <li>
-              <span className="font-medium text-slate-900">Elder Accessibility &amp; Structure:</span>{' '}
-              Bath doors built at 2′-6″ (2′-9″ recommended); 2′-6″ plinth lacks 1:12 ramp; structural columns marked <span className="font-mono-tabular text-xs">TODO_STRUCTURE</span>.
+              <span className="font-medium text-slate-900">Elder-Friendly Access &amp; Pillars:</span>{' '}
+              Bathroom doors are 2′-6″ wide (widening to 2′-9″ helps wheelchair access), steps lead up to the 2′-6″ raised plinth, and support pillar sizes need structural engineer sign-off before building.
             </li>
           </ul>
         </div>
@@ -501,7 +493,7 @@ export function ReportView() {
       {/* Full Markdown Output */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-5 py-3 border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
-          Generated Deliverable · model_report.md
+          Complete Architect Notes (Plain Text)
         </div>
         <pre className="p-6 text-xs font-mono-tabular text-slate-800 whitespace-pre-wrap leading-relaxed overflow-x-auto">
           {markdown}

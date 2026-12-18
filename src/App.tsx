@@ -17,14 +17,28 @@ import { PlansAndSections } from './components/PlansAndSections';
 import { PresentationAndExport } from './components/PresentationAndExport';
 import { ResidenceViewport, ViewportExportHandle } from './components/ResidenceViewport';
 import { ValidationAndSpecView, VastuReportView } from './components/ValidationAndReport';
+import { CarOption } from './three/furniture';
 
 type WorkspaceTab = '3d' | 'plans' | 'vastu' | 'validation' | 'dossier';
+
+const FRIENDLY_EXPORT_VIEWS: Record<string, string> = {
+  view_1: 'Street Corner View (Wide Angle)',
+  view_2: 'Front Road View (Facing House)',
+  view_3: 'Side Lane View (Looking East)',
+  view_4: 'Aerial Roof & Plot Overview',
+  view_5: 'Back Corner Overview',
+  view_6: 'Roof Terrace Seating Area',
+  iso_gf: 'Ground Floor 3D Cutout',
+  iso_ff: 'First Floor 3D Cutout',
+  iso_tf: 'Terrace Floor 3D Cutout',
+};
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('3d');
   const [activeViewId, setActiveViewId] = useState<string>('view_1');
   const [solarMinutes, setSolarMinutes] = useState<number>(630);
   const [solarSeason, setSolarSeason] = useState<SeasonId>('summer');
+  const [carOption, setCarOption] = useState<CarOption>('brezza');
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
   const viewportRef = useRef<ViewportExportHandle | null>(null);
@@ -45,18 +59,18 @@ export default function App() {
       <header className="no-print h-14 px-6 bg-white border-b border-slate-200 flex items-center justify-between gap-8 shrink-0 z-30">
         {/* Zone 1: Single-line Wordmark */}
         <span className="font-display text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
-          Bhagalpur 25×40 · Rev G
+          Bhagalpur 25×40 Home
         </span>
 
         {/* Zone 2: 5 concise single-line nav links */}
         <nav className="flex items-center gap-6 text-sm font-medium overflow-x-auto">
           {(
             [
-              ['3d', '3D Model'],
-              ['plans', 'Plans & Elevations'],
-              ['vastu', 'Vastu Report'],
-              ['validation', 'Validation & Spec'],
-              ['dossier', 'PDF & Site Kit'],
+              ['3d', '3D Home'],
+              ['plans', 'Floor Plans & Views'],
+              ['vastu', 'Vastu Check'],
+              ['validation', 'Room Sizes & Notes'],
+              ['dossier', 'Print & Share'],
             ] as const
           ).map(([tabId, label]) => (
             <button
@@ -83,7 +97,7 @@ export default function App() {
             className="px-4 py-2 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" />
-            Export Package
+            Download / Export
           </button>
         </div>
       </header>
@@ -100,6 +114,8 @@ export default function App() {
             solarSeason={solarSeason}
             onChangeSolarMinutes={setSolarMinutes}
             onChangeSolarSeason={setSolarSeason}
+            carOption={carOption}
+            onChangeCarOption={setCarOption}
             onExportStatus={setExportStatus}
           />
         </div>
@@ -111,6 +127,8 @@ export default function App() {
               solarSeason={solarSeason}
               onChangeSolarMinutes={setSolarMinutes}
               onChangeSolarSeason={setSolarSeason}
+              carOption={carOption}
+              onChangeCarOption={setCarOption}
             />
           </div>
         )}
@@ -130,6 +148,7 @@ export default function App() {
         {activeTab === 'dossier' && (
           <div className="w-full h-full overflow-y-auto print-scroll-reset">
             <PresentationAndExport
+              carOption={carOption}
               onCapture3DRenders={() =>
                 viewportRef.current?.captureDossierRenders() ?? Promise.resolve(null)
               }
@@ -145,16 +164,16 @@ export default function App() {
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
               <div>
                 <h2 className="font-display text-lg font-semibold text-slate-900">
-                  Export Architectural Deliverables
+                  Download Home Designs &amp; Reports
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  sRGB PNG views &amp; 3D cutaways, hierarchical GLB, Vastu report, JSON, and PDF / Google Sites kit
+                  Save high-resolution photos, 3D floor cutouts, 3D model files, Vastu summary, or printable booklet
                 </p>
               </div>
               <button
                 onClick={() => setExportModalOpen(false)}
                 className="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg hover:bg-slate-100"
-                aria-label="Close export modal"
+                aria-label="Close download modal"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -169,22 +188,22 @@ export default function App() {
 
               {/* Exterior Perspective Renders */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-slate-900">
-                    Photorealistic Camera Renders (Views 1–6)
+                    Exterior &amp; Terrace 3D Photos (Views 1–6)
                   </h3>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => viewportRef.current?.exportAllViews(1920, 1080)}
                       className="px-3 py-1.5 text-xs font-medium bg-white border border-slate-300 text-slate-800 rounded-lg hover:bg-slate-50 whitespace-nowrap"
                     >
-                      Batch 5 Previews (1920×1080)
+                      Save All HD Photos
                     </button>
                     <button
                       onClick={() => viewportRef.current?.exportAllViews(4000, 3000)}
                       className="px-3 py-1.5 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 whitespace-nowrap"
                     >
-                      Batch 5 Finals (4000×3000)
+                      Save All Print Quality
                     </button>
                   </div>
                 </div>
@@ -197,11 +216,9 @@ export default function App() {
                     >
                       <div>
                         <div className="font-medium text-slate-900">
-                          View {view.index}: {view.name}
+                          View {view.index}: {FRIENDLY_EXPORT_VIEWS[view.id] ?? view.name}
                         </div>
-                        <div className="text-slate-500 mt-0.5">
-                          {view.lensMm} mm · {view.notes}
-                        </div>
+                        <div className="text-slate-500 mt-0.5">{view.notes}</div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <button
@@ -209,14 +226,14 @@ export default function App() {
                           className="px-2.5 py-1.5 font-medium border border-slate-200 rounded hover:bg-slate-50 text-slate-700 flex items-center gap-1"
                         >
                           <Camera className="w-3 h-3" />
-                          1080p
+                          HD Photo
                         </button>
                         <button
                           onClick={() => viewportRef.current?.exportViewPng(view, 4000, 3000)}
                           className="px-2.5 py-1.5 font-medium bg-slate-100 hover:bg-slate-200 rounded text-slate-900 flex items-center gap-1"
                         >
                           <Camera className="w-3 h-3" />
-                          4000×3000
+                          Print Size
                         </button>
                       </div>
                     </div>
@@ -227,7 +244,7 @@ export default function App() {
               {/* 3D Isometric Cutaways */}
               <div className="space-y-2.5">
                 <h3 className="text-sm font-semibold text-slate-900">
-                  3D Isometric Cutaway Renders (Ground, First &amp; Terrace)
+                  Floor-by-Floor 3D Cutout Photos
                 </h3>
                 <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
                   {CUTAWAY_VIEWS.map((view) => (
@@ -236,9 +253,15 @@ export default function App() {
                       className="px-4 py-2.5 flex items-center justify-between gap-4 text-xs"
                     >
                       <div>
-                        <div className="font-medium text-slate-900">{view.name}</div>
+                        <div className="font-medium text-slate-900">
+                          {FRIENDLY_EXPORT_VIEWS[view.id] ?? view.name}
+                        </div>
                         <div className="text-slate-500 mt-0.5">
-                          {view.lensMm} mm · Studio Isometric ({view.cutaway.toUpperCase()})
+                          {view.cutaway === 'gf'
+                            ? 'Parking bay, Pooja space, Living + Dining, Kitchen & 2 Bedrooms'
+                            : view.cutaway === 'ff'
+                              ? 'Guest Suite, Store Room, Solid Separation Wall & 1BHK Apartment'
+                              : 'Open North Terrace, Skylight, South Studio & Covered Roof Bar'}
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
@@ -247,14 +270,14 @@ export default function App() {
                           className="px-2.5 py-1.5 font-medium border border-slate-200 rounded hover:bg-slate-50 text-slate-700 flex items-center gap-1"
                         >
                           <Camera className="w-3 h-3" />
-                          1080p
+                          HD Photo
                         </button>
                         <button
                           onClick={() => viewportRef.current?.exportCutawayPng(view, 4000, 3000)}
                           className="px-2.5 py-1.5 font-medium bg-slate-100 hover:bg-slate-200 rounded text-slate-900 flex items-center gap-1"
                         >
                           <Camera className="w-3 h-3" />
-                          4000×3000
+                          Print Size
                         </button>
                       </div>
                     </div>
@@ -269,8 +292,8 @@ export default function App() {
                   className="p-3 border border-slate-200 rounded-xl text-left hover:border-slate-400 transition-colors"
                 >
                   <FileBox className="w-4 h-4 text-slate-700 mb-1.5" />
-                  <div className="text-xs font-semibold text-slate-900">3D (.glb)</div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">Section 10 tree</div>
+                  <div className="text-xs font-semibold text-slate-900">3D Model</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">Download .glb</div>
                 </button>
                 <button
                   onClick={() =>
@@ -279,8 +302,8 @@ export default function App() {
                   className="p-3 border border-slate-200 rounded-xl text-left hover:border-slate-400 transition-colors"
                 >
                   <FileCheck2 className="w-4 h-4 text-slate-700 mb-1.5" />
-                  <div className="text-xs font-semibold text-slate-900">Vastu (.md)</div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">11-zone audit</div>
+                  <div className="text-xs font-semibold text-slate-900">Vastu Notes</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">11-point check</div>
                 </button>
                 <button
                   onClick={() =>
@@ -289,8 +312,8 @@ export default function App() {
                   className="p-3 border border-slate-200 rounded-xl text-left hover:border-slate-400 transition-colors"
                 >
                   <FileText className="w-4 h-4 text-slate-700 mb-1.5" />
-                  <div className="text-xs font-semibold text-slate-900">Report (.md)</div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">Spec &amp; fixes</div>
+                  <div className="text-xs font-semibold text-slate-900">Design Notes</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">Full summary</div>
                 </button>
                 <button
                   onClick={() =>
@@ -299,8 +322,8 @@ export default function App() {
                   className="p-3 border border-slate-200 rounded-xl text-left hover:border-slate-400 transition-colors"
                 >
                   <FileCode2 className="w-4 h-4 text-slate-700 mb-1.5" />
-                  <div className="text-xs font-semibold text-slate-900">JSON</div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">Rev G coords</div>
+                  <div className="text-xs font-semibold text-slate-900">Room Data</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">Dimensions JSON</div>
                 </button>
                 <button
                   onClick={() => {
@@ -310,8 +333,8 @@ export default function App() {
                   className="p-3 border border-slate-900 bg-slate-900 text-white rounded-xl text-left hover:bg-slate-800 transition-colors"
                 >
                   <Globe className="w-4 h-4 text-white mb-1.5" />
-                  <div className="text-xs font-semibold">PDF &amp; Site</div>
-                  <div className="text-[11px] text-slate-300 mt-0.5">Open Dossier</div>
+                  <div className="text-xs font-semibold">Print &amp; Website</div>
+                  <div className="text-[11px] text-slate-300 mt-0.5">PDF &amp; Google Site</div>
                 </button>
               </div>
             </div>

@@ -5,6 +5,8 @@ export interface ResidenceMaterials {
   extWall: THREE.MeshStandardMaterial;
   intWall: THREE.MeshStandardMaterial;
   solidWall: THREE.MeshStandardMaterial;
+  skirtingRoom: THREE.MeshStandardMaterial;
+  washroomDado: THREE.MeshStandardMaterial;
   plinthStone: THREE.MeshStandardMaterial;
   terracotta: THREE.MeshStandardMaterial;
   wpcLouvers: THREE.MeshStandardMaterial;
@@ -21,6 +23,7 @@ export interface ResidenceMaterials {
   ohtTank: THREE.MeshStandardMaterial;
   floorLiving: THREE.MeshStandardMaterial;
   floorWet: THREE.MeshStandardMaterial;
+  floorKitchen: THREE.MeshStandardMaterial;
   floorTerrace: THREE.MeshStandardMaterial;
   floorCar: THREE.MeshStandardMaterial;
   woodDark: THREE.MeshStandardMaterial;
@@ -40,10 +43,12 @@ export interface ResidenceMaterials {
   groundEarth: THREE.MeshStandardMaterial;
   neighbourWall: THREE.MeshStandardMaterial;
   neighbourContext: THREE.MeshStandardMaterial;
-  carBody: THREE.MeshStandardMaterial;
+  carBody: THREE.MeshPhysicalMaterial;
+  tharBody: THREE.MeshPhysicalMaterial;
+  swiftBody: THREE.MeshPhysicalMaterial;
   carTrim: THREE.MeshStandardMaterial;
   carGlass: THREE.MeshPhysicalMaterial;
-  bikePaint: THREE.MeshStandardMaterial;
+  bikePaint: THREE.MeshPhysicalMaterial;
   chrome: THREE.MeshStandardMaterial;
   rubber: THREE.MeshStandardMaterial;
   dispose: () => void;
@@ -155,32 +160,136 @@ export function createResidenceMaterials(maxAnisotropy = 4): ResidenceMaterials 
   const stoneMap = trackTex(makeTexture(stoneCanvas, 1, 1, true, maxAnisotropy));
   const stoneBump = trackTex(makeTexture(stoneBumpC, 1, 1, false, maxAnisotropy));
 
-  // 3. Vitrified 600x600 Floor Tile (#F5F0E6, ~2 ft repeat)
-  const makeTileTexture = (baseHex: string, groutHex: string, gridCount: number) => {
-    const [c, ctx] = createCanvas(256, 256);
-    ctx.fillStyle = baseHex;
-    ctx.fillRect(0, 0, 256, 256);
-    const step = 256 / gridCount;
-    ctx.strokeStyle = groutHex;
-    ctx.lineWidth = 2;
-    for (let i = 0; i <= gridCount; i++) {
-      const pos = i * step;
-      ctx.beginPath();
-      ctx.moveTo(pos, 0);
-      ctx.lineTo(pos, 256);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0, pos);
-      ctx.lineTo(256, pos);
-      ctx.stroke();
+  // 3. Place-specific 4x4 Tile Grids (512x512 crisp 4x4 tiles with subtle variation + surface finish)
+  const make4x4TileTexture = (
+    palette: string[],
+    groutHex: string,
+    seed: number,
+    style: 'vitrified' | 'antiskid' | 'paver' | 'kitchen' | 'terrace' | 'dado',
+  ) => {
+    const size = 512;
+    const grid = 4;
+    const step = size / grid;
+    const [c, ctx] = createCanvas(size, size);
+    const rng = mulberry32(seed);
+
+    ctx.fillStyle = groutHex;
+    ctx.fillRect(0, 0, size, size);
+
+    const groutPx = style === 'paver' ? 5 : style === 'antiskid' ? 4 : 3;
+
+    for (let r = 0; r < grid; r++) {
+      for (let col = 0; col < grid; col++) {
+        const tx = col * step + groutPx / 2;
+        const ty = r * step + groutPx / 2;
+        const tw = step - groutPx;
+        const th = step - groutPx;
+
+        const baseColor = palette[(r * 3 + col) % palette.length];
+        ctx.fillStyle = baseColor;
+        ctx.fillRect(tx, ty, tw, th);
+
+        if (style === 'vitrified') {
+          // Subtle diagonal marble vein on light room tiles
+          ctx.strokeStyle = 'rgba(180, 168, 150, 0.16)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(tx + rng() * tw * 0.4, ty + rng() * th * 0.2);
+          ctx.bezierCurveTo(
+            tx + tw * 0.45,
+            ty + th * 0.35,
+            tx + tw * 0.65,
+            ty + th * 0.65,
+            tx + tw * (0.6 + rng() * 0.35),
+            ty + th * (0.7 + rng() * 0.25),
+          );
+          ctx.stroke();
+        } else if (style === 'antiskid') {
+          // Fine tactile anti-skid speckle pattern inside each washroom floor tile
+          for (let s = 0; s < 95; s++) {
+            const sx = tx + 3 + rng() * (tw - 6);
+            const sy = ty + 3 + rng() * (th - 6);
+            ctx.fillStyle = rng() > 0.45 ? 'rgba(51, 65, 85, 0.28)' : 'rgba(255, 255, 255, 0.35)';
+            ctx.fillRect(sx, sy, 2.5, 2.5);
+          }
+        } else if (style === 'paver') {
+          // Matte grit & beveled rim for exterior brown/grey parking pavers
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(tx + 2, ty + 2, tw - 4, th - 4);
+          for (let s = 0; s < 85; s++) {
+            const sx = tx + 4 + rng() * (tw - 8);
+            const sy = ty + 4 + rng() * (th - 8);
+            ctx.fillStyle = rng() > 0.5 ? 'rgba(41, 37, 36, 0.22)' : 'rgba(231, 229, 228, 0.16)';
+            ctx.fillRect(sx, sy, 3, 3);
+          }
+        } else if (style === 'kitchen' || style === 'terrace') {
+          for (let s = 0; s < 45; s++) {
+            const sx = tx + 3 + rng() * (tw - 6);
+            const sy = ty + 3 + rng() * (th - 6);
+            ctx.fillStyle = 'rgba(120, 113, 108, 0.14)';
+            ctx.fillRect(sx, sy, 2, 2);
+          }
+        } else if (style === 'dado') {
+          // Soft horizontal gloss highlight on 7 ft washroom dado wall tiles
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+          ctx.fillRect(tx + 4, ty + 4, tw - 8, th * 0.35);
+        }
+      }
     }
+
     return trackTex(makeTexture(c, 1, 1, true, maxAnisotropy));
   };
 
-  const livingTileMap = makeTileTexture(MATERIAL_PALETTE.livingBedTile, '#E2DBD0', 2);
-  const wetTileMap = makeTileTexture(MATERIAL_PALETTE.bathKitchenTile, '#CBD5E1', 4);
-  const terraceTileMap = makeTileTexture(MATERIAL_PALETTE.terraceTile, '#D6D3D1', 2);
-  const coolRoofMap = makeTileTexture(MATERIAL_PALETTE.coolRoofTile, '#B8B4B0', 2);
+  // Room light-ivory/cream 4x4 glazed tiles
+  const livingTileMap = make4x4TileTexture(
+    ['#FAF7F0', '#F5EFE4', '#F8F4EB', '#F3ECE0'],
+    '#CFC6B8',
+    301,
+    'vitrified',
+  );
+  // Washroom matte anti-skid slate/stone 4x4 tiles
+  const wetTileMap = make4x4TileTexture(
+    ['#CBD5E1', '#BCC8D6', '#C3CEDB', '#B4C1D0'],
+    '#64748B',
+    302,
+    'antiskid',
+  );
+  // Kitchen warm beige-stone 4x4 matte tiles
+  const kitchenTileMap = make4x4TileTexture(
+    ['#EBE3D5', '#E2D8C8', '#E7DEC9', '#DDD2C0'],
+    '#A89F91',
+    303,
+    'kitchen',
+  );
+  // Parking exterior brownish-grey 4x4 heavy-duty paver tiles
+  const parkingTileMap = make4x4TileTexture(
+    ['#8C8177', '#7D746D', '#93887D', '#766E67'],
+    '#44403C',
+    304,
+    'paver',
+  );
+  // Terrace & balconies warm sandstone exterior 4x4 tiles
+  const terraceTileMap = make4x4TileTexture(
+    ['#E8DCCA', '#DFD0BC', '#E4D6C3', '#D9C9B4'],
+    '#A89984',
+    305,
+    'terrace',
+  );
+  // Cool roof 4x4 reflective tiles
+  const coolRoofMap = make4x4TileTexture(
+    ['#D8D5D0', '#D1CEC9', '#DCDBD6', '#CBC8C3'],
+    '#9E9A94',
+    306,
+    'terrace',
+  );
+  // Washroom 7 ft wall dado tiles (darker cool grey-slate than white wall)
+  const dadoWallMap = make4x4TileTexture(
+    ['#94A3B8', '#8B9BB0', '#99A8BC', '#8595AA'],
+    '#475569',
+    307,
+    'dado',
+  );
 
   // 4. Teak Wood Texture
   const [woodCanvas, wCtx] = createCanvas(256, 256);
@@ -239,6 +348,21 @@ export function createResidenceMaterials(maxAnisotropy = 4): ResidenceMaterials 
         color: '#F1ECE1',
         roughness: 0.88,
         metalness: 0.0,
+      }),
+    ),
+    skirtingRoom: trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#B5ACA0',
+        roughness: 0.62,
+        metalness: 0.04,
+      }),
+    ),
+    washroomDado: trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: dadoWallMap,
+        roughness: 0.44,
+        metalness: 0.05,
       }),
     ),
     plinthStone: trackMat(
@@ -365,14 +489,22 @@ export function createResidenceMaterials(maxAnisotropy = 4): ResidenceMaterials 
       new THREE.MeshStandardMaterial({
         color: 0xffffff,
         map: livingTileMap,
-        roughness: 0.48,
-        metalness: 0.02,
+        roughness: 0.42,
+        metalness: 0.03,
       }),
     ),
     floorWet: trackMat(
       new THREE.MeshStandardMaterial({
         color: 0xffffff,
         map: wetTileMap,
+        roughness: 0.78,
+        metalness: 0.01,
+      }),
+    ),
+    floorKitchen: trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: kitchenTileMap,
         roughness: 0.62,
         metalness: 0.02,
       }),
@@ -381,14 +513,15 @@ export function createResidenceMaterials(maxAnisotropy = 4): ResidenceMaterials 
       new THREE.MeshStandardMaterial({
         color: 0xffffff,
         map: terraceTileMap,
-        roughness: 0.72,
+        roughness: 0.74,
         metalness: 0.02,
       }),
     ),
     floorCar: trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#CBD5E1',
-        roughness: 0.8,
+        color: 0xffffff,
+        map: parkingTileMap,
+        roughness: 0.85,
         metalness: 0.02,
       }),
     ),
@@ -518,11 +651,29 @@ export function createResidenceMaterials(maxAnisotropy = 4): ResidenceMaterials 
     ),
     carBody: trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: '#F1F5F9',
+        color: '#E2E8F0',
         roughness: 0.22,
-        metalness: 0.45,
+        metalness: 0.48,
         clearcoat: 1.0,
         clearcoatRoughness: 0.08,
+      }),
+    ),
+    tharBody: trackMat(
+      new THREE.MeshPhysicalMaterial({
+        color: '#292524',
+        roughness: 0.34,
+        metalness: 0.35,
+        clearcoat: 0.65,
+        clearcoatRoughness: 0.14,
+      }),
+    ),
+    swiftBody: trackMat(
+      new THREE.MeshPhysicalMaterial({
+        color: '#DC2626',
+        roughness: 0.2,
+        metalness: 0.45,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.06,
       }),
     ),
     carTrim: trackMat(

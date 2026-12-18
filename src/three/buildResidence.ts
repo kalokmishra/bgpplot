@@ -6,6 +6,7 @@ import {
   roomMatchesZoneFocus,
 } from '../engine/walkthroughPaths';
 import {
+  CarOption,
   buildAcUnit,
   buildActivaScooter,
   buildBathFixtures,
@@ -19,6 +20,8 @@ import {
   buildPlanter,
   buildRoadsideTree,
   buildSofaGroup,
+  buildSwiftHatch,
+  buildTharSuv,
   buildTvConsole,
   buildWardrobe,
   buildWashingMachine,
@@ -41,7 +44,35 @@ export interface ResidenceSceneHandles {
   setExplodedFactor: (factor: number) => void;
   setCutawayMode: (mode: CutawayMode) => void;
   setWalkthroughFilters: (floor: FloorKey | null, filters: WalkthroughFilterState | null) => void;
+  setCarOption: (car: CarOption) => void;
   dispose: () => void;
+}
+
+/**
+ * Scales BoxGeometry UVs so a 4x4 tile canvas maps cleanly in real-world feet
+ */
+function applyWorldBoxTileUvs(
+  geo: THREE.BoxGeometry,
+  w_x: number,
+  h_z: number,
+  d_y: number,
+  blockFt: number,
+) {
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const norm = geo.attributes.normal as THREE.BufferAttribute;
+  const uv = geo.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const nx = Math.abs(norm.getX(i));
+    const ny = Math.abs(norm.getY(i));
+    if (ny > 0.5) {
+      uv.setXY(i, (pos.getX(i) + w_x / 2) / blockFt, (pos.getZ(i) + d_y / 2) / blockFt);
+    } else if (nx > 0.5) {
+      uv.setXY(i, (pos.getZ(i) + d_y / 2) / blockFt, (pos.getY(i) + h_z / 2) / blockFt);
+    } else {
+      uv.setXY(i, (pos.getX(i) + w_x / 2) / blockFt, (pos.getY(i) + h_z / 2) / blockFt);
+    }
+  }
+  uv.needsUpdate = true;
 }
 
 /**
@@ -414,25 +445,40 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
       roomsGroup.add(rGrp);
 
       let floorMat: THREE.Material = mats.floorLiving;
-      if (room.kind === 'wet') floorMat = mats.floorWet;
-      else if (room.kind === 'car') floorMat = mats.floorCar;
-      else if (room.kind === 'open' || room.kind === 'bal') floorMat = mats.floorTerrace;
-      else if (room.kind === 'residual') floorMat = mats.groundEarth;
+      let tileBlockFt = 8.0; // 4x4 grid of 2'x2' light cream room tiles
+      if (room.id.includes('kit') || room.id.includes('bar')) {
+        floorMat = mats.floorKitchen;
+        tileBlockFt = 4.0;
+      } else if (room.kind === 'wet') {
+        floorMat = mats.floorWet;
+        tileBlockFt = 4.0; // 4x4 grid of 1'x1' matte anti-skid washroom tiles
+      } else if (room.kind === 'car') {
+        floorMat = mats.floorCar;
+        tileBlockFt = 4.0; // 4x4 grid of 1'x1' brown/grey exterior parking pavers
+      } else if (room.kind === 'open' || room.kind === 'bal') {
+        floorMat = mats.floorTerrace;
+        tileBlockFt = 6.0;
+      } else if (room.kind === 'residual') {
+        floorMat = mats.groundEarth;
+      }
 
       if (room.kind !== 'vent' && room.kind !== 'residual') {
+        const fw = Math.max(0.1, room.w_ft - 0.1);
+        const fh = Math.max(0.1, room.h_ft - 0.1);
         const fMesh = addSpecBox(
           rGrp,
           room.x_ft + 0.05,
           room.y_ft + 0.05,
           zFloor + 0.01,
-          Math.max(0.1, room.w_ft - 0.1),
-          Math.max(0.1, room.h_ft - 0.1),
+          fw,
+          fh,
           0.04,
           floorMat,
           `${room.id}_finish`,
           false,
           true,
         );
+        applyWorldBoxTileUvs(fMesh.geometry as THREE.BoxGeometry, fw, 0.04, fh, tileBlockFt);
         fMesh.userData.roomSpec = room;
         fMesh.userData.floorLabel = floorData.label;
         fMesh.userData.defaultMat = floorMat;
@@ -456,6 +502,122 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
       proxy.userData.floorKey = floorKey;
       rGrp.add(proxy);
       roomProxies.push(proxy);
+    }
+  };
+
+  // Add 7" skirting (7/12 ft) along room walls and 7 ft tiled dado inside washrooms
+  type OpeningGap = [number, number];
+  const subtractGaps = (from: number, to: number, gaps: OpeningGap[]): OpeningGap[] => {
+    let segs: OpeningGap[] = [[from, to]];
+    for (const [gs, ge] of gaps) {
+      const next: OpeningGap[] = [];
+      for (const [a, b] of segs) {
+        if (ge <= a || gs >= b) {
+          next.push([a, b]);
+        } else {
+          if (gs > a + 0.08) next.push([a, gs]);
+          if (ge < b - 0.08) next.push([ge, b]);
+        }
+      }
+      segs = next;
+    }
+    return segs.filter(([a, b]) => b - a > 0.15);
+  };
+
+  const WASHROOM_IDS = new Set(['g_bath1', 'g_bath2', 'f_gbath', 'f_bath', 't_bath']);
+  const SKIP_SKIRT_IDS = new Set(['g_entry', 'g_ext', 'f_tentry', 'f_throat', 'f_land']);
+
+  const buildSkirtingAndDado = (
+    floorKey: FloorKey,
+    wallParent: THREE.Group,
+    zFloor: number,
+    doorCutouts: {
+      n?: Record<string, OpeningGap[]>;
+      s?: Record<string, OpeningGap[]>;
+      w?: Record<string, OpeningGap[]>;
+      e?: Record<string, OpeningGap[]>;
+    },
+  ) => {
+    const skirtGroup = new THREE.Group();
+    skirtGroup.name = 'Skirting_And_Dado';
+    wallParent.add(skirtGroup);
+    const floorData = GEOMETRY_REV_G.floors.find((f) => f.key === floorKey)!;
+    const tTrim = 0.045;
+    const zBase = zFloor + 0.05;
+
+    for (const r of floorData.rooms) {
+      if (
+        r.kind === 'residual' ||
+        r.kind === 'vent' ||
+        r.kind === 'open' ||
+        r.kind === 'bal' ||
+        r.kind === 'util' ||
+        r.kind === 'car' ||
+        SKIP_SKIRT_IDS.has(r.id)
+      ) {
+        continue;
+      }
+
+      const isWashroom = WASHROOM_IDS.has(r.id);
+      const hTrim = isWashroom ? 7.0 : 7 / 12; // 7 ft washroom wall dado vs 7" room skirting
+      const trimMat = isWashroom ? mats.washroomDado : mats.skirtingRoom;
+
+      const xW = r.x_ft <= 0.05 ? 0.75 : r.x_ft + 0.1875;
+      const xE = r.x_ft + r.w_ft >= 24.95 ? 24.25 : r.x_ft + r.w_ft - 0.1875;
+      const yN =
+        r.y_ft <= 0.05
+          ? 0.75
+          : floorKey === 'ff' && Math.abs(r.y_ft - 15.5) < 0.15
+            ? 15.625
+            : r.y_ft + 0.1875;
+      const yS =
+        r.y_ft + r.h_ft >= 39.95
+          ? 39.25
+          : floorKey === 'ff' && Math.abs(r.y_ft + r.h_ft - 15.25) < 0.15
+            ? 14.875
+            : r.y_ft + r.h_ft - 0.1875;
+
+      const emitStrip = (
+        x0: number,
+        y0: number,
+        w: number,
+        d: number,
+        edgeTag: string,
+      ) => {
+        const mesh = addSpecBox(
+          skirtGroup,
+          x0,
+          y0,
+          zBase,
+          w,
+          d,
+          hTrim,
+          trimMat,
+          `${r.id}_${isWashroom ? 'dado' : 'skirt'}_${edgeTag}`,
+          false,
+          true,
+        );
+        if (isWashroom) {
+          applyWorldBoxTileUvs(mesh.geometry as THREE.BoxGeometry, w, hTrim, d, 4.0);
+        }
+      };
+
+      // North edge
+      for (const [sa, sb] of subtractGaps(xW, xE, doorCutouts.n?.[r.id] ?? [])) {
+        emitStrip(sa, yN, sb - sa, tTrim, 'N');
+      }
+      // South edge
+      for (const [sa, sb] of subtractGaps(xW, xE, doorCutouts.s?.[r.id] ?? [])) {
+        emitStrip(sa, yS - tTrim, sb - sa, tTrim, 'S');
+      }
+      // West edge
+      for (const [sa, sb] of subtractGaps(yN, yS, doorCutouts.w?.[r.id] ?? [])) {
+        emitStrip(xW, sa, tTrim, sb - sa, 'W');
+      }
+      // East edge
+      for (const [sa, sb] of subtractGaps(yN, yS, doorCutouts.e?.[r.id] ?? [])) {
+        emitStrip(xE - tTrim, sa, tTrim, sb - sa, 'E');
+      }
     }
   };
 
@@ -543,12 +705,47 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   addWindowAssembly(gfOpenings, 'east_west_face', tExt / 2, 28.5, 32.5, zGF + 6.5, zGF + 9.0, mats, 'GF_W2_Master', true);
 
   buildFloorRoomsGroup('gf', gfGroup, zGF);
+  buildSkirtingAndDado('gf', gfWalls, zGF, {
+    n: {
+      g_liv: [[0, 14]], // Open into N. entry hall
+      g_mandir: [[10, 13.5]],
+      g_bed1: [[15, 18.5]],
+      g_bath1: [[20.5, 24]],
+      g_master: [[7.5, 11]],
+      g_bath2: [[11.5, 14.5]],
+      g_kit: [[15.5, 19]],
+      g_pass: [[13, 25]],
+    },
+    s: {
+      g_liv: [[11, 14]],
+      g_bed1: [[15, 18.5]],
+    },
+    w: {
+      g_stair: [[11.5, 15]],
+      g_liv: [[16.5, 20]],
+      g_kit: [[33.8, 37.2]],
+      g_pass: [[23, 26.5]],
+    },
+    e: {
+      g_stair: [[11.5, 15]],
+      g_liv: [[16.5, 26.5]],
+    },
+  });
   buildStairFlightSet(gfGroup, zGF, mats, 'GF_Stair_Flights');
 
-  // GF Furniture
-  const brezza = buildBrezzaCar(mats);
-  brezza.position.set(12.6, zGF + 0.05, 7.4);
-  gfFurn.add(brezza);
+  // GF Furniture + Selectable Cars (Brezza / Thar / Swift / Empty)
+  const carSlotGroup = new THREE.Group();
+  carSlotGroup.name = 'Parked_Car_Slot';
+  carSlotGroup.position.set(12.6, zGF + 0.05, 7.4);
+  const brezzaMesh = buildBrezzaCar(mats);
+  const tharMesh = buildTharSuv(mats);
+  tharMesh.position.z = -0.2;
+  tharMesh.visible = false;
+  const swiftMesh = buildSwiftHatch(mats);
+  swiftMesh.visible = false;
+  carSlotGroup.add(brezzaMesh, tharMesh, swiftMesh);
+  gfFurn.add(carSlotGroup);
+
   const bullet = buildBulletMotorcycle(mats);
   bullet.position.set(20.8, zGF + 0.05, 3.9);
   gfFurn.add(bullet);
@@ -661,6 +858,31 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   addDoorPanel(ffOpenings, 'east_west_face', 7.0, 15.5, 17.25, zFF, 7.0, mats, 'FF_Door_1BHK_Entry');
 
   buildFloorRoomsGroup('ff', ffGroup, zFF);
+  buildSkirtingAndDado('ff', ffWalls, zFF, {
+    n: {
+      f_guest: [[9.3, 15.7]],
+      f_tliv: [[3.2, 18.5]],
+      f_bed: [[7.5, 11]],
+      f_bath: [[11.5, 14.5]],
+      f_kit: [[15.5, 22]],
+    },
+    s: {
+      f_guest: [[17.5, 18.5]],
+      f_tliv: [[15.5, 25]],
+    },
+    w: {
+      f_stair: [[11.5, 15]],
+      f_guest: [[3.5, 15]],
+      f_tliv: [[18.5, 25]],
+      f_store: [[18.2, 23]],
+      f_gbath: [[10.5, 14.5]],
+      f_kit: [[33.8, 37.2]],
+    },
+    e: {
+      f_stair: [[11.5, 15]],
+      f_tliv: [[18.2, 26.5]],
+    },
+  });
   buildStairFlightSet(ffGroup, zFF, mats, 'FF_Stair_Flights');
 
   // FF Furniture
@@ -809,6 +1031,19 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   tfStudioRoofParts.push(roofN, roofSW, roofSE, roofOTSs, hoodCurb, hoodCap);
 
   buildFloorRoomsGroup('tf', tfGroup, zTF);
+  buildSkirtingAndDado('tf', tfWalls, zTF, {
+    n: {
+      t_studio: [[2.4, 8.6]],
+      t_bath: [[11.5, 14.5]],
+      t_bar: [[15.5, 24.5]],
+    },
+    s: {
+      t_mumty: [[1.8, 5.2]],
+    },
+    w: {
+      t_bar: [[26.3, 38]],
+    },
+  });
   const tfBed = buildBedGroup(mats, false, 't_studio_queen');
   tfBed.position.set(5.6, zTF + 0.05, 33.4);
   tfBed.rotation.y = Math.PI;
@@ -1184,6 +1419,12 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
     });
   };
 
+  const setCarOption = (car: CarOption) => {
+    brezzaMesh.visible = car === 'brezza';
+    tharMesh.visible = car === 'thar';
+    swiftMesh.visible = car === 'swift';
+  };
+
   return {
     root,
     floors: {
@@ -1198,6 +1439,7 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
     setExplodedFactor,
     setCutawayMode,
     setWalkthroughFilters,
+    setCarOption,
     dispose: () => {
       root.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh || (obj as THREE.Line).isLine) {

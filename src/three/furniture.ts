@@ -21,6 +21,50 @@ function addBox(
   return mesh;
 }
 
+export type CarOption = 'brezza' | 'thar' | 'swift' | 'none';
+
+export const CAR_OPTIONS: {
+  id: CarOption;
+  label: string;
+  shortLabel: string;
+  dimensions: string;
+  lengthFt: number;
+  widthFt: number;
+}[] = [
+  {
+    id: 'brezza',
+    label: 'Maruti Brezza (Compact SUV)',
+    shortLabel: 'Brezza',
+    dimensions: '13′-1″ × 5′-11″',
+    lengthFt: 13.08,
+    widthFt: 5.92,
+  },
+  {
+    id: 'thar',
+    label: 'Mahindra Thar (4×4 SUV)',
+    shortLabel: 'Thar',
+    dimensions: '13′-1″ × 6′-0″',
+    lengthFt: 13.08,
+    widthFt: 6.0,
+  },
+  {
+    id: 'swift',
+    label: 'Maruti Swift (Hatchback)',
+    shortLabel: 'Swift',
+    dimensions: '12′-8″ × 5′-8″',
+    lengthFt: 12.66,
+    widthFt: 5.68,
+  },
+  {
+    id: 'none',
+    label: 'Empty Parking Bay',
+    shortLabel: 'No Car',
+    dimensions: '14′-9″ × 11′-3″',
+    lengthFt: 0,
+    widthFt: 0,
+  },
+];
+
 /**
  * Maruti Brezza (13'-1" x 5'-11" -> 13.08 ft x 5.92 ft, ~5.4 ft high), facing North (-Z)
  */
@@ -57,6 +101,123 @@ export function buildBrezzaCar(mats: ResidenceMaterials): THREE.Group {
     g.add(tire);
     const rim = new THREE.Mesh(rimGeo, mats.chrome);
     rim.position.set(wx, 1.12, wz);
+    g.add(rim);
+  }
+  return g;
+}
+
+/**
+ * Mahindra Thar 4x4 (13'-1" x 6'-0", ~6.0 ft tall), boxy off-roader with rear spare wheel facing North (-Z)
+ */
+export function buildTharSuv(mats: ResidenceMaterials): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'Car_Mahindra_Thar';
+  const length = 12.2;
+  const width = 5.95;
+
+  // High ground-clearance chassis & bumpers
+  addBox(g, width + 0.15, 0.6, length + 0.4, 0, 1.25, 0, mats.carTrim);
+  // Boxy hood + lower tub body
+  addBox(g, width - 0.35, 2.25, length, 0, 2.6, 0, mats.tharBody);
+  // Flared matte wheel arches (front & rear, left & right)
+  for (const sx of [-width / 2 + 0.05, width / 2 - 0.05]) {
+    addBox(g, 0.55, 0.45, 2.9, sx, 2.25, -3.6, mats.carTrim);
+    addBox(g, 0.55, 0.45, 2.9, sx, 2.25, 3.5, mats.carTrim);
+  }
+  // Upright cabin glass + boxy matte hardtop roof
+  addBox(g, width - 0.6, 2.15, 6.7, 0, 4.65, 1.85, mats.carGlass);
+  addBox(g, width - 0.45, 0.28, 6.9, 0, 5.82, 1.9, mats.carTrim);
+  // Pillar ribs
+  addBox(g, width - 0.45, 2.2, 0.32, 0, 4.65, -1.35, mats.tharBody);
+  addBox(g, width - 0.45, 2.2, 0.38, 0, 4.65, 1.6, mats.tharBody);
+  addBox(g, width - 0.45, 2.2, 0.35, 0, 4.65, 5.15, mats.tharBody);
+
+  // Signature vertical 7-slot grille + twin round headlamps
+  addBox(g, 3.2, 1.45, 0.18, 0, 2.8, -length / 2 - 0.05, mats.carTrim);
+  for (let gx = -1.2; gx <= 1.21; gx += 0.4) {
+    addBox(g, 0.16, 1.1, 0.22, gx, 2.8, -length / 2 - 0.08, mats.chrome, false);
+  }
+  const lampGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.16, 16);
+  lampGeo.rotateX(Math.PI / 2);
+  for (const lx of [-2.15, 2.15]) {
+    const hl = new THREE.Mesh(lampGeo, mats.ceramic);
+    hl.position.set(lx, 2.85, -length / 2 - 0.06);
+    g.add(hl);
+  }
+
+  // Tailgate-mounted spare off-road wheel
+  const wheelGeo = new THREE.CylinderGeometry(1.28, 1.28, 0.85, 20);
+  const rimGeo = new THREE.CylinderGeometry(0.75, 0.75, 0.89, 12);
+  const spareTire = new THREE.Mesh(wheelGeo, mats.rubber);
+  spareTire.rotation.x = Math.PI / 2;
+  spareTire.position.set(0, 3.1, length / 2 + 0.48);
+  spareTire.castShadow = true;
+  g.add(spareTire);
+  const spareRim = new THREE.Mesh(rimGeo, mats.chrome);
+  spareRim.rotation.x = Math.PI / 2;
+  spareRim.position.set(0, 3.1, length / 2 + 0.48);
+  g.add(spareRim);
+
+  // 4 All-terrain wheels
+  wheelGeo.rotateZ(Math.PI / 2);
+  rimGeo.rotateZ(Math.PI / 2);
+  const wheelCoords: [number, number][] = [
+    [-width / 2 + 0.18, -3.6],
+    [width / 2 - 0.18, -3.6],
+    [-width / 2 + 0.18, 3.5],
+    [width / 2 - 0.18, 3.5],
+  ];
+  for (const [wx, wz] of wheelCoords) {
+    const tire = new THREE.Mesh(wheelGeo, mats.rubber);
+    tire.position.set(wx, 1.28, wz);
+    tire.castShadow = true;
+    g.add(tire);
+    const rim = new THREE.Mesh(rimGeo, mats.chrome);
+    rim.position.set(wx, 1.28, wz);
+    g.add(rim);
+  }
+  return g;
+}
+
+/**
+ * Maruti Swift (12'-8" x 5'-8", ~5.0 ft tall), compact sporty hatchback facing North (-Z)
+ */
+export function buildSwiftHatch(mats: ResidenceMaterials): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'Car_Maruti_Swift';
+  const length = 12.66;
+  const width = 5.68;
+
+  // Lower sporty body & trim
+  addBox(g, width, 1.85, length, 0, 1.75, 0, mats.swiftBody);
+  addBox(g, width + 0.06, 0.42, length + 0.08, 0, 0.82, 0, mats.carTrim);
+  // Sloped hatchback cabin glass & roof
+  addBox(g, width - 0.65, 1.55, 6.2, 0, 3.4, 0.85, mats.carGlass);
+  addBox(g, width - 0.72, 0.18, 5.2, 0, 4.24, 0.65, mats.swiftBody);
+  // Rear hatch spoiler lip
+  addBox(g, width - 0.9, 0.16, 0.6, 0, 4.18, 3.55, mats.carTrim);
+  // Honeycomb grille & swept headlights
+  addBox(g, 3.3, 0.75, 0.14, 0, 1.75, -length / 2 - 0.03, mats.carTrim);
+  addBox(g, 0.95, 0.45, 0.14, -2.05, 2.05, -length / 2 - 0.03, mats.ceramic, false);
+  addBox(g, 0.95, 0.45, 0.14, 2.05, 2.05, -length / 2 - 0.03, mats.ceramic, false);
+
+  const wheelGeo = new THREE.CylinderGeometry(1.0, 1.0, 0.65, 20);
+  wheelGeo.rotateZ(Math.PI / 2);
+  const rimGeo = new THREE.CylinderGeometry(0.64, 0.64, 0.69, 12);
+  rimGeo.rotateZ(Math.PI / 2);
+  const wheelCoords: [number, number][] = [
+    [-width / 2 + 0.2, -3.7],
+    [width / 2 - 0.2, -3.7],
+    [-width / 2 + 0.2, 3.7],
+    [width / 2 - 0.2, 3.7],
+  ];
+  for (const [wx, wz] of wheelCoords) {
+    const tire = new THREE.Mesh(wheelGeo, mats.rubber);
+    tire.position.set(wx, 1.0, wz);
+    tire.castShadow = true;
+    g.add(tire);
+    const rim = new THREE.Mesh(rimGeo, mats.chrome);
+    rim.position.set(wx, 1.0, wz);
     g.add(rim);
   }
   return g;

@@ -6,7 +6,8 @@ import {
   RoomSpec,
   formatLxB,
 } from '../data/geometry_rev_g';
-import { SolarState } from '../engine/solarSimulation';
+import { SolarState, getCompassDirectionLabel, getFriendlySunHeightLabel } from '../engine/solarSimulation';
+import { CarOption } from '../three/furniture';
 
 export function getRoomFill(room: RoomSpec): string {
   if (room.id.includes('kit') || room.id.includes('bar')) return '#F8D3BC';
@@ -18,6 +19,7 @@ export interface FloorPlanSvgProps {
   showResidual?: boolean;
   showColumns?: boolean;
   showSectionLines?: boolean;
+  carOption?: CarOption;
   svgRef?: React.Ref<SVGSVGElement>;
 }
 
@@ -31,6 +33,7 @@ export function FloorPlanSvg({
   showResidual = true,
   showColumns = false,
   showSectionLines = true,
+  carOption = 'brezza',
   svgRef,
 }: FloorPlanSvgProps) {
   const S = 16; // 1 ft = 16 px (25 ft = 400 px, 40 ft = 640 px)
@@ -61,10 +64,10 @@ export function FloorPlanSvg({
 
       {/* Header */}
       <text x={32} y={34} fontSize="18" fontWeight="700" fill="#0F172A">
-        {floor.label.toUpperCase()} PLAN (REV G) — {floor.level}
+        {floor.label.toUpperCase()} PLAN — {floor.level}
       </text>
       <text x={32} y={54} fontSize="11" fill="#475569">
-        Scale: 1/8″ = 1′-0″ · Plot: 25′-0″ × 40′-0″ · All Dimensions in L × B Format Inside Boundary · Sum:{' '}
+        Plot: 25′-0″ × 40′-0″ · Every Room Size Shown Inside Walls (Length × Width) · Floor Area:{' '}
         {sumSqft.toFixed(1)} sq ft{floor.key === 'ff' ? ' (+6.0 wall = 1000.0 sq ft)' : ''}
       </text>
 
@@ -148,21 +151,66 @@ export function FloorPlanSvg({
                     <circle cx={rx + rw / 2} cy={ry + 4.0 * S} r={2.2 * S} />
                     <circle cx={rx + rw / 2} cy={ry + 10.0 * S} r={2.2 * S} />
                     <text x={rx + rw / 2} y={ry + 4.2 * S} textAnchor="middle" fontSize="7.5" fill="#0369A1" fontWeight="600" stroke="none">
-                      OHT 1,000L
+                      TANK 1,000 L
                     </text>
                     <text x={rx + rw / 2} y={ry + 10.2 * S} textAnchor="middle" fontSize="7.5" fill="#0369A1" fontWeight="600" stroke="none">
-                      OHT 1,000L
+                      TANK 1,000 L
                     </text>
                   </g>
                 )}
               </g>
             )}
 
-            {/* Brezza Car Silhouette */}
+            {/* Selectable Car Silhouette (Brezza / Thar / Swift / Empty) */}
             {r.id === 'g_car' && (
-              <g opacity="0.55">
-                <rect x={rx + rw / 2 - 2.9 * S} y={ry + 1.5 * S} width={5.8 * S} height={12.2 * S} rx="12" fill="#CBD5E1" stroke="#475569" strokeWidth="1.2" />
-                <rect x={rx + rw / 2 - 2.3 * S} y={ry + 4.2 * S} width={4.6 * S} height={6.2 * S} rx="6" fill="#94A3B8" />
+              <g opacity="0.72">
+                {carOption === 'brezza' && (
+                  <>
+                    <rect x={rx + rw / 2 - 2.95 * S} y={ry + 1.4 * S} width={5.9 * S} height={12.3 * S} rx="12" fill="#CBD5E1" stroke="#475569" strokeWidth="1.2" />
+                    <rect x={rx + rw / 2 - 2.3 * S} y={ry + 4.1 * S} width={4.6 * S} height={6.4 * S} rx="6" fill="#94A3B8" />
+                    <text x={rx + rw / 2} y={ry + 13.8 * S} textAnchor="middle" fontSize="7" fontWeight="700" fill="#1E293B">
+                      BREZZA (13′-1″ × 5′-11″)
+                    </text>
+                  </>
+                )}
+                {carOption === 'thar' && (
+                  <>
+                    {/* Boxy 4x4 Thar silhouette + rear spare tire */}
+                    <rect x={rx + rw / 2 - 3.0 * S} y={ry + 1.4 * S} width={6.0 * S} height={11.8 * S} rx="6" fill="#57534E" fillOpacity="0.65" stroke="#1C1917" strokeWidth="1.4" />
+                    <rect x={rx + rw / 2 - 2.5 * S} y={ry + 4.3 * S} width={5.0 * S} height={6.8 * S} rx="3" fill="#292524" fillOpacity="0.75" />
+                    <rect x={rx + rw / 2 - 0.9 * S} y={ry + 13.2 * S} width={1.8 * S} height={0.7 * S} rx="2" fill="#1C1917" />
+                    <text x={rx + rw / 2} y={ry + 14.4 * S} textAnchor="middle" fontSize="7" fontWeight="700" fill="#1C1917">
+                      THAR (13′-1″ × 6′-0″)
+                    </text>
+                  </>
+                )}
+                {carOption === 'swift' && (
+                  <>
+                    <rect x={rx + rw / 2 - 2.84 * S} y={ry + 1.6 * S} width={5.68 * S} height={11.9 * S} rx="14" fill="#FECACA" stroke="#B91C1C" strokeWidth="1.3" />
+                    <rect x={rx + rw / 2 - 2.2 * S} y={ry + 4.2 * S} width={4.4 * S} height={6.0 * S} rx="7" fill="#FCA5A5" stroke="#991B1B" strokeWidth="0.8" />
+                    <text x={rx + rw / 2} y={ry + 14.1 * S} textAnchor="middle" fontSize="7" fontWeight="700" fill="#991B1B">
+                      SWIFT (12′-8″ × 5′-8″)
+                    </text>
+                  </>
+                )}
+                {carOption === 'none' && (
+                  <>
+                    <rect
+                      x={rx + 12}
+                      y={ry + 18}
+                      width={rw - 24}
+                      height={rh - 28}
+                      rx="6"
+                      fill="none"
+                      stroke="#64748B"
+                      strokeWidth="1.2"
+                      strokeDasharray="5 4"
+                    />
+                    <text x={rx + rw / 2} y={ry + 14.0 * S} textAnchor="middle" fontSize="7" fontWeight="600" fill="#475569">
+                      OPEN PARKING BAY
+                    </text>
+                  </>
+                )}
                 <text x={rx + rw / 2} y={ry + 14} textAnchor="middle" fontSize="8" fontWeight="700" fill="#0369A1">
                   CAR GATE 10′-4½″
                 </text>
@@ -175,7 +223,7 @@ export function FloorPlanSvg({
                 <rect x={rx + 12} y={ry + 1.8 * S} width={2.2 * S} height={5.2 * S} rx="6" fill="#94A3B8" stroke="#334155" />
                 <rect x={rx + rw - 12 - 2.0 * S} y={ry + 2.1 * S} width={2.0 * S} height={4.6 * S} rx="6" fill="#CBD5E1" stroke="#334155" />
                 <text x={rx + rw / 2} y={ry + 14} textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#0369A1">
-                  2W 5′-0″
+                  BIKE GATE 5′-0″
                 </text>
               </g>
             )}
@@ -279,7 +327,7 @@ export function FloorPlanSvg({
                     fill="#475569"
                     fontFamily="IBM Plex Mono, monospace"
                   >
-                    {(r.w_ft * r.h_ft).toFixed(0)} sq ft · {r.id}
+                    {(r.w_ft * r.h_ft).toFixed(0)} sq ft
                   </text>
                 )}
               </g>
@@ -294,7 +342,7 @@ export function FloorPlanSvg({
                   fill="#64748B"
                   fontFamily="IBM Plex Mono, monospace"
                 >
-                  {r.id}
+                  Niche
                 </text>
               )
             )}
@@ -312,7 +360,7 @@ export function FloorPlanSvg({
           <line x1={ox + 19.0 * S} y1={oy + 2} x2={ox + 24.5 * S} y2={oy + 2} stroke="#0284C7" strokeWidth="5" />
           <line x1={ox + 2} y1={oy + 11.75 * S} x2={ox + 2} y2={oy + 14.75 * S} stroke="#0284C7" strokeWidth="5" />
           <text x={ox + 10} y={oy + 13.5 * S} fontSize="7" fontWeight="700" fill="#0369A1">
-            W-GATE 3′-0″
+            STAIR GATE 3′-0″
           </text>
           <line x1={ox + 2} y1={oy + 16.75 * S} x2={ox + 2} y2={oy + 19.5 * S} stroke="#0284C7" strokeWidth="5" />
         </g>
@@ -427,20 +475,20 @@ export function FloorPlanSvg({
       <g transform="translate(648, 120)">
         <rect x="0" y="0" width="296" height="292" fill="#F8FAFC" stroke="#E2E8F0" rx="8" />
         <text x="16" y="26" fontSize="12" fontWeight="700" fill="#0F172A">
-          Architectural Key · L × B Format
+          Room Color Guide
         </text>
         {(
           [
             ['#FBEFD2', 'Living / Dining'],
             ['#DDEFD9', 'Bedrooms / Studio'],
             ['#CFE6F0', 'Bathrooms'],
-            ['#F8D3BC', 'Kitchen / Pergola Bar'],
+            ['#F8D3BC', 'Kitchen / Roof Bar'],
             ['#E9E3F3', 'Store / Wardrobe'],
             ['#F3E2C7', 'Balcony'],
             ['#E7E2D6', 'Staircase'],
-            ['#E5E7EB', 'Car & 2W Bays'],
-            ['#BFE3F2', 'OTS Vent Shaft'],
-            ['#FCD9A8', 'Mandir (NE)'],
+            ['#E5E7EB', 'Car & Bike Parking'],
+            ['#BFE3F2', 'Air & Washing Shaft'],
+            ['#FCD9A8', 'Pooja Space (North-East)'],
           ] as const
         ).map(([hex, label], i) => (
           <g key={label} transform={`translate(16, ${44 + i * 24})`}>
@@ -477,14 +525,14 @@ export function NorthElevationSvg({
   const zToY = (specZ: number) => gz - specZ * sZ;
 
   const levels = [
-    { z: 0, label: 'NGL ±0′-0″' },
+    { z: 0, label: 'GROUND LEVEL ±0′-0″' },
     { z: 2.5, label: 'PLINTH +2′-6″' },
-    { z: 12.5, label: 'FFL 1 +12′-6″' },
+    { z: 12.5, label: 'FIRST FLOOR +12′-6″' },
     { z: 22.5, label: 'TERRACE +22′-6″' },
     { z: 26.0, label: 'PARAPET +26′-0″' },
-    { z: 31.0, label: 'MUMTY +31′-0″' },
-    { z: 32.5, label: 'SOUTH HALL +32′-6″' },
-    { z: 36.5, label: 'OHT TOP +36′-6″' },
+    { z: 31.0, label: 'STAIR ROOF +31′-0″' },
+    { z: 32.5, label: 'SOUTH STUDIO +32′-6″' },
+    { z: 36.5, label: 'WATER TANK +36′-6″' },
   ];
 
   const hasNorthSun = Boolean(solar && solar.northDirectFactor > 0.01);
@@ -524,12 +572,12 @@ export function NorthElevationSvg({
       </defs>
 
       <text x={32} y={34} fontSize="18" fontWeight="700" fill="#0F172A">
-        NORTH (FRONT) ELEVATION — REV G (FIXED ALIGNMENT)
+        FRONT (NORTH) VIEW OF HOUSE
       </text>
       <text x={32} y={54} fontSize="11" fill="#047857" fontWeight="600">
         {solar
-          ? `${solar.timeFormatted} IST (${solar.season.dateLabel}) · Alt ${Math.max(0, solar.altitudeDeg).toFixed(0)}° · Az ${solar.azimuthDeg.toFixed(0)}° · North Facade ${hasNorthSun ? `Direct ${Math.round(solar.northDirectFactor * 100)}%` : 'In Self-Shade (Sun South of E–W)'}`
-          : 'Aligned to Plan: Looking South from North Road · East (2W/AC Nook) on LEFT · NW Stair Tower + Jaali + OHT on RIGHT'}
+          ? `${solar.timeFormatted} (${solar.season.dateLabel}) · Sun ${getFriendlySunHeightLabel(solar.altitudeDeg)} from ${getCompassDirectionLabel(solar.azimuthDeg)} · Front Wall ${hasNorthSun ? `Direct Sun ${Math.round(solar.northDirectFactor * 100)}%` : 'In Cool Shade'}`
+          : 'Looking from North Road: Bike Gate & Louvers on LEFT · Stair Tower, Clay Screen & Water Tanks on RIGHT'}
       </text>
 
       {/* Level Datums */}
@@ -560,7 +608,7 @@ export function NorthElevationSvg({
       <rect x={xToPx(17.6)} y={zToY(5.65)} width={10.2 * sX} height={5.5 * sZ} fill="#475569" fillOpacity="0.82" stroke="#1E293B" strokeWidth="1.5" />
       <rect x={xToPx(24.5)} y={zToY(5.65)} width={5.5 * sX} height={5.5 * sZ} fill="#475569" fillOpacity="0.82" stroke="#1E293B" strokeWidth="1.5" />
       <text x={xToPx(12.5)} y={zToY(2.8)} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#FFFFFF">CAR GATE (10′-4½″)</text>
-      <text x={xToPx(21.75)} y={zToY(2.8)} textAnchor="middle" fontSize="9" fontWeight="700" fill="#FFFFFF">2W (5′-0″)</text>
+      <text x={xToPx(21.75)} y={zToY(2.8)} textAnchor="middle" fontSize="9" fontWeight="700" fill="#FFFFFF">BIKE GATE (5′-0″)</text>
       {/* Chajja above Car Gate */}
       <rect x={xToPx(24.8)} y={zToY(9.1)} width={17.7 * sX} height={0.5 * sZ} fill="#1F2937" />
       {renderChajjaShadow(7.1, 24.8, 8.6, 6.5)}
@@ -653,19 +701,19 @@ export function NorthElevationSvg({
             fontWeight="700"
             fill="#B45309"
           >
-            NORTH GRAZING SUN · 24″ CHAJJA SHADOW DROP {dropFt.toFixed(1)} FT
+            SUN ON FRONT WALL · 2 FT WINDOW SHADE DROPS {dropFt.toFixed(1)} FT DOWN
           </text>
         </g>
       )}
 
       {/* Callout Annotations */}
-      <text x={xToPx(3.5)} y={zToY(37.4)} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0F172A">NW TOWER + OHT SCREEN</text>
-      <text x={xToPx(20.5)} y={zToY(22.9)} textAnchor="middle" fontSize="8.5" fontWeight="600" fill="#92400E">WPC LOUVERS</text>
+      <text x={xToPx(3.5)} y={zToY(37.4)} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0F172A">STAIR TOWER + WATER TANKS</text>
+      <text x={xToPx(20.5)} y={zToY(22.9)} textAnchor="middle" fontSize="8.5" fontWeight="600" fill="#92400E">WOOD LOUVERS</text>
 
       {/* Bottom Dimension */}
       <line x1={xToPx(25)} y1={gz + 34} x2={xToPx(0)} y2={gz + 34} stroke="#0F172A" strokeWidth="1" />
       <text x={xToPx(12.5)} y={gz + 52} textAnchor="middle" fontSize="11.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace" fill="#0F172A">
-        25′-0″ WIDTH (EAST x=25′ LEFT → WEST x=0′ RIGHT)
+        25′-0″ FRONT WIDTH (EAST ON LEFT → WEST ON RIGHT)
       </text>
     </svg>
   );
@@ -692,14 +740,14 @@ export function WestElevationSvg({
   const zToY = (specZ: number) => gz - specZ * sZ;
 
   const levels = [
-    { z: 0, label: 'NGL ±0′-0″' },
+    { z: 0, label: 'GROUND LEVEL ±0′-0″' },
     { z: 2.5, label: 'PLINTH +2′-6″' },
-    { z: 12.5, label: 'FFL 1 +12′-6″' },
+    { z: 12.5, label: 'FIRST FLOOR +12′-6″' },
     { z: 22.5, label: 'TERRACE +22′-6″' },
     { z: 26.0, label: 'PARAPET +26′-0″' },
-    { z: 31.0, label: 'MUMTY +31′-0″' },
-    { z: 32.5, label: 'SOUTH HALL +32′-6″' },
-    { z: 36.5, label: 'OHT TOP +36′-6″' },
+    { z: 31.0, label: 'STAIR ROOF +31′-0″' },
+    { z: 32.5, label: 'SOUTH STUDIO +32′-6″' },
+    { z: 36.5, label: 'WATER TANK +36′-6″' },
   ];
 
   const hasWestSun = Boolean(solar && solar.westDirectFactor > 0.01);
@@ -746,12 +794,12 @@ export function WestElevationSvg({
       </defs>
 
       <text x={32} y={34} fontSize="18" fontWeight="700" fill="#0F172A">
-        WEST (SIDE) ELEVATION — REV G (FIXED ALIGNMENT · 10 FT LANE)
+        SIDE (WEST) VIEW ALONG 10 FT LANE
       </text>
       <text x={32} y={54} fontSize="11" fill="#047857" fontWeight="600">
         {solar
-          ? `${solar.timeFormatted} IST (${solar.season.dateLabel}) · Alt ${Math.max(0, solar.altitudeDeg).toFixed(0)}° · West Facade ${hasWestSun ? `Direct ${Math.round(solar.westDirectFactor * 100)}% · 24″ Chajja Window Shade ${solar.westChajjaShadePct}%` : 'In Morning East Self-Shade'}`
-          : 'Aligned to Plan: Looking East from West Lane · NW Stair Tower + Jaali on LEFT · West Balcony & South Studio on RIGHT'}
+          ? `${solar.timeFormatted} (${solar.season.dateLabel}) · Sun ${getFriendlySunHeightLabel(solar.altitudeDeg)} from ${getCompassDirectionLabel(solar.azimuthDeg)} · Side Wall ${hasWestSun ? `Direct Sun ${Math.round(solar.westDirectFactor * 100)}% · ${solar.westChajjaShadePct}% Shaded by Overhangs` : 'In Morning Shade'}`
+          : 'Looking from West Lane: Stair Tower & Clay Screen on LEFT · Recessed Balcony & Roof Studio on RIGHT'}
       </text>
 
       {levels.map((lv) => (
@@ -904,7 +952,7 @@ export function WestElevationSvg({
             fontWeight="700"
             fill="#B45309"
           >
-            WEST INCIDENT SUN · 24″ CHAJJA DROP {dropFt.toFixed(1)} FT ({solar?.westChajjaShadePct}% WINDOW SHADED)
+            AFTERNOON WEST SUN · 2 FT SHADE COVERS {solar?.westChajjaShadePct}% OF SIDE WINDOWS
           </text>
         </g>
       )}
@@ -912,7 +960,7 @@ export function WestElevationSvg({
       {/* Bottom Dimension */}
       <line x1={yToPx(0)} y1={gz + 34} x2={yToPx(40)} y2={gz + 34} stroke="#0F172A" strokeWidth="1" />
       <text x={yToPx(20)} y={gz + 52} textAnchor="middle" fontSize="11.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace" fill="#0F172A">
-        40′-0″ DEPTH (NORTH y=0′ LEFT → SOUTH y=40′ RIGHT)
+        40′-0″ SIDE LENGTH (NORTH FRONT ON LEFT → SOUTH BACK ON RIGHT)
       </text>
     </svg>
   );
@@ -929,23 +977,23 @@ export function SectionAASvg({ svgRef }: { svgRef?: React.Ref<SVGSVGElement> }) 
   const yToX = (yFt: number) => bx + yFt * sY;
   const zToY = (zFt: number) => gz - zFt * sZ;
   const levels = [
-    { z: 0, label: 'NGL ±0′-0″' },
+    { z: 0, label: 'GROUND LEVEL ±0′-0″' },
     { z: 2.5, label: 'PLINTH +2′-6″' },
-    { z: 12.5, label: 'FFL 1 +12′-6″' },
+    { z: 12.5, label: 'FIRST FLOOR +12′-6″' },
     { z: 22.5, label: 'TERRACE +22′-6″' },
     { z: 26.0, label: 'PARAPET +26′-0″' },
-    { z: 31.0, label: 'MUMTY +31′-0″' },
+    { z: 31.0, label: 'STAIR ROOF +31′-0″' },
     { z: 32.5, label: 'STUDIO ROOF +32′-6″' },
-    { z: 36.5, label: 'OHT TOP +36′-6″' },
+    { z: 36.5, label: 'WATER TANK +36′-6″' },
   ];
 
   return (
     <svg ref={svgRef} viewBox="0 0 980 690" className="w-full max-w-[980px] mx-auto block font-sans" xmlns="http://www.w3.org/2000/svg">
       <text x={32} y={34} fontSize="18" fontWeight="700" fill="#0F172A">
-        SECTION A–A (NORTH–SOUTH THROUGH NW STAIRCASE, x = 5′-3″)
+        SIDE SLICE A–A (FRONT-TO-BACK THROUGH STAIRCASE)
       </text>
       <text x={32} y={54} fontSize="11" fill="#475569">
-        NGL ±0′-0″ · Plinth +2′-6″ · FFL 1 +12′-6″ · Terrace +22′-6″ · Parapet +26′-0″ · Mumty +31′-0″ · Studio +32′-6″ · OHT +36′-6″
+        Floor Heights: Plinth +2′-6″ · First Floor +12′-6″ · Terrace +22′-6″ · Parapet +26′-0″ · Stair Roof +31′-0″ · Studio +32′-6″ · Water Tank +36′-6″
       </text>
 
       {levels.map((lv) => (
@@ -986,20 +1034,20 @@ export function SectionAASvg({ svgRef }: { svgRef?: React.Ref<SVGSVGElement> }) 
       ))}
 
       <g textAnchor="middle" fontSize="9.5" fill="#334155" fontWeight="600">
-        <text x={yToX(7.3)} y={zToY(27.0)}>MUMTY</text>
-        <text x={yToX(7.3)} y={zToY(16.5)}>STAIR FF→TF</text>
-        <text x={yToX(7.3)} y={zToY(6.5)}>STAIR GF→FF</text>
-        <text x={yToX(20.5)} y={zToY(7.0)}>g_liv (LIVING)</text>
-        <text x={yToX(32.0)} y={zToY(7.0)}>g_master (KING)</text>
-        <text x={yToX(20.5)} y={zToY(17.0)}>f_tliv (1BHK)</text>
-        <text x={yToX(32.0)} y={zToY(17.0)}>f_bed (KING)</text>
-        <text x={yToX(20.5)} y={zToY(24.5)}>t_west (OPEN TERRACE)</text>
-        <text x={yToX(32.0)} y={zToY(27.5)}>t_studio (STUDIO)</text>
+        <text x={yToX(7.3)} y={zToY(27.0)}>STAIR ROOF</text>
+        <text x={yToX(7.3)} y={zToY(16.5)}>STAIR (1F → TERRACE)</text>
+        <text x={yToX(7.3)} y={zToY(6.5)}>STAIR (GF → 1F)</text>
+        <text x={yToX(20.5)} y={zToY(7.0)}>GF LIVING ROOM</text>
+        <text x={yToX(32.0)} y={zToY(7.0)}>GF MASTER SUITE</text>
+        <text x={yToX(20.5)} y={zToY(17.0)}>1F LIVING ROOM</text>
+        <text x={yToX(32.0)} y={zToY(17.0)}>1F BEDROOM</text>
+        <text x={yToX(20.5)} y={zToY(24.5)}>OPEN TERRACE</text>
+        <text x={yToX(32.0)} y={zToY(27.5)}>ROOF STUDIO</text>
       </g>
 
       <line x1={yToX(0)} y1={gz + 34} x2={yToX(40)} y2={gz + 34} stroke="#0F172A" strokeWidth="1" />
       <text x={yToX(20)} y={gz + 50} textAnchor="middle" fontSize="11.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace" fill="#0F172A">
-        40′-0″ (NORTH y=0 → SOUTH y=40)
+        40′-0″ PLOT LENGTH (NORTH FRONT → SOUTH BACK)
       </text>
     </svg>
   );
@@ -1008,7 +1056,13 @@ export function SectionAASvg({ svgRef }: { svgRef?: React.Ref<SVGSVGElement> }) 
 /**
  * SECTION B-B (East-West through Stair at y = 7'-4½")
  */
-export function SectionBBSvg({ svgRef }: { svgRef?: React.Ref<SVGSVGElement> }) {
+export function SectionBBSvg({
+  svgRef,
+  carOption = 'brezza',
+}: {
+  svgRef?: React.Ref<SVGSVGElement>;
+  carOption?: CarOption;
+}) {
   const sX = 18;
   const sZ = 12.5;
   const bx = 290;
@@ -1016,22 +1070,30 @@ export function SectionBBSvg({ svgRef }: { svgRef?: React.Ref<SVGSVGElement> }) 
   const xToPx = (xFt: number) => bx + xFt * sX;
   const zToY = (zFt: number) => gz - zFt * sZ;
   const levels = [
-    { z: 0, label: 'NGL ±0′-0″' },
+    { z: 0, label: 'GROUND LEVEL ±0′-0″' },
     { z: 2.5, label: 'PLINTH +2′-6″' },
-    { z: 12.5, label: 'FFL 1 +12′-6″' },
+    { z: 12.5, label: 'FIRST FLOOR +12′-6″' },
     { z: 22.5, label: 'TERRACE +22′-6″' },
     { z: 26.0, label: 'PARAPET +26′-0″' },
-    { z: 31.0, label: 'MUMTY +31′-0″' },
-    { z: 36.5, label: 'OHT TOP +36′-6″' },
+    { z: 31.0, label: 'STAIR ROOF +31′-0″' },
+    { z: 36.5, label: 'WATER TANK +36′-6″' },
   ];
+  const carLabel =
+    carOption === 'thar'
+      ? 'MAHINDRA THAR BAY'
+      : carOption === 'swift'
+        ? 'MARUTI SWIFT BAY'
+        : carOption === 'none'
+          ? 'OPEN CAR BAY'
+          : 'MARUTI BREZZA BAY';
 
   return (
     <svg ref={svgRef} viewBox="0 0 980 690" className="w-full max-w-[980px] mx-auto block font-sans" xmlns="http://www.w3.org/2000/svg">
       <text x={32} y={34} fontSize="18" fontWeight="700" fill="#0F172A">
-        SECTION B–B (EAST–WEST THROUGH STAIR &amp; CAR BAY, y = 7′-4½″)
+        FRONT SLICE B–B (LEFT-TO-RIGHT THROUGH STAIR &amp; CAR BAY)
       </text>
       <text x={32} y={54} fontSize="11" fill="#475569">
-        10′-0″ West Lane · NW Staircase Tower (x = 0–7′) · Brezza Car Bay / Guest Suite · Blank East Party Wall (x = 25′)
+        10′-0″ West Lane · Staircase Tower · Car Parking / Guest Suite · Neighbor Boundary Wall on East
       </text>
 
       {levels.map((lv) => (
@@ -1057,19 +1119,19 @@ export function SectionBBSvg({ svgRef }: { svgRef?: React.Ref<SVGSVGElement> }) 
       <rect x={xToPx(7)} y={zToY(26.0)} width={17.25 * sX} height={3.5 * sZ} fill="#BAE6FD" fillOpacity="0.4" stroke="#0284C7" strokeWidth="1.2" />
 
       <g textAnchor="middle" fontSize="9.5" fill="#334155" fontWeight="600">
-        <text x={xToPx(3.5)} y={zToY(26.8)}>MUMTY</text>
-        <text x={xToPx(3.5)} y={zToY(17.5)}>f_stair</text>
-        <text x={xToPx(3.5)} y={zToY(7.5)}>g_stair</text>
-        <text x={xToPx(13.0)} y={zToY(7.5)}>g_car (BREZZA BAY)</text>
-        <text x={xToPx(22.0)} y={zToY(10.5)}>g_bath1 / g_bike</text>
-        <text x={xToPx(13.0)} y={zToY(17.5)}>f_guest (KING)</text>
-        <text x={xToPx(22.75)} y={zToY(17.5)}>f_gbath</text>
-        <text x={xToPx(16.0)} y={zToY(24.0)}>t_open (OPEN TERRACE)</text>
+        <text x={xToPx(3.5)} y={zToY(26.8)}>STAIR ROOF</text>
+        <text x={xToPx(3.5)} y={zToY(17.5)}>1F STAIRS</text>
+        <text x={xToPx(3.5)} y={zToY(7.5)}>GF STAIRS</text>
+        <text x={xToPx(13.0)} y={zToY(7.5)}>{carLabel}</text>
+        <text x={xToPx(22.0)} y={zToY(10.5)}>BATH / BIKE BAY</text>
+        <text x={xToPx(13.0)} y={zToY(17.5)}>GUEST BEDROOM</text>
+        <text x={xToPx(22.75)} y={zToY(17.5)}>GUEST BATH</text>
+        <text x={xToPx(16.0)} y={zToY(24.0)}>OPEN TERRACE</text>
       </g>
 
       <line x1={xToPx(0)} y1={gz + 38} x2={xToPx(25)} y2={gz + 38} stroke="#0F172A" strokeWidth="1" />
       <text x={xToPx(12.5)} y={gz + 54} textAnchor="middle" fontSize="11.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace" fill="#0F172A">
-        25′-0″ (WEST x=0 → EAST x=25)
+        25′-0″ PLOT WIDTH (WEST LANE → EAST NEIGHBOR)
       </text>
     </svg>
   );
