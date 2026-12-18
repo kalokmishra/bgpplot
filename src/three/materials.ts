@@ -5,8 +5,11 @@ export interface ResidenceMaterials {
   extWall: THREE.MeshStandardMaterial;
   intWall: THREE.MeshStandardMaterial;
   solidWall: THREE.MeshStandardMaterial;
+  wallCutCap: THREE.MeshStandardMaterial;
+  slabConcrete: THREE.MeshStandardMaterial;
   skirtingRoom: THREE.MeshStandardMaterial;
   washroomDado: THREE.MeshStandardMaterial;
+  dadoTrim: THREE.MeshStandardMaterial;
   plinthStone: THREE.MeshStandardMaterial;
   terracotta: THREE.MeshStandardMaterial;
   wpcLouvers: THREE.MeshStandardMaterial;
@@ -130,6 +133,20 @@ export function createResidenceMaterials(maxAnisotropy = 4): ResidenceMaterials 
   }
   const plasterBump = trackTex(makeTexture(plasterBumpC, 1, 1, false, maxAnisotropy));
 
+  // 1b. Interior Matte Warm-Greige Wall Plaster (#D9CFC0 — clearly distinct from bright floor tiles)
+  const [intPlasterCanvas, ipCtx] = createCanvas(256, 256);
+  ipCtx.fillStyle = '#D9CFC0';
+  ipCtx.fillRect(0, 0, 256, 256);
+  const randIntPlaster = mulberry32(151);
+  for (let i = 0; i < 4500; i++) {
+    const x = randIntPlaster() * 256;
+    const y = randIntPlaster() * 256;
+    const v = randIntPlaster();
+    ipCtx.fillStyle = v > 0.5 ? 'rgba(255,252,245,0.08)' : 'rgba(95,82,68,0.07)';
+    ipCtx.fillRect(x, y, 2 + randIntPlaster() * 4, 2 + randIntPlaster() * 4);
+  }
+  const intPlasterMap = trackTex(makeTexture(intPlasterCanvas, 1, 1, true, maxAnisotropy));
+
   // 2. Plinth Dark Stone Cladding (#44403C)
   const [stoneCanvas, sCtx] = createCanvas(512, 256);
   const [stoneBumpC, sbCtx] = createCanvas(512, 256);
@@ -243,29 +260,29 @@ export function createResidenceMaterials(maxAnisotropy = 4): ResidenceMaterials 
 
   // Room light-ivory/cream 4x4 glazed tiles
   const livingTileMap = make4x4TileTexture(
-    ['#FAF7F0', '#F5EFE4', '#F8F4EB', '#F3ECE0'],
-    '#CFC6B8',
+    ['#FAF6EE', '#F4EEE2', '#F7F3EA', '#F1EAD9'],
+    '#B5AA99',
     301,
     'vitrified',
   );
   // Washroom matte anti-skid slate/stone 4x4 tiles
   const wetTileMap = make4x4TileTexture(
-    ['#CBD5E1', '#BCC8D6', '#C3CEDB', '#B4C1D0'],
-    '#64748B',
+    ['#C8D3E0', '#B8C5D4', '#C0CCD9', '#B0BECD'],
+    '#475569',
     302,
     'antiskid',
   );
   // Kitchen warm beige-stone 4x4 matte tiles
   const kitchenTileMap = make4x4TileTexture(
-    ['#EBE3D5', '#E2D8C8', '#E7DEC9', '#DDD2C0'],
-    '#A89F91',
+    ['#EDE4D3', '#E3D7C3', '#E9DEC8', '#DECFA5'],
+    '#9B8E7B',
     303,
     'kitchen',
   );
   // Parking exterior brownish-grey 4x4 heavy-duty paver tiles
   const parkingTileMap = make4x4TileTexture(
-    ['#8C8177', '#7D746D', '#93887D', '#766E67'],
-    '#44403C',
+    ['#8A7E73', '#7A7068', '#91857A', '#736A62'],
+    '#3B3632',
     304,
     'paver',
   );
@@ -283,10 +300,10 @@ export function createResidenceMaterials(maxAnisotropy = 4): ResidenceMaterials 
     306,
     'terrace',
   );
-  // Washroom 7 ft wall dado tiles (darker cool grey-slate than white wall)
+  // Washroom 7 ft wall dado tiles (rich slate-blue clearly contrasting with wall and floor)
   const dadoWallMap = make4x4TileTexture(
-    ['#94A3B8', '#8B9BB0', '#99A8BC', '#8595AA'],
-    '#475569',
+    ['#7B8FA6', '#6F849C', '#8295AB', '#687C94'],
+    '#334155',
     307,
     'dado',
   );
@@ -338,31 +355,57 @@ export function createResidenceMaterials(maxAnisotropy = 4): ResidenceMaterials 
     ),
     intWall: trackMat(
       new THREE.MeshStandardMaterial({
-        color: MATERIAL_PALETTE.internalWall,
-        roughness: 0.85,
+        color: 0xffffff,
+        map: intPlasterMap,
+        bumpMap: plasterBump,
+        bumpScale: 0.012,
+        roughness: 0.9,
         metalness: 0.0,
       }),
     ),
     solidWall: trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#F1ECE1',
-        roughness: 0.88,
+        color: '#C7BCB0',
+        bumpMap: plasterBump,
+        bumpScale: 0.015,
+        roughness: 0.9,
+        metalness: 0.0,
+      }),
+    ),
+    wallCutCap: trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#333A45',
+        roughness: 0.65,
+        metalness: 0.08,
+      }),
+    ),
+    slabConcrete: trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#E2E6EC',
+        roughness: 0.85,
         metalness: 0.0,
       }),
     ),
     skirtingRoom: trackMat(
       new THREE.MeshStandardMaterial({
-        color: '#B5ACA0',
-        roughness: 0.62,
-        metalness: 0.04,
+        color: '#3E322B',
+        roughness: 0.44,
+        metalness: 0.06,
       }),
     ),
     washroomDado: trackMat(
       new THREE.MeshStandardMaterial({
         color: 0xffffff,
         map: dadoWallMap,
-        roughness: 0.44,
+        roughness: 0.36,
         metalness: 0.05,
+      }),
+    ),
+    dadoTrim: trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#334155',
+        roughness: 0.38,
+        metalness: 0.12,
       }),
     ),
     plinthStone: trackMat(

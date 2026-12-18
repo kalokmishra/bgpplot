@@ -18,6 +18,8 @@ import {
   Play,
   Sparkles,
   Sun,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import {
   CAMERA_VIEWS,
@@ -193,6 +195,7 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
     const [walkFloor, setWalkFloor] = useState<FloorKey>('gf');
     const [walkPlaying, setWalkPlaying] = useState(false);
     const [walkProgress, setWalkProgress] = useState(0);
+    const [walkZoomPct, setWalkZoomPct] = useState(100);
     const [walkFilters, setWalkFilters] = useState<WalkthroughFilterState>(DEFAULT_UNFILTERED_STATE);
     const [walkHud, setWalkHud] = useState<{
       room: RoomSpec | null;
@@ -211,11 +214,18 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       progress: number;
       yaw: number;
       pitch: number;
+      targetYaw: number;
+      targetPitch: number;
+      fov: number;
+      targetFov: number;
+      hoverActive: boolean;
+      hoverEdgeX: number;
       pos: THREE.Vector3;
       keys: Set<string>;
       lastRoomId: string | null;
       lastWaypointIdx: number;
       lastProgressEmit: number;
+      lastZoomEmit: number;
     }>({
       active: false,
       floor: 'gf',
@@ -223,16 +233,24 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       progress: 0,
       yaw: 0,
       pitch: 0,
+      targetYaw: 0,
+      targetPitch: 0,
+      fov: 62,
+      targetFov: 62,
+      hoverActive: false,
+      hoverEdgeX: 0,
       pos: new THREE.Vector3(12.5, 5.2, -8.5),
       keys: new Set<string>(),
       lastRoomId: null,
       lastWaypointIdx: -1,
       lastProgressEmit: 0,
+      lastZoomEmit: 100,
     });
 
     const walkUiCallbacksRef = useRef({
       onProgress: (p: number) => setWalkProgress(p),
       onAutoTourStop: () => setWalkPlaying(false),
+      onZoomChange: (pct: number) => setWalkZoomPct(pct),
       onHudChange: (room: RoomSpec | null, waypointLabel: string, waypointIndex: number) =>
         setWalkHud({ room, waypointLabel, waypointIndex }),
     });
@@ -571,35 +589,81 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
               const pose = sampleWalkthroughPose(wr.floor, wr.progress);
               wr.pos.set(pose.threePos[0], pose.threePos[1], pose.threePos[2]);
               wr.yaw = pose.yaw;
+              wr.targetYaw = pose.yaw;
               wr.pitch = pose.pitch;
+              wr.targetPitch = pose.pitch;
               if (Math.abs(wr.progress - wr.lastProgressEmit) > 0.008 || wr.progress === 0) {
                 wr.lastProgressEmit = wr.progress;
                 walkUiCallbacksRef.current.onProgress(wr.progress);
               }
               needsAnotherFrame = true;
-            } else if (wr.keys.size > 0) {
-              const fwd =
-                (wr.keys.has('KeyW') || wr.keys.has('ArrowUp') ? 1 : 0) -
-                (wr.keys.has('KeyS') || wr.keys.has('ArrowDown') ? 1 : 0);
-              const strafe =
-                (wr.keys.has('KeyD') || wr.keys.has('ArrowRight') ? 1 : 0) -
-                (wr.keys.has('KeyA') || wr.keys.has('ArrowLeft') ? 1 : 0);
-              if (fwd !== 0 || strafe !== 0) {
-                const walkSpeed = 9.0 * Math.max(dt, isSoftwareGl ? 0.04 : 0.016);
-                const sinY = Math.sin(wr.yaw);
-                const cosY = Math.cos(wr.yaw);
-                const dirX = -sinY * fwd + cosY * strafe;
-                const dirZ = -cosY * fwd - sinY * strafe;
-                const len = Math.max(0.0001, Math.hypot(dirX, dirZ));
-                wr.pos.x = THREE.MathUtils.clamp(wr.pos.x + (dirX / len) * walkSpeed, -14, 24.4);
-                wr.pos.z = THREE.MathUtils.clamp(wr.pos.z + (dirZ / len) * walkSpeed, -16, 39.2);
-
-                let targetEyeY = cfg.fflFt + cfg.eyeHeightFt;
-                if (wr.floor === 'gf' && (wr.pos.z < -0.2 || wr.pos.x < -0.2)) {
-                  targetEyeY = cfg.eyeHeightFt;
-                }
-                wr.pos.y = THREE.MathUtils.damp(wr.pos.y, targetEyeY, 14, Math.max(dt, 0.03));
+            } else {
+              if (wr.hoverActive && Math.abs(wr.hoverEdgeX) > 0.02) {
+                wr.targetYaw -= wr.hoverEdgeX * 0.9 * Math.max(dt, isSoftwareGl ? 0.03 : 0.016);
                 needsAnotherFrame = true;
+              }
+
+              const lookLambda = isSoftwareGl ? 22 : 16;
+              if (
+                Math.abs(wr.yaw - wr.targetYaw) > 0.0004 ||
+                Math.abs(wr.pitch - wr.targetPitch) > 0.0004
+              ) {
+                wr.yaw = THREE.MathUtils.damp(wr.yaw, wr.targetYaw, lookLambda, Math.max(dt, 0.016));
+                wr.pitch = THREE.MathUtils.damp(wr.pitch, wr.targetPitch, lookLambda, Math.max(dt, 0.016));
+                needsAnotherFrame = true;
+              } else {
+                wr.yaw = wr.targetYaw;
+                wr.pitch = wr.targetPitch;
+              }
+
+              if (wr.keys.size > 0) {
+                const fwd =
+                  (wr.keys.has('KeyW') || wr.keys.has('ArrowUp') ? 1 : 0) -
+                  (wr.keys.has('KeyS') || wr.keys.has('ArrowDown') ? 1 : 0);
+                const strafe =
+                  (wr.keys.has('KeyD') || wr.keys.has('ArrowRight') ? 1 : 0) -
+                  (wr.keys.has('KeyA') || wr.keys.has('ArrowLeft') ? 1 : 0);
+                if (fwd !== 0 || strafe !== 0) {
+                  const walkSpeed = 9.0 * Math.max(dt, isSoftwareGl ? 0.04 : 0.016);
+                  const sinY = Math.sin(wr.yaw);
+                  const cosY = Math.cos(wr.yaw);
+                  const dirX = -sinY * fwd + cosY * strafe;
+                  const dirZ = -cosY * fwd - sinY * strafe;
+                  const len = Math.max(0.0001, Math.hypot(dirX, dirZ));
+                  wr.pos.x = THREE.MathUtils.clamp(wr.pos.x + (dirX / len) * walkSpeed, -14, 24.4);
+                  wr.pos.z = THREE.MathUtils.clamp(wr.pos.z + (dirZ / len) * walkSpeed, -16, 39.2);
+
+                  let targetEyeY = cfg.fflFt + cfg.eyeHeightFt;
+                  if (wr.floor === 'gf' && (wr.pos.z < -0.2 || wr.pos.x < -0.2)) {
+                    targetEyeY = cfg.eyeHeightFt;
+                  }
+                  wr.pos.y = THREE.MathUtils.damp(wr.pos.y, targetEyeY, 14, Math.max(dt, 0.03));
+                  needsAnotherFrame = true;
+                }
+              }
+            }
+
+            // Smooth pinch / wheel zoom (camera FOV damping)
+            if (Math.abs(camera.fov - wr.targetFov) > 0.03) {
+              const fovLambda = isSoftwareGl ? 20 : 12;
+              const nextFov = THREE.MathUtils.damp(camera.fov, wr.targetFov, fovLambda, Math.max(dt, 0.016));
+              camera.fov = nextFov;
+              wr.fov = nextFov;
+              camera.updateProjectionMatrix();
+              const zoomPct = Math.round((62 / nextFov) * 100);
+              if (Math.abs(zoomPct - wr.lastZoomEmit) >= 2) {
+                wr.lastZoomEmit = zoomPct;
+                walkUiCallbacksRef.current.onZoomChange(zoomPct);
+              }
+              needsAnotherFrame = true;
+            } else if (Math.abs(camera.fov - wr.targetFov) > 0.0001) {
+              camera.fov = wr.targetFov;
+              wr.fov = wr.targetFov;
+              camera.updateProjectionMatrix();
+              const zoomPct = Math.round((62 / wr.targetFov) * 100);
+              if (zoomPct !== wr.lastZoomEmit) {
+                wr.lastZoomEmit = zoomPct;
+                walkUiCallbacksRef.current.onZoomChange(zoomPct);
               }
             }
 
@@ -608,8 +672,8 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
 
             const enclosed = !walkFiltersRef.current.enabled || !walkFiltersRef.current.openCeiling;
             if (enclosed) {
-              interiorLamp.intensity = 1.45;
-              interiorLamp.position.copy(camera.position);
+              interiorLamp.intensity = 1.05;
+              interiorLamp.position.set(camera.position.x, camera.position.y + 2.6, camera.position.z);
             } else {
               interiorLamp.intensity = 0;
             }
@@ -684,12 +748,27 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       raycaster.layers.set(1);
       const pointerDownPos = new THREE.Vector2();
       const mouseNdc = new THREE.Vector2();
+      const activePointers = new Map<number, { x: number; y: number }>();
+      let lastPinchDist = 0;
+      let wasMultiTouch = false;
       let isLooking = false;
       let lastLookX = 0;
       let lastLookY = 0;
+      let lastHoverValid = false;
+      let lastHoverX = 0;
+      let lastHoverY = 0;
 
       const onPointerDown = (e: PointerEvent) => {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         pointerDownPos.set(e.clientX, e.clientY);
+        if (walkRef.current.active && activePointers.size >= 2) {
+          wasMultiTouch = true;
+          isLooking = false;
+          const pts = Array.from(activePointers.values());
+          lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          return;
+        }
+        wasMultiTouch = false;
         if (walkRef.current.active && e.button === 0) {
           isLooking = true;
           lastLookX = e.clientX;
@@ -697,23 +776,98 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
         }
       };
 
-      const onPointerMove = (e: PointerEvent) => {
-        if (!walkRef.current.active || !isLooking) return;
-        const dx = e.clientX - lastLookX;
-        const dy = e.clientY - lastLookY;
-        lastLookX = e.clientX;
-        lastLookY = e.clientY;
-        if (walkRef.current.autoTour && Math.hypot(dx, dy) > 2) {
-          walkRef.current.autoTour = false;
-          walkUiCallbacksRef.current.onAutoTourStop();
+      const onCanvasPointerMove = (e: PointerEvent) => {
+        if (activePointers.has(e.pointerId)) {
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         }
-        walkRef.current.yaw -= dx * 0.004;
-        walkRef.current.pitch = THREE.MathUtils.clamp(walkRef.current.pitch - dy * 0.0032, -1.15, 1.15);
-        requestRender();
+        if (!walkRef.current.active) return;
+
+        // 1. Two-finger pinch zoom-in / zoom-out on touchscreens
+        if (activePointers.size >= 2) {
+          const pts = Array.from(activePointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (lastPinchDist > 1) {
+            const delta = dist - lastPinchDist;
+            walkRef.current.targetFov = THREE.MathUtils.clamp(
+              walkRef.current.targetFov - delta * 0.24,
+              22,
+              85,
+            );
+            requestRender();
+          }
+          lastPinchDist = dist;
+          lastHoverValid = false;
+          return;
+        }
+
+        // 2. Active mouse-drag or single-finger touch drag look-around
+        if (isLooking) {
+          const dx = e.clientX - lastLookX;
+          const dy = e.clientY - lastLookY;
+          lastLookX = e.clientX;
+          lastLookY = e.clientY;
+          lastHoverX = e.clientX;
+          lastHoverY = e.clientY;
+          lastHoverValid = true;
+          if (walkRef.current.autoTour && Math.hypot(dx, dy) > 2) {
+            walkRef.current.autoTour = false;
+            walkUiCallbacksRef.current.onAutoTourStop();
+          }
+          walkRef.current.targetYaw -= dx * 0.0044;
+          walkRef.current.targetPitch = THREE.MathUtils.clamp(
+            walkRef.current.targetPitch - dy * 0.0034,
+            -1.08,
+            1.08,
+          );
+          requestRender();
+          return;
+        }
+
+        // 3. Mouse hover left-right & up-down look-around on canvas
+        if (e.pointerType === 'mouse' && activePointers.size === 0 && !walkRef.current.autoTour) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          const nx = (e.clientX - rect.left) / Math.max(1, rect.width);
+          walkRef.current.hoverActive = true;
+          walkRef.current.hoverEdgeX =
+            nx < 0.08 ? -(0.08 - nx) / 0.08 : nx > 0.92 ? (nx - 0.92) / 0.08 : 0;
+
+          if (!lastHoverValid) {
+            lastHoverX = e.clientX;
+            lastHoverY = e.clientY;
+            lastHoverValid = true;
+            requestRender();
+            return;
+          }
+          const dx = e.clientX - lastHoverX;
+          const dy = e.clientY - lastHoverY;
+          lastHoverX = e.clientX;
+          lastHoverY = e.clientY;
+          walkRef.current.targetYaw -= dx * 0.0042;
+          walkRef.current.targetPitch = THREE.MathUtils.clamp(
+            walkRef.current.targetPitch - dy * 0.0032,
+            -1.08,
+            1.08,
+          );
+          requestRender();
+        }
+      };
+
+      const onCanvasPointerLeave = () => {
+        lastHoverValid = false;
+        walkRef.current.hoverActive = false;
+        walkRef.current.hoverEdgeX = 0;
       };
 
       const onPointerUp = (e: PointerEvent) => {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size < 2) {
+          lastPinchDist = 0;
+        }
         isLooking = false;
+        if (wasMultiTouch) {
+          if (activePointers.size === 0) wasMultiTouch = false;
+          return;
+        }
         const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
         if (moveDist > 5) return;
         const rect = renderer.domElement.getBoundingClientRect();
@@ -731,6 +885,34 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
         } else {
           setSelectedRoom(null);
         }
+      };
+
+      const onPointerCancel = (e: PointerEvent) => {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size < 2) {
+          lastPinchDist = 0;
+          wasMultiTouch = false;
+        }
+        isLooking = false;
+      };
+
+      const onTouchGuard = (e: TouchEvent) => {
+        if (walkRef.current.active && e.touches.length >= 2) {
+          e.preventDefault();
+        }
+      };
+
+      const onWheelZoom = (e: WheelEvent) => {
+        if (!walkRef.current.active) return;
+        e.preventDefault();
+        // Trackpad pinch gestures emit wheel events with ctrlKey = true
+        const sensitivity = e.ctrlKey ? 0.22 : 0.045;
+        walkRef.current.targetFov = THREE.MathUtils.clamp(
+          walkRef.current.targetFov + e.deltaY * sensitivity,
+          22,
+          85,
+        );
+        requestRender();
       };
 
       const onKeyDown = (e: KeyboardEvent) => {
@@ -762,8 +944,13 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       };
 
       renderer.domElement.addEventListener('pointerdown', onPointerDown);
-      window.addEventListener('pointermove', onPointerMove);
+      renderer.domElement.addEventListener('pointermove', onCanvasPointerMove);
+      renderer.domElement.addEventListener('pointerleave', onCanvasPointerLeave);
       renderer.domElement.addEventListener('pointerup', onPointerUp);
+      renderer.domElement.addEventListener('pointercancel', onPointerCancel);
+      renderer.domElement.addEventListener('touchstart', onTouchGuard, { passive: false });
+      renderer.domElement.addEventListener('touchmove', onTouchGuard, { passive: false });
+      renderer.domElement.addEventListener('wheel', onWheelZoom, { passive: false });
       window.addEventListener('keydown', onKeyDown);
       window.addEventListener('keyup', onKeyUp);
 
@@ -788,8 +975,13 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
         controls.removeEventListener('change', onControlsChange);
         controls.removeEventListener('start', onControlsStart);
         renderer.domElement.removeEventListener('pointerdown', onPointerDown);
-        window.removeEventListener('pointermove', onPointerMove);
+        renderer.domElement.removeEventListener('pointermove', onCanvasPointerMove);
+        renderer.domElement.removeEventListener('pointerleave', onCanvasPointerLeave);
         renderer.domElement.removeEventListener('pointerup', onPointerUp);
+        renderer.domElement.removeEventListener('pointercancel', onPointerCancel);
+        renderer.domElement.removeEventListener('touchstart', onTouchGuard);
+        renderer.domElement.removeEventListener('touchmove', onTouchGuard);
+        renderer.domElement.removeEventListener('wheel', onWheelZoom);
         window.removeEventListener('keydown', onKeyDown);
         window.removeEventListener('keyup', onKeyUp);
         renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
@@ -827,7 +1019,9 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       walkRef.current.progress = progress01;
       walkRef.current.pos.set(pose.threePos[0], pose.threePos[1], pose.threePos[2]);
       walkRef.current.yaw = pose.yaw;
+      walkRef.current.targetYaw = pose.yaw;
       walkRef.current.pitch = pose.pitch;
+      walkRef.current.targetPitch = pose.pitch;
       walkRef.current.lastProgressEmit = progress01;
       walkRef.current.lastWaypointIdx = pose.nearestWaypointIndex;
       const room = findRoomAtPoint(floor, pose.specX, pose.specY);
@@ -839,12 +1033,29 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       });
     };
 
+    const adjustWalkZoom = (deltaFov: number) => {
+      if (!walkRef.current.active) return;
+      walkRef.current.targetFov = THREE.MathUtils.clamp(
+        walkRef.current.targetFov + deltaFov,
+        22,
+        85,
+      );
+      threeRef.current?.requestRender();
+    };
+
+    const resetWalkZoom = () => {
+      if (!walkRef.current.active) return;
+      walkRef.current.targetFov = 62;
+      threeRef.current?.requestRender();
+    };
+
     const enterWalkthrough = (floor: FloorKey = walkFloor, startProgress = 0) => {
       const st = threeRef.current;
       if (!st) return;
       setDockTab('walk');
       setWalkFloor(floor);
       setWalkProgress(startProgress);
+      setWalkZoomPct(100);
       setSelectedRoom(null);
       setExploded(0);
       st.targetExploded = 0;
@@ -859,6 +1070,11 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       st.camera.updateProjectionMatrix();
 
       walkRef.current.active = true;
+      walkRef.current.fov = 62;
+      walkRef.current.targetFov = 62;
+      walkRef.current.lastZoomEmit = 100;
+      walkRef.current.hoverActive = false;
+      walkRef.current.hoverEdgeX = 0;
       walkRef.current.keys.clear();
       applyWalkthroughCameraToPose(floor, startProgress);
 
@@ -888,6 +1104,8 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       if (!walkRef.current.active) return;
       walkRef.current.active = false;
       walkRef.current.autoTour = false;
+      walkRef.current.hoverActive = false;
+      walkRef.current.hoverEdgeX = 0;
       walkRef.current.keys.clear();
       setWalkPlaying(false);
       if (!st) return;
@@ -946,6 +1164,8 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
       if (walkRef.current.active) {
         walkRef.current.active = false;
         walkRef.current.autoTour = false;
+        walkRef.current.hoverActive = false;
+        walkRef.current.hoverEdgeX = 0;
         setWalkPlaying(false);
         setDockTab((t) => (t === 'walk' ? 'scene' : t));
         st.interiorLamp.intensity = 0;
@@ -1261,7 +1481,7 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
               : 'Realistic View (Walls & Ceiling On)'
           }${
             walkHud.room ? ` · Size: ${formatLxB(walkHud.room.w_ft, walkHud.room.h_ft)}` : ''
-          } · Drag mouse to look around · Use W A S D or Arrow keys to walk`
+          } · Hover mouse to look around · Pinch or scroll to zoom (${walkZoomPct}%) · W A S D to walk`
         : `${solarState.timeFormatted} (${solarState.season.dateLabel}) · Sun: ${sunHeightFriendly}, shining from ${sunDirFriendly} · Click any room for details`;
 
     const jumpToWaypoint = (idx: number) => {
@@ -1826,6 +2046,30 @@ export const ResidenceViewport = forwardRef<ViewportExportHandle, ResidenceViewp
                         className="p-1 rounded border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
                       >
                         <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-0.5 border border-slate-200 rounded-md px-1 py-0.5 bg-slate-50">
+                      <button
+                        onClick={() => adjustWalkZoom(8)}
+                        title="Zoom Out"
+                        className="p-1 rounded text-slate-600 hover:bg-white hover:text-slate-900"
+                      >
+                        <ZoomOut className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={resetWalkZoom}
+                        title="Reset Zoom to 100%"
+                        className="px-1.5 text-[11px] font-mono-tabular font-semibold text-slate-700 hover:text-slate-900"
+                      >
+                        {walkZoomPct}%
+                      </button>
+                      <button
+                        onClick={() => adjustWalkZoom(-8)}
+                        title="Zoom In"
+                        className="p-1 rounded text-slate-600 hover:bg-white hover:text-slate-900"
+                      >
+                        <ZoomIn className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>

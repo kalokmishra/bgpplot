@@ -542,7 +542,7 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
     skirtGroup.name = 'Skirting_And_Dado';
     wallParent.add(skirtGroup);
     const floorData = GEOMETRY_REV_G.floors.find((f) => f.key === floorKey)!;
-    const tTrim = 0.045;
+    const tTrim = 0.075;
     const zBase = zFloor + 0.05;
 
     for (const r of floorData.rooms) {
@@ -599,7 +599,34 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
         );
         if (isWashroom) {
           applyWorldBoxTileUvs(mesh.geometry as THREE.BoxGeometry, w, hTrim, d, 4.0);
+          addSpecBox(
+            skirtGroup,
+            x0,
+            y0,
+            zBase + hTrim,
+            w,
+            d,
+            0.09,
+            mats.dadoTrim,
+            `${r.id}_dado_cap_${edgeTag}`,
+            false,
+            true,
+          );
         }
+        // Subtle architectural ceiling reveal molding along top of interior walls
+        addSpecBox(
+          skirtGroup,
+          x0,
+          y0,
+          zFloor + 9.41,
+          w,
+          d,
+          0.09,
+          mats.dadoTrim,
+          `${r.id}_cove_${edgeTag}`,
+          false,
+          false,
+        );
       };
 
       // North edge
@@ -625,18 +652,58 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
     parent: THREE.Group,
     rooms: RoomSpec[],
     zFloor: number,
-    skipWallCheck?: (r: RoomSpec) => boolean,
+    options?: {
+      skipWallCheck?: (r: RoomSpec, edge: 'W' | 'N') => boolean;
+      openingsByWallKey?: Record<string, { from: number; to: number; zMin: number; zMax: number }[]>;
+    },
   ) => {
     const tInt = GEOMETRY_REV_G.wall_thickness_ft.internal;
     for (const r of rooms) {
       if (r.kind === 'residual' || r.wall_height_ft <= 0 || r.kind === 'open' || r.kind === 'bal') continue;
-      if (skipWallCheck && skipWallCheck(r)) continue;
       const h = r.wall_height_ft;
       if (r.x_ft > 0.1 && r.x_ft < 24.9 && r.kind !== 'car') {
-        addSpecBox(parent, r.x_ft - tInt / 2, r.y_ft, zFloor, tInt, r.h_ft, h, mats.intWall, `wall_${r.id}_W`);
+        if (!options?.skipWallCheck?.(r, 'W')) {
+          const ops = options?.openingsByWallKey?.[`${r.id}_W`];
+          if (ops && ops.length > 0) {
+            buildWallWithOpenings(
+              parent,
+              'east_west_face',
+              r.x_ft,
+              r.y_ft,
+              r.y_ft + r.h_ft,
+              zFloor,
+              h,
+              tInt,
+              mats.intWall,
+              ops,
+              `wall_${r.id}_W`,
+            );
+          } else {
+            addSpecBox(parent, r.x_ft - tInt / 2, r.y_ft, zFloor, tInt, r.h_ft, h, mats.intWall, `wall_${r.id}_W`);
+          }
+        }
       }
       if (r.y_ft > 0.1 && r.y_ft < 39.9 && r.kind !== 'car') {
-        addSpecBox(parent, r.x_ft, r.y_ft - tInt / 2, zFloor, r.w_ft, tInt, h, mats.intWall, `wall_${r.id}_N`);
+        if (!options?.skipWallCheck?.(r, 'N')) {
+          const ops = options?.openingsByWallKey?.[`${r.id}_N`];
+          if (ops && ops.length > 0) {
+            buildWallWithOpenings(
+              parent,
+              'north_south_face',
+              r.y_ft,
+              r.x_ft,
+              r.x_ft + r.w_ft,
+              zFloor,
+              h,
+              tInt,
+              mats.intWall,
+              ops,
+              `wall_${r.id}_N`,
+            );
+          } else {
+            addSpecBox(parent, r.x_ft, r.y_ft - tInt / 2, zFloor, r.w_ft, tInt, h, mats.intWall, `wall_${r.id}_N`);
+          }
+        }
       }
     }
   };
@@ -693,7 +760,26 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
     { from: 28.5, to: 32.5, zMin: zGF + 6.5, zMax: zGF + 9.0 },
   ], 'GF_Wall_West');
 
-  addPartitionWallsFromRooms(gfWalls, GEOMETRY_REV_G.floors[0].rooms, zGF);
+  addPartitionWallsFromRooms(gfWalls, GEOMETRY_REV_G.floors[0].rooms, zGF, {
+    skipWallCheck: (r, edge) => {
+      if (r.id === 'g_entry' && edge === 'N') return true;
+      if (r.id === 'g_mandir' && edge === 'N') return true;
+      if (r.id === 'g_liv' && edge === 'N') return true;
+      if (r.id === 'g_ext' && (edge === 'W' || edge === 'N')) return true;
+      if (r.id === 'g_pass' && edge === 'W') return true;
+      if (r.id === 'g_kit' && edge === 'N') return true;
+      return false;
+    },
+    openingsByWallKey: {
+      g_bath1_W: [{ from: 9.5, to: 12.2, zMin: zGF, zMax: zGF + 7.0 }],
+      g_bed1_N: [{ from: 20.8, to: 23.8, zMin: zGF, zMax: zGF + 7.0 }],
+      g_pass_N: [{ from: 15.5, to: 18.5, zMin: zGF, zMax: zGF + 7.0 }],
+      g_master_N: [{ from: 7.5, to: 10.5, zMin: zGF, zMax: zGF + 7.0 }],
+      g_bath2_N: [{ from: 12.0, to: 14.5, zMin: zGF, zMax: zGF + 7.0 }],
+    },
+  });
+  addSpecBox(gfWalls, 7.0 - tInt / 2, 0.75, zGF, tInt, 14.0, 9.5, mats.intWall, 'GF_Wall_Stair_Car_Sep');
+  addSpecBox(gfWalls, 0.75, 14.75 - tInt / 2, zGF, 6.25, tInt, 9.5, mats.intWall, 'GF_Wall_Stair_South');
   buildWallWithOpenings(gfWalls, 'north_south_face', 14.75, 7.0, 18.25, zGF, 9.5, tInt, mats.intWall, [
     { from: 7.25, to: 10.25, zMin: zGF, zMax: zGF + 7.0 },
   ], 'GF_Wall_Entry_North');
@@ -813,11 +899,11 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   ffFurn.name = 'Furniture';
   ffGroup.add(ffSlabs, ffWalls, ffOpenings, ffFurn);
 
-  addSpecBox(ffSlabs, 7.0, 0, 12.0, 18.0, 34.0, 0.5, mats.intWall, 'FF_Slab_NorthMain');
-  addSpecBox(ffSlabs, 0, 14.75, 12.0, 7.0, 19.25, 0.5, mats.intWall, 'FF_Slab_WestMid');
-  addSpecBox(ffSlabs, 0, 34.0, 12.0, 11.25, 6.0, 0.5, mats.intWall, 'FF_Slab_SW');
-  addSpecBox(ffSlabs, 15.5, 34.0, 12.0, 9.5, 6.0, 0.5, mats.intWall, 'FF_Slab_SE');
-  addSpecBox(ffSlabs, 11.25, 37.0, 12.0, 4.25, 3.0, 0.5, mats.intWall, 'FF_Slab_OTS_South');
+  addSpecBox(ffSlabs, 7.0, 0, 12.0, 18.0, 34.0, 0.5, mats.slabConcrete, 'FF_Slab_NorthMain');
+  addSpecBox(ffSlabs, 0, 14.75, 12.0, 7.0, 19.25, 0.5, mats.slabConcrete, 'FF_Slab_WestMid');
+  addSpecBox(ffSlabs, 0, 34.0, 12.0, 11.25, 6.0, 0.5, mats.slabConcrete, 'FF_Slab_SW');
+  addSpecBox(ffSlabs, 15.5, 34.0, 12.0, 9.5, 6.0, 0.5, mats.slabConcrete, 'FF_Slab_SE');
+  addSpecBox(ffSlabs, 11.25, 37.0, 12.0, 4.25, 3.0, 0.5, mats.slabConcrete, 'FF_Slab_OTS_South');
 
   buildWallWithOpenings(ffWalls, 'east_west_face', 25 - tExt / 2, 0, 40, zFF, 9.5, tExt, mats.extWall, [], 'FF_Wall_East_Blank');
   buildWallWithOpenings(ffWalls, 'north_south_face', 40 - tExt / 2, 0, 25, zFF, 9.5, tExt, mats.extWall, [], 'FF_Wall_South_Blank');
@@ -849,7 +935,25 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
     'solid_wall_ff',
   );
 
-  addPartitionWallsFromRooms(ffWalls, GEOMETRY_REV_G.floors[1].rooms, zFF, (r) => r.id === 'f_tentry');
+  addPartitionWallsFromRooms(ffWalls, GEOMETRY_REV_G.floors[1].rooms, zFF, {
+    skipWallCheck: (r, edge) => {
+      if (r.id === 'f_land' && edge === 'N') return true;
+      if (r.id === 'f_tentry') return true;
+      if (r.id === 'f_tliv' && (edge === 'N' || edge === 'W')) return true;
+      if (r.id === 'f_throat' && edge === 'W') return true;
+      if (r.id === 'f_guest' && edge === 'N') return true;
+      if (r.id === 'f_kit' && edge === 'N') return true;
+      return false;
+    },
+    openingsByWallKey: {
+      f_guest_W: [{ from: 12.2, to: 15.0, zMin: zFF, zMax: zFF + 7.0 }],
+      f_tea_W: [{ from: 10.8, to: 14.5, zMin: zFF, zMax: zFF + 7.0 }],
+      f_tea_N: [{ from: 21.0, to: 23.8, zMin: zFF, zMax: zFF + 7.0 }],
+      f_store_W: [{ from: 18.2, to: 21.4, zMin: zFF, zMax: zFF + 7.0 }],
+      f_bed_N: [{ from: 7.5, to: 10.5, zMin: zFF, zMax: zFF + 7.0 }],
+      f_bath_N: [{ from: 12.0, to: 14.5, zMin: zFF, zMax: zFF + 7.0 }],
+    },
+  });
 
   addWindowAssembly(ffOpenings, 'north_south_face', 3.5, 9.5, 15.5, zFF, zFF + 7.0, mats, 'FF_SD1_NorthBal', true, true);
   addWindowAssembly(ffOpenings, 'east_west_face', 3.25, 18.75, 24.75, zFF, zFF + 7.0, mats, 'FF_SD1_WestBal', false, true);
@@ -1007,7 +1111,20 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
   ], 'TF_Studio_West');
   buildWallWithOpenings(tfWalls, 'north_south_face', 26.375, 0, 15.5, zTF, 9.5, tExt, mats.extWall, [
     { from: 2.5, to: 8.5, zMin: zTF, zMax: zTF + 7.0 },
+    { from: 12.0, to: 14.5, zMin: zTF, zMax: zTF + 7.0 },
   ], 'TF_Studio_North_SD1');
+  addPartitionWallsFromRooms(tfWalls, GEOMETRY_REV_G.floors[2].rooms, zTF, {
+    skipWallCheck: (r, edge) => {
+      if (r.id === 't_mumty') return true;
+      if (r.id === 't_studio' && edge === 'N') return true;
+      if (r.id === 't_bath' && edge === 'N') return true;
+      if (r.id === 't_bar') return true;
+      return false;
+    },
+    openingsByWallKey: {
+      t_bath_W: [{ from: 27.0, to: 29.8, zMin: zTF, zMax: zTF + 7.0 }],
+    },
+  });
   addWindowAssembly(tfOpenings, 'north_south_face', 26.375, 2.5, 8.5, zTF, zTF + 7.0, mats, 'TF_SD1_Studio', true, true);
   addWindowAssembly(tfOpenings, 'east_west_face', tExt / 2, 28.5, 32.5, zTF + 6.5, zTF + 9.0, mats, 'TF_W2_Studio', true);
 
@@ -1228,7 +1345,49 @@ export function buildResidenceScene(mats: ResidenceMaterials): ResidenceSceneHan
     roofGroup.position.y = factor * 31.0;
   };
 
+  const buildWallCutCaps = (wallGrp: THREE.Group, targetParent: THREE.Group, zFloor: number, tag: string) => {
+    const capGrp = new THREE.Group();
+    capGrp.name = `${tag}_Wall_Cut_Caps`;
+    wallGrp.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    const size = new THREE.Vector3();
+    for (const child of wallGrp.children) {
+      if (child.name === 'Skirting_And_Dado' || child.name === 'TF_Bar_Pergola') continue;
+      if (!(child as THREE.Mesh).isMesh) continue;
+      box.setFromObject(child);
+      box.getSize(size);
+      if (box.max.y >= zFloor + 9.0 && (size.x <= 0.85 || size.z <= 0.85)) {
+        addSpecBox(
+          capGrp,
+          box.min.x,
+          box.min.z,
+          box.max.y - 0.04,
+          size.x,
+          size.z,
+          0.07,
+          mats.wallCutCap,
+          `${child.name}_cut_cap`,
+          false,
+          false,
+        );
+      }
+    }
+    capGrp.visible = false;
+    targetParent.add(capGrp);
+    return capGrp;
+  };
+
+  const cutCapsByFloor: Record<FloorKey, THREE.Group> = {
+    gf: buildWallCutCaps(gfWalls, gfGroup, zGF, 'GF'),
+    ff: buildWallCutCaps(ffWalls, ffGroup, zFF, 'FF'),
+    tf: buildWallCutCaps(tfWalls, tfGroup, zTF, 'TF'),
+  };
+
   const setCutawayMode = (mode: CutawayMode) => {
+    cutCapsByFloor.gf.visible = mode === 'gf';
+    cutCapsByFloor.ff.visible = mode === 'ff';
+    cutCapsByFloor.tf.visible = mode === 'tf';
+
     if (mode === 'none') {
       gfGroup.visible = true;
       ffGroup.visible = true;
